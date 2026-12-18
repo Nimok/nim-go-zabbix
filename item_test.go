@@ -18,8 +18,8 @@ func createTestItem(t *testing.T, ctx context.Context, client zabbix.Client, nam
 			HostID:      "10084",
 			Name:        name + " " + suffix,
 			Key:         "test.item[" + suffix + "]",
-			Type:        zabbix.Ptr(zabbix.ItemTypeTrapper),
-			ValueType:   zabbix.Ptr(zabbix.ItemValueTypeText),
+			Type:        new(zabbix.ItemTypeTrapper),
+			ValueType:   new(zabbix.ItemValueTypeText),
 			Description: "before update",
 			Tags: []zabbix.Tag{
 				{Tag: "component", Value: "test"},
@@ -256,8 +256,8 @@ func TestCreateDependentItem(t *testing.T) {
 			HostID:       "10084",
 			Name:         "Test Item Dependent " + suffix,
 			Key:          "test.dependent[" + suffix + "]",
-			Type:         zabbix.Ptr(zabbix.ItemTypeDependent),
-			ValueType:    zabbix.Ptr(zabbix.ItemValueTypeFloat),
+			Type:         new(zabbix.ItemTypeDependent),
+			ValueType:    new(zabbix.ItemValueTypeFloat),
 			MasterItemID: masterID,
 			Preprocessing: []zabbix.ItemPreprocessing{
 				{
@@ -325,7 +325,7 @@ func TestUpdateItem(t *testing.T) {
 		zabbix.Item{
 			ItemID:      itemID,
 			Description: updatedDescription,
-			Status:      zabbix.Ptr(zabbix.ItemStatusDisabled),
+			Status:      new(zabbix.ItemStatusDisabled),
 		},
 	})
 	if err != nil {
@@ -424,15 +424,15 @@ func TestCreateSSHItemPublicKey(t *testing.T) {
 			InterfaceID: "1",
 			Name:        "Test Item SSH " + suffix,
 			Key:         "ssh.run[test," + suffix + "]",
-			Type:        zabbix.Ptr(zabbix.ItemTypeSSHAgent),
-			ValueType:   zabbix.Ptr(zabbix.ItemValueTypeText),
+			Type:        new(zabbix.ItemTypeSSHAgent),
+			ValueType:   new(zabbix.ItemValueTypeText),
 			Delay:       "1h",
 			Params:      "uptime",
 			AuthType:    zabbix.ItemSSHAuthPublicKey,
 			Username:    "zabbix",
 			PublicKey:   "id_ed25519.pub",
 			PrivateKey:  "id_ed25519",
-			Status:      zabbix.Ptr(zabbix.ItemStatusDisabled),
+			Status:      new(zabbix.ItemStatusDisabled),
 		},
 	})
 	if err != nil {
@@ -523,8 +523,8 @@ func TestCreateIPMIItem(t *testing.T) {
 			InterfaceID: interfaces[0].InterfaceID,
 			Name:        "Test Item IPMI",
 			Key:         "ipmi.test",
-			Type:        zabbix.Ptr(zabbix.ItemTypeIPMIAgent),
-			ValueType:   zabbix.Ptr(zabbix.ItemValueTypeFloat),
+			Type:        new(zabbix.ItemTypeIPMIAgent),
+			ValueType:   new(zabbix.ItemValueTypeFloat),
 			Delay:       "1m",
 			IPMISensor:  "CPU Temp",
 		},

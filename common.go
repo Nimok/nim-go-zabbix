@@ -21,8 +21,12 @@ type GetParameters struct {
 
 }
 
-// Ptr returns a pointer to v. Useful for optional fields where the zero value is meaningful,
-// e.g. Item{Type: zabbix.Ptr(zabbix.ItemTypeZabbixAgent)}.
+// Ptr returns a pointer to v.
+//
+// Deprecated: use the built-in new (Go 1.26+), e.g. Item{Type: new(zabbix.ItemTypeZabbixAgent)}.
+// Ptr will be removed in a future release; `go fix` rewrites calls to new.
+//
+//go:fix inline
 func Ptr[T any](v T) *T {
-	return &v
+	return new(v)
 }

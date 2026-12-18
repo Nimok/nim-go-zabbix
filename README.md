@@ -12,6 +12,11 @@ Made to be useful in both long running applications and scripts.
 go get github.com/nimok/nim-go-zabbix
 ```
 
+Requires Go 1.26 or later.
+
+Optional fields where the zero value is meaningful (e.g. `Item.Type`) are pointers. Set them with the built-in
+`new`, e.g. `zabbix.Item{Type: new(zabbix.ItemTypeZabbixAgent)}`. The older `zabbix.Ptr` helper is deprecated.
+
 ## Features
 
 Supports different authentication methods using functional options on the client.

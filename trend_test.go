@@ -18,7 +18,7 @@ func waitForTrends(t *testing.T, ctx context.Context, client zabbix.Client, item
 		trends, err := client.TrendGet(ctx, zabbix.TrendGetParams{
 			Output:   "extend",
 			ItemIDs:  []string{itemID},
-			TimeTill: zabbix.Ptr(timeTill),
+			TimeTill: new(timeTill),
 		})
 		if err != nil {
 			t.Log("Trend get failed:", err)
@@ -58,8 +58,8 @@ func TestGetTrend(t *testing.T) {
 			HostID:    "10084",
 			Name:      "Test Trend Get " + suffix,
 			Key:       "test.trend.float[" + suffix + "]",
-			Type:      zabbix.Ptr(zabbix.ItemTypeTrapper),
-			ValueType: zabbix.Ptr(zabbix.ItemValueTypeFloat),
+			Type:      new(zabbix.ItemTypeTrapper),
+			ValueType: new(zabbix.ItemValueTypeFloat),
 		},
 	})
 	if err != nil || len(itemResp.ItemIDs) == 0 {
@@ -118,8 +118,8 @@ func TestGetTrend(t *testing.T) {
 	filtered, err := client.TrendGet(ctx, zabbix.TrendGetParams{
 		Output:   []string{"itemid", "clock", "num"},
 		ItemIDs:  []string{itemID},
-		TimeFrom: zabbix.Ptr(secondHour),
-		TimeTill: zabbix.Ptr(hourStart - 1),
+		TimeFrom: new(secondHour),
+		TimeTill: new(hourStart - 1),
 	})
 	if err != nil {
 		t.Log("Trend get failed:", err)
@@ -135,7 +135,7 @@ func TestGetTrend(t *testing.T) {
 		Output:   "extend",
 		Limit:    1,
 		ItemIDs:  []string{itemID},
-		TimeTill: zabbix.Ptr(hourStart - 1),
+		TimeTill: new(hourStart - 1),
 	})
 	if err != nil {
 		t.Log("Trend get failed:", err)
