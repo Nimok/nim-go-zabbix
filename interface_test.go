@@ -60,7 +60,7 @@ func TestHostInterfaceCreateAndDelete(t *testing.T) {
 		Port:   "7777",
 		Details: zabbix.InterfaceDetails{
 			Version:   zabbix.SNMPv2c,
-			Bulk:      zabbix.BulkEnabled,
+			Bulk:      zabbix.Ptr(zabbix.BulkEnabled),
 			Community: "{$SNMP_COMMUNITY}",
 		},
 	})
@@ -154,7 +154,7 @@ func TestHostInterfacesManagedThroughHost(t *testing.T) {
 			Port:  "161",
 			Details: zabbix.InterfaceDetails{
 				Version:   zabbix.SNMPv2c,
-				Bulk:      zabbix.BulkEnabled,
+				Bulk:      zabbix.Ptr(zabbix.BulkEnabled),
 				Community: "{$SNMP_COMMUNITY}",
 			},
 		}},
@@ -228,7 +228,7 @@ func TestHostInterfaceSNMPDetailsMacros(t *testing.T) {
 			Port:  "161",
 			Details: zabbix.InterfaceDetails{
 				Version:        zabbix.SNMPv2c,
-				Bulk:           zabbix.BulkEnabled,
+				Bulk:           zabbix.Ptr(zabbix.BulkEnabled),
 				Community:      "public",
 				MaxRepetitions: "{$SNMP.MAX_REPETITIONS}",
 				Retries:        "{$SNMP.RETRIES}",

@@ -51,7 +51,7 @@ type MaintenanceTimePeriod struct {
 // MaintenanceProblemTag represents the Zabbix maintenance "problem tag" object.
 type MaintenanceProblemTag struct {
 	Tag      string `json:"tag"`                // required
-	Operator int    `json:"operator,omitempty"` // e.g. MaintenanceTagOperatorEquals or MaintenanceTagOperatorContains; NotEquals and NotContains need Zabbix 8.0+
+	Operator *int   `json:"operator,omitempty"` // e.g. MaintenanceTagOperatorEquals or MaintenanceTagOperatorContains; NotEquals and NotContains need Zabbix 8.0+; nil means the server default (Contains)
 	Value    string `json:"value,omitempty"`    // tag value
 }
 
