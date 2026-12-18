@@ -62,6 +62,13 @@ type Item struct {
 	// Script
 	Parameters []ItemNameValue `json:"parameters,omitempty"`
 
+	// Telemetry query (ItemTypeTelemetryQuery, Zabbix 8.0+). Zabbix returns the defaults for
+	// TimeShift, LookbackLimit and Granularity on other item types too.
+	Query         *ItemTelemetryQuery `json:"query,omitempty"`          // required for ItemTypeTelemetryQuery; nil for other types
+	TimeShift     string              `json:"time_shift,omitempty"`     // e.g. "30s"; default "15s"
+	LookbackLimit string              `json:"lookback_limit,omitempty"` // e.g. "1h"; default "10m"
+	Granularity   string              `json:"granularity,omitempty"`    // e.g. "1m"; default "15s"; not greater than LookbackLimit
+
 	Tags          []Tag               `json:"tags,omitempty"`
 	Preprocessing []ItemPreprocessing `json:"preprocessing,omitempty"`
 
