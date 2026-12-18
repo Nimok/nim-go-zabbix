@@ -112,6 +112,12 @@ func (z *zabbixClient) ProxyGet(ctx context.Context, params ProxyGetParameters) 
 	return result, nil
 }
 
+// ProxyCount returns the number of proxies ProxyGet would return for params
+// (proxy.get with countOutput).
+func (z *zabbixClient) ProxyCount(ctx context.Context, params ProxyGetParameters) (int, error) {
+	return z.count(ctx, "proxy.get", params)
+}
+
 func (z *zabbixClient) ProxyCreate(ctx context.Context, params ProxyCreateParameters) (*ProxyCreateResponse, error) {
 
 	var result ProxyCreateResponse

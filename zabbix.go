@@ -34,45 +34,55 @@ type Client interface {
 	ServerVersion() Version
 
 	HostGet(ctx context.Context, params HostGetParameters) ([]Host, error)
+	HostCount(ctx context.Context, params HostGetParameters) (int, error)
 	HostCreate(ctx context.Context, params []Host) (*HostCreateResponse, error)
 	HostUpdate(ctx context.Context, params Host) (*HostUpdateResponse, error)
 	HostDelete(ctx context.Context, params []string) (*HostDeleteResponse, error)
 	HostMassAdd(ctx context.Context, params HostMassAddParams) (*HostMassAddResponse, error)
 
 	HostInterfaceGet(ctx context.Context, params HostInterfaceGetParams) ([]HostInterface, error)
+	HostInterfaceCount(ctx context.Context, params HostInterfaceGetParams) (int, error)
 	HostInterfaceCreate(ctx context.Context, params HostInterface) (*HostInterfaceCreateResponse, error)
 	HostInterfaceUpdate(ctx context.Context, params HostInterface) (*HostInterfaceUpdateResponse, error)
 	HostInterfaceDelete(ctx context.Context, params []string) (*HostInterfaceDeleteResponse, error)
 
 	HostgroupGet(ctx context.Context, params HostGroupGetParameters) ([]HostGroup, error)
+	HostgroupCount(ctx context.Context, params HostGroupGetParameters) (int, error)
 
 	ProblemGet(ctx context.Context, params ProblemGetParams) (*[]Problem, error)
+	ProblemCount(ctx context.Context, params ProblemGetParams) (int, error)
 
 	ProxyGet(ctx context.Context, params ProxyGetParameters) ([]Proxy, error)
+	ProxyCount(ctx context.Context, params ProxyGetParameters) (int, error)
 	ProxyCreate(ctx context.Context, params ProxyCreateParameters) (*ProxyCreateResponse, error)
 	ProxyDelete(ctx context.Context, params []string) (*ProxyDeleteResponse, error)
 
 	TemplateGet(ctx context.Context, params TemplateGetParameters) ([]Template, error)
+	TemplateCount(ctx context.Context, params TemplateGetParameters) (int, error)
 
 	TokenCreate(ctx context.Context, params Token) (*TokenCreateResponse, error)
 	TokenGenerate(ctx context.Context, params TokenGenerateParameters) ([]TokenGenerateResponse, error)
 	TokenDelete(ctx context.Context, params TokenDeleteParameters) (*TokenDeleteResponse, error)
 
 	MaintenanceGet(ctx context.Context, params MaintenanceGetParams) (*[]Maintenance, error)
+	MaintenanceCount(ctx context.Context, params MaintenanceGetParams) (int, error)
 	MaintenanceCreate(ctx context.Context, params MaintenanceCreateParams) (*MaintenanceCreateResponse, error)
 	MaintenanceUpdate(ctx context.Context, params MaintenanceUpdateParams) (*MaintenanceUpdateResponse, error)
 	MaintenanceDelete(ctx context.Context, params MaintenanceDeleteParams) (*MaintenanceDeleteResponse, error)
 
 	ItemGet(ctx context.Context, params ItemGetParams) ([]Item, error)
+	ItemCount(ctx context.Context, params ItemGetParams) (int, error)
 	ItemCreate(ctx context.Context, params ItemCreateParams) (*ItemCreateResponse, error)
 	ItemUpdate(ctx context.Context, params ItemUpdateParams) (*ItemUpdateResponse, error)
 	ItemDelete(ctx context.Context, params ItemDeleteParams) (*ItemDeleteResponse, error)
 
 	HistoryGet(ctx context.Context, params HistoryGetParams) ([]History, error)
+	HistoryCount(ctx context.Context, params HistoryGetParams) (int, error)
 	HistoryClear(ctx context.Context, params HistoryClearParams) (*HistoryClearResponse, error)
 	HistoryPush(ctx context.Context, params HistoryPushParams) (*HistoryPushResponse, error)
 
 	TrendGet(ctx context.Context, params TrendGetParams) ([]Trend, error)
+	TrendCount(ctx context.Context, params TrendGetParams) (int, error)
 
 	Logout(ctx context.Context) (LogoutSuccess, error)
 }

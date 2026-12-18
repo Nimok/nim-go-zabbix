@@ -70,3 +70,9 @@ func (z *zabbixClient) TemplateGet(ctx context.Context, params TemplateGetParame
 
 	return result, nil
 }
+
+// TemplateCount returns the number of templates TemplateGet would return for params
+// (template.get with countOutput).
+func (z *zabbixClient) TemplateCount(ctx context.Context, params TemplateGetParameters) (int, error) {
+	return z.count(ctx, "template.get", params)
+}

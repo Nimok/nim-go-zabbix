@@ -72,3 +72,9 @@ func (z *zabbixClient) HostgroupGet(ctx context.Context, params HostGroupGetPara
 
 	return result, nil
 }
+
+// HostgroupCount returns the number of host groups HostgroupGet would return for params
+// (hostgroup.get with countOutput).
+func (z *zabbixClient) HostgroupCount(ctx context.Context, params HostGroupGetParameters) (int, error) {
+	return z.count(ctx, "hostgroup.get", params)
+}

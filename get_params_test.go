@@ -42,6 +42,7 @@ func jsonNames(t reflect.Type) []string {
 func TestGetParamsOmitShapeChangingOptions(t *testing.T) {
 	banned := map[string]string{
 		"preservekeys": "returns an object keyed by ID instead of a list",
+		"countOutput":  "returns a count instead of a list; use the Count method",
 	}
 	for _, p := range getParamTypes {
 		typ := reflect.TypeOf(p)

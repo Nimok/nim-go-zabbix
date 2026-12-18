@@ -179,6 +179,12 @@ func (z *zabbixClient) HostGet(ctx context.Context, params HostGetParameters) ([
 	return result, nil
 }
 
+// HostCount returns the number of hosts HostGet would return for params
+// (host.get with countOutput).
+func (z *zabbixClient) HostCount(ctx context.Context, params HostGetParameters) (int, error) {
+	return z.count(ctx, "host.get", params)
+}
+
 func (z *zabbixClient) HostMassAdd(ctx context.Context, params HostMassAddParams) (*HostMassAddResponse, error) {
 
 	var result HostMassAddResponse

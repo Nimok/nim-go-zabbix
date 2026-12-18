@@ -116,3 +116,9 @@ func (z *zabbixClient) ProblemGet(ctx context.Context, params ProblemGetParams) 
 
 	return &result, nil
 }
+
+// ProblemCount returns the number of problems ProblemGet would return for params
+// (problem.get with countOutput).
+func (z *zabbixClient) ProblemCount(ctx context.Context, params ProblemGetParams) (int, error) {
+	return z.count(ctx, "problem.get", params)
+}

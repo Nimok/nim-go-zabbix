@@ -90,6 +90,13 @@ if v.AtLeast(8, 0) {
 `Authenticate` calls `apiinfo.version` (no credentials needed) before logging in, and fails if the
 version can't be read. The token refresher re-detects it, so a long-running client follows a server upgrade.
 
+Counts objects without fetching them: every Get method has a Count method that takes the same parameters
+(the API's `countOutput`).
+
+```go
+n, err := client.ItemCount(ctx, zabbix.ItemGetParams{HostIDs: []string{"10084"}})
+```
+
 ## Supported Zabbix versions
 
 CI runs the integration tests against Zabbix 7.0, 7.2, 7.4 and 8.0. Support for 8.0 is in progress, tracked in
