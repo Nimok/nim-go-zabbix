@@ -1,6 +1,9 @@
 package zabbix
 
-import "context"
+import (
+	"context"
+	"encoding/json"
+)
 
 // History represents one value returned by history.get.
 //
@@ -32,6 +35,27 @@ type HistoryGetParams struct {
 
 	TimeFrom *int64 `json:"time_from,omitempty"` // Unix timestamp (seconds)
 	TimeTill *int64 `json:"time_till,omitempty"` // Unix timestamp (seconds)
+
+	// MaxValueSize caps the bytes returned per value; nil leaves the server default. Zabbix 8.0
+	// truncates binary and JSON history values to 64 KiB by default; set
+	// Ptr(HistoryValueSizeUnlimited) for whole values. Truncation is by bytes, so a truncated
+	// JSON value is no longer valid JSON. Only Zabbix 8.0+ accepts it, and only
+	// for binary and JSON history (History 5 or 6): elsewhere HistoryGet leaves it out, because
+	// the server would reject the request and does not truncate those values anyway.
+	MaxValueSize *HistoryValueSize `json:"maxValueSize,omitempty"`
+}
+
+// HistoryValueSize is the history.get maxValueSize in bytes, 1 to 134217728 (128 MiB).
+type HistoryValueSize int
+
+// HistoryValueSizeUnlimited returns values whole; it is sent as null.
+const HistoryValueSizeUnlimited HistoryValueSize = 0
+
+func (s HistoryValueSize) MarshalJSON() ([]byte, error) {
+	if s == HistoryValueSizeUnlimited {
+		return []byte("null"), nil
+	}
+	return json.Marshal(int(s))
 }
 
 // HistoryClearParams is a list of item IDs whose history should be cleared.
@@ -69,12 +93,27 @@ func (z *zabbixClient) HistoryGet(ctx context.Context, params HistoryGetParams) 
 
 	var result []History
 
+	if params.MaxValueSize != nil && !z.acceptsMaxValueSize(params.History) {
+		params.MaxValueSize = nil
+	}
+
 	err := z.makeRequest(ctx, "history.get", params, &result)
 	if err != nil {
 		return nil, err
 	}
 
 	return result, nil
+}
+
+// acceptsMaxValueSize reports whether history.get takes maxValueSize for this history type.
+// An unknown server version gets the benefit of the doubt.
+func (z *zabbixClient) acceptsMaxValueSize(history *ItemValueType) bool {
+	const valueTypeJSON ItemValueType = 6 // Zabbix 8.0
+	if history == nil || (*history != ItemValueTypeBinary && *history != valueTypeJSON) {
+		return false
+	}
+	v := z.ServerVersion()
+	return v.IsZero() || v.AtLeast(8, 0)
 }
 
 func (z *zabbixClient) HistoryClear(ctx context.Context, params HistoryClearParams) (*HistoryClearResponse, error) {

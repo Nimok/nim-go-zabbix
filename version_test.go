@@ -81,18 +81,20 @@ func TestVersionStringAndIsZero(t *testing.T) {
 }
 
 // fakeZabbix answers apiinfo.version with version (or with errMsg as a JSON-RPC error)
-// and any other method with an empty list, recording the Authorization header per method.
+// and any other method with an empty list, recording the Authorization header and params per method.
 type fakeZabbix struct {
 	version string
 	errMsg  string
 
 	mu      sync.Mutex
 	headers map[string]string
+	params  map[string]json.RawMessage
 }
 
 func (f *fakeZabbix) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Method string `json:"method"`
+		Method string          `json:"method"`
+		Params json.RawMessage `json:"params"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -101,6 +103,7 @@ func (f *fakeZabbix) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	f.mu.Lock()
 	f.headers[req.Method] = r.Header.Get("Authorization")
+	f.params[req.Method] = req.Params
 	f.mu.Unlock()
 
 	resp := map[string]any{"jsonrpc": "2.0", "id": 1}
@@ -122,9 +125,25 @@ func (f *fakeZabbix) header(method string) (string, bool) {
 	return h, ok
 }
 
+// sentParams returns the params of the last call of method, decoded into a map.
+func (f *fakeZabbix) sentParams(t *testing.T, method string) map[string]any {
+	t.Helper()
+	f.mu.Lock()
+	raw, ok := f.params[method]
+	f.mu.Unlock()
+	if !ok {
+		t.Fatalf("%s was not sent to the server", method)
+	}
+	var params map[string]any
+	if err := json.Unmarshal(raw, &params); err != nil {
+		t.Fatalf("%s params %s: %v", method, raw, err)
+	}
+	return params
+}
+
 func newFakeZabbix(t *testing.T, version, errMsg string) (*fakeZabbix, string) {
 	t.Helper()
-	f := &fakeZabbix{version: version, errMsg: errMsg, headers: map[string]string{}}
+	f := &fakeZabbix{version: version, errMsg: errMsg, headers: map[string]string{}, params: map[string]json.RawMessage{}}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	return f, srv.URL
