@@ -11,6 +11,10 @@ import (
 // ErrInvalidVersion is returned when a Zabbix version string can't be parsed.
 var ErrInvalidVersion = errors.New("invalid zabbix version")
 
+// ErrMethodRemoved is returned, without calling the server, for an API method that the
+// connected Zabbix version no longer has. The error message names the replacement.
+var ErrMethodRemoved = errors.New("method removed in this zabbix version")
+
 // Version is a Zabbix server version as reported by apiinfo.version.
 // The API version always matches the server (frontend) version.
 type Version struct {
@@ -113,4 +117,15 @@ func (c *zabbixClient) detectVersion(ctx context.Context) error {
 	c.versionLock.Unlock()
 
 	return nil
+}
+
+// removedIn returns ErrMethodRemoved if the server is Zabbix major.minor or newer, where
+// method no longer exists; use says what to call instead. When the version is not known
+// yet (Authenticate has not run), it returns nil and leaves the decision to the server.
+func (c *zabbixClient) removedIn(method string, major, minor int, use string) error {
+	v := c.ServerVersion()
+	if v.IsZero() || !v.AtLeast(major, minor) {
+		return nil
+	}
+	return fmt.Errorf("%w: %s was removed in Zabbix %d.%d (server is %s); %s", ErrMethodRemoved, method, major, minor, v, use)
 }

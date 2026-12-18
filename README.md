@@ -87,7 +87,16 @@ version can't be read. The token refresher re-detects it, so a long-running clie
 
 ## Supported Zabbix versions
 
-CI runs the integration tests against Zabbix 7.0, 7.2, 7.4 and 8.0. Support for 8.0 is in progress.
+CI runs the integration tests against Zabbix 7.0, 7.2, 7.4 and 8.0. Support for 8.0 is in progress, tracked in
+[#46](https://github.com/Nimok/nim-go-zabbix/issues/46).
+
+Zabbix 8.0 removed the `hostinterface` write methods, so `HostInterfaceCreate`, `HostInterfaceUpdate` and
+`HostInterfaceDelete` return `zabbix.ErrMethodRemoved` there. Manage interfaces through the host instead; this works
+on every supported version:
+
+- add: `HostMassAdd` with `Interfaces`
+- change or remove: `HostUpdate` with the host's full interface list (from `HostInterfaceGet`). Interfaces given
+  with their `InterfaceID` are updated in place; interfaces left out are deleted.
 
 ## Running the tests
 
