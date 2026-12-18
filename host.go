@@ -8,8 +8,8 @@ type Host struct {
 	Host              string          `json:"host,omitempty"`               // Technical name of the host (required for create operations)
 	Description       string          `json:"description,omitempty"`        // Description of the host
 	Flags             int             `json:"flags,omitempty"`              // Origin of the host (0 - plain host; 4 - discovered host) (read-only)
-	InventoryMode     int             `json:"inventory_mode,omitempty"`     // Host inventory population mode (-1 - disabled; 0 - manual; 1 - automatic)
-	IPMIAuthtype      int             `json:"ipmi_authtype,omitempty"`      // IPMI authentication algorithm (-1 - default; 0 - none; 1 - MD2; 2 - MD5; 4 - straight; 5 - OEM; 6 - RMCP+)
+	InventoryMode     *int            `json:"inventory_mode,omitempty"`     // Host inventory population mode: InventoryDisabled (-1), InventoryManual (0) or InventoryAuto (1); nil leaves the server default (disabled) or the current value
+	IPMIAuthtype      *int            `json:"ipmi_authtype,omitempty"`      // IPMI authentication algorithm, e.g. IPMIAuthDefault (-1), IPMINoAuth (0) or IPMIMD5; nil leaves the server default (-1) or the current value
 	IPMIPassword      string          `json:"ipmi_password,omitempty"`      // IPMI password
 	IPMIPrivilege     int             `json:"ipmi_privilege,omitempty"`     // IPMI privilege level (1 - callback; 2 - user; 3 - operator; 4 - admin; 5 - OEM)
 	IPMIUsername      string          `json:"ipmi_username,omitempty"`      // IPMI username

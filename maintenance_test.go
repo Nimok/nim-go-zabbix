@@ -49,7 +49,7 @@ func TestGetMaintenance(t *testing.T) {
 			Hosts:           []zabbix.HostRef{{HostID: "10084"}},
 			HostGroups:      []zabbix.HostGroupRef{{GroupID: groupID}},
 			Tags: []zabbix.MaintenanceProblemTag{
-				{Tag: "service", Operator: zabbix.MaintenanceTagOperatorContains, Value: "db"},
+				{Tag: "service", Operator: zabbix.Ptr(zabbix.MaintenanceTagOperatorContains), Value: "db"},
 			},
 			TimePeriods: []zabbix.MaintenanceTimePeriod{
 				{
@@ -97,9 +97,8 @@ func TestGetMaintenance(t *testing.T) {
 	if len(m.ReturnedHostGroups) != 1 || m.ReturnedHostGroups[0].GroupID != groupID {
 		t.Errorf("SelectHostGroups: hostgroups = %+v, want group %s", m.ReturnedHostGroups, groupID)
 	}
-	wantTag := zabbix.MaintenanceProblemTag{Tag: "service", Operator: zabbix.MaintenanceTagOperatorContains, Value: "db"}
-	if len(m.Tags) != 1 || m.Tags[0] != wantTag {
-		t.Errorf("SelectTags: tags = %+v, want [%+v]", m.Tags, wantTag)
+	if len(m.Tags) != 1 || !hasTag(m.Tags, "service", zabbix.MaintenanceTagOperatorContains, "db") {
+		t.Errorf("SelectTags: tags = %+v, want [{Tag:service Operator:%d Value:db}]", m.Tags, zabbix.MaintenanceTagOperatorContains)
 	}
 }
 
@@ -395,8 +394,8 @@ func TestMaintenanceTriggersAndEventNames(t *testing.T) {
 				{Operator: zabbix.MaintenanceEventNameOperatorNotContains, Value: "vmware"},
 			},
 			Tags: []zabbix.MaintenanceProblemTag{
-				{Tag: "scope", Operator: zabbix.MaintenanceTagOperatorNotEquals, Value: "security"},
-				{Tag: "component", Operator: zabbix.MaintenanceTagOperatorNotContains, Value: "net"},
+				{Tag: "scope", Operator: zabbix.Ptr(zabbix.MaintenanceTagOperatorNotEquals), Value: "security"},
+				{Tag: "component", Operator: zabbix.Ptr(zabbix.MaintenanceTagOperatorNotContains), Value: "net"},
 			},
 			TimePeriods: []zabbix.MaintenanceTimePeriod{
 				{
@@ -509,7 +508,9 @@ func sameEventNames(got, want []zabbix.MaintenanceEventName) bool {
 }
 
 func hasTag(tags []zabbix.MaintenanceProblemTag, tag string, operator int, value string) bool {
-	return slices.Contains(tags, zabbix.MaintenanceProblemTag{Tag: tag, Operator: operator, Value: value})
+	return slices.ContainsFunc(tags, func(t zabbix.MaintenanceProblemTag) bool {
+		return t.Tag == tag && t.Operator != nil && *t.Operator == operator && t.Value == value
+	})
 }
 
 // hostTriggerIDs returns the IDs of n triggers on the named host. The library has no

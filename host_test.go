@@ -35,7 +35,7 @@ func TestHostCreateAndDelete(t *testing.T) {
 				Port:  "10050",
 				Details: zabbix.InterfaceDetails{
 					Version:   zabbix.SNMPv2c,
-					Bulk:      zabbix.BulkEnabled,
+					Bulk:      zabbix.Ptr(zabbix.BulkEnabled),
 					Community: "{$SNMP_COMMUNITY}",
 				},
 			},
@@ -331,7 +331,7 @@ func TestHostCreateMonitoredByProxy(t *testing.T) {
 				Main:  zabbix.MainInterfaceYes,
 				Details: zabbix.InterfaceDetails{
 					Version:   zabbix.SNMPv2c,
-					Bulk:      zabbix.BulkEnabled,
+					Bulk:      zabbix.Ptr(zabbix.BulkEnabled),
 					Community: "{$SNMP_COMMUNITY}",
 				},
 			},
