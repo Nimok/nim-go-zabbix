@@ -97,6 +97,9 @@ Counts objects without fetching them: every Get method has a Count method that t
 n, err := client.ItemCount(ctx, zabbix.ItemGetParams{HostIDs: []string{"10084"}})
 ```
 
+A select parameter set to `zabbix.SelectCount` returns the number of related objects in the result's count
+field instead, e.g. `SelectInterfaces: zabbix.SelectCount` fills `Host.InterfacesCount`.
+
 ## Supported Zabbix versions
 
 CI runs the integration tests against Zabbix 7.0, 7.2, 7.4 and 8.0. Support for 8.0 is in progress, tracked in

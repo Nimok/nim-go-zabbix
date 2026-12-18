@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"strconv"
 	"sync"
 	"time"
 
@@ -17,7 +18,9 @@ import (
 
 const (
 	SelectExtendedOutput = "extend"
-	SelectCount          = "count"
+	// SelectCount as a select parameter returns the number of related objects instead of the
+	// objects; it fills the result's count field, e.g. Host.InterfacesCount for SelectInterfaces.
+	SelectCount = "count"
 )
 
 const (
@@ -263,9 +266,11 @@ func (c *zabbixClient) doRequest(ctx context.Context, method string, params any,
 		return fmt.Errorf("mapstructure create decoder error: %v", err)
 	}
 
+	counts := takeCounts(rawConf["result"], result)
 	if err := mapper.Decode(rawConf); err != nil {
 		return fmt.Errorf("mapstructure decode error: %v", err)
 	}
+	setCounts(result, counts)
 
 	if res.Error != nil {
 		return fmt.Errorf("API error: %d - %s %s", res.Error.Code, res.Error.Message, res.Error.Data)
@@ -293,4 +298,72 @@ func emptyArrayToObjectHook(from reflect.Value, to reflect.Value) (any, error) {
 	}
 
 	return from.Interface(), nil
+}
+
+// takeCounts handles select parameters set to SelectCount. For those the server returns the
+// number of related objects as a string, e.g. "interfaces": "1", under the key the list would
+// use. For each result field tagged count:"<key>", it removes such a count from the raw result
+// objects, so the list field under that key doesn't fail to decode, and returns the counts by
+// object index and field index for setCounts. result is what makeRequest decodes into.
+func takeCounts(raw any, result any) []map[int]int {
+	fields := countFields(reflect.TypeOf(result))
+	objects, ok := raw.([]any)
+	if len(fields) == 0 || !ok {
+		return nil
+	}
+	counts := make([]map[int]int, len(objects))
+	for i, object := range objects {
+		m, ok := object.(map[string]any)
+		if !ok {
+			continue
+		}
+		for key, field := range fields {
+			s, ok := m[key].(string)
+			if !ok {
+				continue
+			}
+			n, err := strconv.Atoi(s)
+			if err != nil {
+				continue
+			}
+			if counts[i] == nil {
+				counts[i] = map[int]int{}
+			}
+			counts[i][field] = n
+			delete(m, key)
+		}
+	}
+	return counts
+}
+
+// setCounts stores the counts takeCounts took into the decoded result's count fields.
+func setCounts(result any, counts []map[int]int) {
+	if counts == nil {
+		return
+	}
+	list := reflect.ValueOf(result).Elem()
+	for i := 0; i < len(counts) && i < list.Len(); i++ {
+		for field, n := range counts[i] {
+			list.Index(i).Field(field).SetInt(int64(n))
+		}
+	}
+}
+
+// countFields maps the count:"<key>" tags of the element type of *[]T to their field indexes.
+// Count fields are tagged json:"-", so they're never sent and the decoder leaves them alone.
+func countFields(t reflect.Type) map[string]int {
+	if t == nil || t.Kind() != reflect.Pointer || t.Elem().Kind() != reflect.Slice || t.Elem().Elem().Kind() != reflect.Struct {
+		return nil
+	}
+	elem := t.Elem().Elem()
+	var fields map[string]int
+	for i := 0; i < elem.NumField(); i++ {
+		if key := elem.Field(i).Tag.Get("count"); key != "" {
+			if fields == nil {
+				fields = map[string]int{}
+			}
+			fields[key] = i
+		}
+	}
+	return fields
 }

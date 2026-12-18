@@ -13,6 +13,10 @@ type HostGroup struct {
 	DiscoveryRules   []ItemDiscoveryRule  `json:"discoveryRules,omitempty"`   // SelectDiscoveryRules: the LLD rules that discovered the group
 	DiscoveryData    []HostGroupDiscovery `json:"discoveryData,omitempty"`    // SelectDiscoveryData (Zabbix 7.4+)
 	GroupDiscoveries []HostGroupDiscovery `json:"groupDiscoveries,omitempty"` // SelectGroupDiscoveries (deprecated in 7.4; always empty from 7.4 on)
+
+	// Counts of related objects, filled when the select parameter named in the comment is
+	// SelectCount ("count"). Read-only: never sent.
+	HostsCount int `json:"-" count:"hosts"` // SelectHosts
 }
 
 // HostGroupDiscovery links a discovered host group to a host group prototype it was created from.
