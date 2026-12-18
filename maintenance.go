@@ -125,6 +125,12 @@ func (z *zabbixClient) MaintenanceGet(ctx context.Context, params MaintenanceGet
 	return &result, nil
 }
 
+// MaintenanceCount returns the number of maintenances MaintenanceGet would return for params
+// (maintenance.get with countOutput).
+func (z *zabbixClient) MaintenanceCount(ctx context.Context, params MaintenanceGetParams) (int, error) {
+	return z.count(ctx, "maintenance.get", params)
+}
+
 func (z *zabbixClient) MaintenanceCreate(ctx context.Context, params MaintenanceCreateParams) (*MaintenanceCreateResponse, error) {
 
 	var result MaintenanceCreateResponse

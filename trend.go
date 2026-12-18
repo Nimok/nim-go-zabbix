@@ -16,7 +16,8 @@ type Trend struct {
 
 // TrendGetParams are the parameters for trend.get. Of the common get parameters trend.get only
 // supports output, countOutput and limit, so they are listed here instead of embedding GetParameters.
-// countOutput is left out because it makes trend.get return a scalar count instead of []Trend.
+// countOutput is left out because it makes trend.get return a scalar count instead of []Trend;
+// use TrendCount for that.
 type TrendGetParams struct {
 	Output any `json:"output,omitempty"`
 	Limit  int `json:"limit,omitempty"`
@@ -37,4 +38,10 @@ func (z *zabbixClient) TrendGet(ctx context.Context, params TrendGetParams) ([]T
 	}
 
 	return result, nil
+}
+
+// TrendCount returns the number of trends TrendGet would return for params
+// (trend.get with countOutput).
+func (z *zabbixClient) TrendCount(ctx context.Context, params TrendGetParams) (int, error) {
+	return z.count(ctx, "trend.get", params)
 }

@@ -223,6 +223,12 @@ func (z *zabbixClient) ItemGet(ctx context.Context, params ItemGetParams) ([]Ite
 	return result, nil
 }
 
+// ItemCount returns the number of items ItemGet would return for params
+// (item.get with countOutput).
+func (z *zabbixClient) ItemCount(ctx context.Context, params ItemGetParams) (int, error) {
+	return z.count(ctx, "item.get", params)
+}
+
 func (z *zabbixClient) ItemCreate(ctx context.Context, params ItemCreateParams) (*ItemCreateResponse, error) {
 
 	var result ItemCreateResponse

@@ -105,6 +105,13 @@ func (z *zabbixClient) HistoryGet(ctx context.Context, params HistoryGetParams) 
 	return result, nil
 }
 
+// HistoryCount returns the number of history values HistoryGet would return for params
+// (history.get with countOutput).
+func (z *zabbixClient) HistoryCount(ctx context.Context, params HistoryGetParams) (int, error) {
+	params.MaxValueSize = nil // limits value size only; history.get rejects it for most history types
+	return z.count(ctx, "history.get", params)
+}
+
 // acceptsMaxValueSize reports whether history.get takes maxValueSize for this history type.
 // An unknown server version gets the benefit of the doubt.
 func (z *zabbixClient) acceptsMaxValueSize(history *ItemValueType) bool {
