@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -168,6 +169,86 @@ func TestGetHistory(t *testing.T) {
 	if history[0].ItemID != itemID || history[0].Clock != strconv.FormatInt(now, 10) || err != nil || value != 2.5 {
 		t.Logf("History not decoded: got=%+v", history[0])
 		t.FailNow()
+	}
+}
+
+func TestGetHistoryMaxValueSize(t *testing.T) {
+
+	ctx := context.Background()
+
+	client, err := zabbix.NewClient(url, zabbix.WithUserPass(user, passwd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Authenticate(); err != nil {
+		t.Fatal("Initial auth failed:", err)
+	}
+	if !client.ServerVersion().AtLeast(8, 0) {
+		t.Skipf("maxValueSize and JSON items are new in Zabbix 8.0; server is %s", client.ServerVersion())
+	}
+
+	// Binary items can't be trapper items, so a JSON item (value type 6) receives the large value.
+	jsonType := zabbix.ItemValueTypeJSON
+	suffix := time.Now().Format("20060102150405.000000")
+	itemResp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{
+		zabbix.Item{
+			HostID:    "10084",
+			Name:      "Test History MaxValueSize " + suffix,
+			Key:       "test.history.json[" + suffix + "]",
+			Type:      zabbix.Ptr(zabbix.ItemTypeTrapper),
+			ValueType: zabbix.Ptr(jsonType),
+		},
+	})
+	if err != nil || len(itemResp.ItemIDs) == 0 {
+		t.Fatal("Item create failed:", err)
+	}
+	itemID := itemResp.ItemIDs[0]
+	t.Cleanup(func() {
+		if _, err := client.ItemDelete(ctx, zabbix.ItemDeleteParams{itemID}); err != nil {
+			t.Log("Item cleanup failed:", err)
+		}
+	})
+
+	big := `{"data":"` + strings.Repeat("x", 70000) + `"}`
+	pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{{ItemID: itemID, Value: big}})
+	waitForHistory(t, ctx, client, itemID, jsonType, 1)
+
+	get := func(size *zabbix.HistoryValueSize) string {
+		t.Helper()
+		history, err := client.HistoryGet(ctx, zabbix.HistoryGetParams{
+			GetParameters: zabbix.GetParameters{Output: "extend"},
+			History:       zabbix.Ptr(jsonType),
+			ItemIDs:       []string{itemID},
+			MaxValueSize:  size,
+		})
+		if err != nil {
+			t.Fatal("History get failed:", err)
+		}
+		if len(history) != 1 {
+			t.Fatalf("Expected 1 history value, got %d", len(history))
+		}
+		return history[0].Value
+	}
+
+	// Zabbix stores JSON values reformatted, so compare with the stored value, not with big.
+	full := get(zabbix.Ptr(zabbix.HistoryValueSizeUnlimited))
+	if len(full) <= 65536 || !strings.Contains(full, strings.Repeat("x", 70000)) {
+		t.Fatalf("unlimited: got %d bytes, want the whole value (pushed %d bytes)", len(full), len(big))
+	}
+	if got := get(nil); got != full[:65536] {
+		t.Errorf("default: got %d bytes, want the value truncated to 65536", len(got))
+	}
+	if got := get(zabbix.Ptr(zabbix.HistoryValueSize(100))); got != full[:100] {
+		t.Errorf("limit 100: got %d bytes, want 100", len(got))
+	}
+
+	// The server rejects maxValueSize for other history types; HistoryGet leaves it out.
+	if _, err := client.HistoryGet(ctx, zabbix.HistoryGetParams{
+		History:      zabbix.Ptr(zabbix.ItemValueTypeText),
+		ItemIDs:      []string{itemID},
+		MaxValueSize: zabbix.Ptr(zabbix.HistoryValueSizeUnlimited),
+	}); err != nil {
+		t.Errorf("text history with MaxValueSize: %v, want no error", err)
 	}
 }
 
