@@ -11,6 +11,8 @@ type Template struct {
 	UUID          string `json:"uuid,omitempty"`           // Universal unique identifier; auto-generated if not provided
 	VendorName    string `json:"vendor_name,omitempty"`    // Template vendor name; both vendor_name and vendor_version should be set or left empty for create operations
 	VendorVersion string `json:"vendor_version,omitempty"` // Template vendor version; both vendor_name and vendor_version should be set or left empty for create operations
+
+	InheritedTags []InheritedTag `json:"inheritedTags,omitempty"` // Tags from linked templates; returned by SelectInheritedTags (Zabbix 8.0+)
 }
 
 type TemplateGetParameters struct {
@@ -42,6 +44,8 @@ type TemplateGetParameters struct {
 	SelectMacros          any                 `json:"selectMacros,omitempty"`
 	SelectDashboards      any                 `json:"selectDashboards,omitempty"`
 	SelectValueMaps       any                 `json:"selectValueMaps,omitempty"`
+	SelectInheritedTags   any                 `json:"selectInheritedTags,omitempty"` // Zabbix 8.0+; older servers ignore it
+	InheritedTags         bool                `json:"inheritedTags,omitempty"`       // Tags also match the tags of linked templates (Zabbix 8.0+; older servers ignore it)
 	LimitSelects          int                 `json:"limitSelects,omitempty"`
 	SortField             any                 `json:"sortfield,omitempty"`
 }

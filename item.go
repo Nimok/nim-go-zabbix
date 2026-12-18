@@ -80,6 +80,7 @@ type Item struct {
 	ValueMap      *ItemValueMap      `json:"valuemap,omitempty"`      // SelectValueMap; nil if the item has no value map
 	DiscoveryRule *ItemDiscoveryRule `json:"discoveryRule,omitempty"` // SelectDiscoveryRule; nil if the item was not discovered
 	ItemDiscovery *ItemDiscovery     `json:"itemDiscovery,omitempty"` // SelectItemDiscovery; nil if the item was not discovered
+	InheritedTags []InheritedTag     `json:"inheritedTags,omitempty"` // SelectInheritedTags (Zabbix 8.0+)
 }
 
 // ItemValueMap is the value map used by an item.
@@ -167,12 +168,17 @@ type ItemGetParams struct {
 	EvalType *int         `json:"evaltype,omitempty"` // 0 And/Or (default), 2 Or
 	Tags     []ItemGetTag `json:"tags,omitempty"`
 
+	// InheritedTags makes Tags also match the tags of the item's host and templates
+	// (Zabbix 8.0+; older servers ignore it and match the item's own tags only).
+	InheritedTags *bool `json:"inheritedTags,omitempty"`
+
 	SelectInterfaces    any `json:"selectInterfaces,omitempty"`
 	SelectTags          any `json:"selectTags,omitempty"`
 	SelectPreprocessing any `json:"selectPreprocessing,omitempty"`
 	SelectValueMap      any `json:"selectValueMap,omitempty"`
 	SelectDiscoveryRule any `json:"selectDiscoveryRule,omitempty"`
 	SelectItemDiscovery any `json:"selectItemDiscovery,omitempty"`
+	SelectInheritedTags any `json:"selectInheritedTags,omitempty"` // Zabbix 8.0+; older servers ignore it
 }
 
 type ItemCreateParams struct {
