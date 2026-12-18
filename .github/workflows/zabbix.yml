@@ -11,20 +11,26 @@ env:
 
 jobs:
   integration-tests:
+    name: Zabbix ${{ matrix.zabbix-version }}
     runs-on: ubuntu-latest
+
+    strategy:
+      # Run every version to the end, so one failing version doesn't hide the others.
+      fail-fast: false
+      matrix:
+        zabbix-version: ['7.0', '7.2', '7.4', '8.0']
+
+    env:
+      ZABBIX_VERSION: ${{ matrix.zabbix-version }}          # picks the images in docker-compose-testing.yml
+      TESTING_ZABBIX_VERSION: ${{ matrix.zabbix-version }}  # TestServerVersion asserts the server matches
 
     steps:
       - name: Checkout repo
         uses: actions/checkout@v3
 
-      - name: Install Docker Compose
+      - name: Spin up Zabbix ${{ matrix.zabbix-version }} containers
         run: |
-          sudo apt-get update
-          sudo apt-get install docker-compose -y
-
-      - name: Spin up Zabbix containers
-        run: |
-          docker-compose -f ./docker/docker-compose-testing.yml up -d
+          docker compose -f ./docker/docker-compose-testing.yml up -d
 
       - name: Wait for Zabbix Frontend (API)
         run: |

@@ -110,6 +110,44 @@ func teardown(bootstrapTokenId string) {
 	client.Logout(ctx)
 }
 
+// TestServerVersion checks version detection against the real server. When
+// TESTING_ZABBIX_VERSION is set (e.g. "8.0", as CI does per matrix entry) it also
+// checks that the tests really ran against that major.minor.
+func TestServerVersion(t *testing.T) {
+	client, err := zabbix.NewClient(url, zabbix.WithUserPass(user, passwd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Authenticate(); err != nil {
+		t.Fatalf("Authenticate() error: %v", err)
+	}
+	defer client.Logout(context.Background())
+
+	v := client.ServerVersion()
+	if !v.AtLeast(7, 0) {
+		t.Fatalf("ServerVersion() = %v, want 7.0 or newer", v)
+	}
+
+	raw, err := client.APIInfoVersion(context.Background())
+	if err != nil {
+		t.Fatalf("APIInfoVersion() error: %v", err)
+	}
+	parsed, err := zabbix.ParseVersion(raw)
+	if err != nil {
+		t.Fatalf("ParseVersion(%q) error: %v", raw, err)
+	}
+	if parsed != v {
+		t.Fatalf("APIInfoVersion() = %v, ServerVersion() = %v; want equal", parsed, v)
+	}
+
+	if want := os.Getenv("TESTING_ZABBIX_VERSION"); want != "" {
+		if got := fmt.Sprintf("%d.%d", v.Major, v.Minor); got != want {
+			t.Fatalf("server is Zabbix %v, want %s (TESTING_ZABBIX_VERSION)", v, want)
+		}
+	}
+	t.Logf("running against Zabbix %v", v)
+}
+
 func TestClientWithoutAnyAuthMethod(t *testing.T) {
 	_, err := zabbix.NewClient("any url")
 	if err == nil {

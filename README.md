@@ -69,6 +69,32 @@ client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
 )
 ```
 
+Detects the Zabbix server version when authenticating, so you can branch on it:
+
+```go
+if err := client.Authenticate(); err != nil {
+    log.Fatal(err)
+}
+
+v := client.ServerVersion() // e.g. zabbix.Version{Major: 8, Minor: 0, Patch: 1}
+if v.AtLeast(8, 0) {
+    // Zabbix 8.0 or newer
+}
+```
+
+`Authenticate` calls `apiinfo.version` (no credentials needed) before logging in, and fails if the
+version can't be read. The token refresher re-detects it, so a long-running client follows a server upgrade.
+
+## Supported Zabbix versions
+
+CI runs the integration tests against Zabbix 7.0, 7.2, 7.4 and 8.0. Support for 8.0 is in progress.
+
+To run the tests locally against a given version:
+
+```
+ZABBIX_VERSION=8.0 docker compose -f docker/docker-compose-testing.yml up -d
+```
+
 ## Quickstart
 
 ```go 
