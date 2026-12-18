@@ -18,28 +18,88 @@ func TestGetMaintenance(t *testing.T) {
 
 	client, err := zabbix.NewClient(url, zabbix.WithUserPass(user, passwd))
 	if err != nil {
-		t.Log(err)
-		t.FailNow()
+		t.Fatal(err)
+	}
+	if err := client.Authenticate(); err != nil {
+		t.Fatal("Initial auth failed:", err)
 	}
 
-	// Authenticate
-	if err := client.Authenticate(); err != nil {
-		t.Log("Initial auth failed:", err)
-		t.FailNow()
+	groups, err := client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{
+		GetParameters: zabbix.GetParameters{
+			Filter: map[string]any{"name": "Zabbix servers"},
+		},
+	})
+	if err != nil {
+		t.Fatal("Host group get failed:", err)
 	}
-	_, err = client.MaintenanceGet(ctx, zabbix.MaintenanceGetParams{
+	if len(groups) != 1 {
+		t.Fatalf("expected 1 host group named %q, got %d", "Zabbix servers", len(groups))
+	}
+	groupID := groups[0].GroupID
+
+	// A fresh Zabbix has no maintenances, so create one with a host, a group and a tag
+	// for the select parameters to return.
+	now := time.Now().Unix()
+	resp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{
+		zabbix.Maintenance{
+			Name:            "Test Maintenance Get " + time.Now().Format("20060102150405"),
+			ActiveSince:     now + 60,
+			ActiveTill:      now + 3600,
+			MaintenanceType: zabbix.MaintenanceTypeWithData,
+			Hosts:           []zabbix.HostRef{{HostID: "10084"}},
+			HostGroups:      []zabbix.HostGroupRef{{GroupID: groupID}},
+			Tags: []zabbix.MaintenanceProblemTag{
+				{Tag: "service", Operator: zabbix.MaintenanceTagOperatorContains, Value: "db"},
+			},
+			TimePeriods: []zabbix.MaintenanceTimePeriod{
+				{
+					TimePeriodType: zabbix.MaintenanceTimePeriodOneTime,
+					StartDate:      now + 60,
+					Period:         zabbix.MaintenanceDefaultPeriodSeconds,
+				},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal("Maintenance create failed:", err)
+	}
+	if len(resp.MaintenanceIDs) != 1 {
+		t.Fatalf("expected 1 maintenance id from create, got %v", resp.MaintenanceIDs)
+	}
+	t.Cleanup(func() {
+		if _, err := client.MaintenanceDelete(ctx, zabbix.MaintenanceDeleteParams{resp.MaintenanceIDs[0]}); err != nil {
+			t.Log("Maintenance cleanup failed:", err)
+		}
+	})
+
+	maintenances, err := client.MaintenanceGet(ctx, zabbix.MaintenanceGetParams{
 		GetParameters: zabbix.GetParameters{
 			Output: "extend",
-			Limit:  10,
 		},
+		MaintenanceIDs:   resp.MaintenanceIDs,
 		SelectHosts:      "extend",
 		SelectHostGroups: "extend",
 		SelectTags:       "extend",
 	})
-
 	if err != nil {
-		t.Log("Maintenance get failed:", err)
-		t.FailNow()
+		t.Fatal("Maintenance get failed:", err)
+	}
+	if len(*maintenances) != 1 {
+		t.Fatalf("expected 1 maintenance, got %d", len(*maintenances))
+	}
+	m := (*maintenances)[0]
+
+	// Zabbix ignores select parameters it doesn't know, so a wrong parameter name
+	// shows up here as missing data rather than as an error.
+	if len(m.Hosts) != 1 || m.Hosts[0].HostID != "10084" {
+		t.Errorf("SelectHosts: hosts = %+v, want [{HostID:10084}]", m.Hosts)
+	}
+	if len(m.ReturnedHostGroups) != 1 || m.ReturnedHostGroups[0].GroupID != groupID {
+		t.Errorf("SelectHostGroups: hostgroups = %+v, want group %s", m.ReturnedHostGroups, groupID)
+	}
+	wantTag := zabbix.MaintenanceProblemTag{Tag: "service", Operator: zabbix.MaintenanceTagOperatorContains, Value: "db"}
+	if len(m.Tags) != 1 || m.Tags[0] != wantTag {
+		t.Errorf("SelectTags: tags = %+v, want [%+v]", m.Tags, wantTag)
 	}
 }
 

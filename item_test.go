@@ -60,7 +60,6 @@ func TestGetItem(t *testing.T) {
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
 		GetParameters: zabbix.GetParameters{
 			Output: "extend",
-			Limit:  10,
 		},
 		HostIDs:             []string{"10084"},
 		SelectTags:          "extend",
@@ -79,6 +78,25 @@ func TestGetItem(t *testing.T) {
 	if items[0].Type == nil || items[0].ValueType == nil {
 		t.Log("Item type/value_type not decoded")
 		t.FailNow()
+	}
+
+	// Zabbix ignores select parameters it doesn't know, so check the selected data came
+	// back. The "Zabbix server" host's template items all have tags, and some have
+	// preprocessing steps.
+	var withTags, withPreprocessing int
+	for _, item := range items {
+		if len(item.Tags) > 0 {
+			withTags++
+		}
+		if len(item.Preprocessing) > 0 {
+			withPreprocessing++
+		}
+	}
+	if withTags == 0 {
+		t.Errorf("SelectTags: none of the %d items has tags", len(items))
+	}
+	if withPreprocessing == 0 {
+		t.Errorf("SelectPreprocessing: none of the %d items has preprocessing", len(items))
 	}
 }
 
