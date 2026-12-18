@@ -2,6 +2,8 @@ package zabbix_test
 
 import (
 	"context"
+	"encoding/json"
+	"reflect"
 	"strconv"
 	"testing"
 	"time"
@@ -279,5 +281,79 @@ func TestClearHistory(t *testing.T) {
 	if len(history) != 0 {
 		t.Logf("Expected no history after clear, got %d", len(history))
 		t.FailNow()
+	}
+}
+
+func TestJSONHistory(t *testing.T) {
+
+	ctx := context.Background()
+
+	client, err := zabbix.NewClient(url, zabbix.WithUserPass(user, passwd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := client.Authenticate(); err != nil {
+		t.Fatal("Initial auth failed:", err)
+	}
+
+	if !client.ServerVersion().AtLeast(8, 0) {
+		t.Skipf("JSON value type needs Zabbix 8.0+, server is %s", client.ServerVersion())
+	}
+
+	suffix := time.Now().Format("20060102150405.000000")
+	itemResp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{
+		zabbix.Item{
+			HostID:    "10084",
+			Name:      "Test JSON History " + suffix,
+			Key:       "test.history.json[" + suffix + "]",
+			Type:      zabbix.Ptr(zabbix.ItemTypeTrapper),
+			ValueType: zabbix.Ptr(zabbix.ItemValueTypeJSON),
+		},
+	})
+	if err != nil || len(itemResp.ItemIDs) == 0 {
+		t.Fatal("Item create failed:", err)
+	}
+	itemID := itemResp.ItemIDs[0]
+
+	t.Cleanup(func() {
+		if _, err := client.ItemDelete(ctx, zabbix.ItemDeleteParams{itemID}); err != nil {
+			t.Log("Item cleanup failed:", err)
+		}
+	})
+
+	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
+		GetParameters: zabbix.GetParameters{Output: []string{"value_type"}},
+		ItemIDs:       []string{itemID},
+	})
+	if err != nil || len(items) != 1 {
+		t.Fatal("Item get failed:", err)
+	}
+	if items[0].ValueType == nil || *items[0].ValueType != zabbix.ItemValueTypeJSON {
+		t.Fatalf("Item value type mismatch: got=%v want=%d", items[0].ValueType, zabbix.ItemValueTypeJSON)
+	}
+
+	// history.push accepts the non-JSON value, but a JSON item drops it (a text item would store it).
+	const pushed = `{"status":"ok","ports":[22,443]}`
+	now := time.Now().Unix()
+	pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{
+		{ItemID: itemID, Value: "not json", Clock: now - 1},
+		{ItemID: itemID, Value: pushed, Clock: now},
+	})
+	history := waitForHistory(t, ctx, client, itemID, zabbix.ItemValueTypeJSON, 1)
+	if len(history) != 1 {
+		t.Fatalf("Expected only the JSON value to be stored, got %d: %+v", len(history), history)
+	}
+
+	// The server re-serialises the document, so compare it as JSON.
+	var got, want any
+	if err := json.Unmarshal([]byte(history[0].Value), &got); err != nil {
+		t.Fatalf("JSON history value is not JSON: %q: %v", history[0].Value, err)
+	}
+	if err := json.Unmarshal([]byte(pushed), &want); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) || history[0].ItemID != itemID {
+		t.Fatalf("JSON history mismatch: got=%+v want value %s", history[0], pushed)
 	}
 }

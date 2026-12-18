@@ -20,15 +20,17 @@ func TestItemConstants(t *testing.T) {
 	}
 
 	if ItemValueTypeFloat != 0 || ItemValueTypeChar != 1 || ItemValueTypeLog != 2 ||
-		ItemValueTypeUnsigned != 3 || ItemValueTypeText != 4 || ItemValueTypeBinary != 5 {
+		ItemValueTypeUnsigned != 3 || ItemValueTypeText != 4 || ItemValueTypeBinary != 5 ||
+		ItemValueTypeJSON != 6 {
 		t.Fatalf(
-			"ItemValueType constants mismatch: got float=%d char=%d log=%d unsigned=%d text=%d binary=%d",
+			"ItemValueType constants mismatch: got float=%d char=%d log=%d unsigned=%d text=%d binary=%d json=%d",
 			ItemValueTypeFloat,
 			ItemValueTypeChar,
 			ItemValueTypeLog,
 			ItemValueTypeUnsigned,
 			ItemValueTypeText,
 			ItemValueTypeBinary,
+			ItemValueTypeJSON,
 		)
 	}
 

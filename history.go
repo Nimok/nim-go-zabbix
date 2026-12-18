@@ -6,7 +6,9 @@ import "context"
 //
 // The fields returned depend on the requested history type: all types return ItemID, Clock, Ns
 // and Value, log history (ItemValueTypeLog) also returns ID, Timestamp, Source, Severity and
-// LogEventID. Binary history values are base64 encoded.
+// LogEventID. Binary history values are base64 encoded. JSON history (ItemValueTypeJSON, Zabbix
+// 8.0+) returns the document as a string, re-serialised by the server, so compare it as JSON
+// rather than byte for byte.
 type History struct {
 	ItemID string `json:"itemid,omitempty"`
 	Clock  string `json:"clock,omitempty"` // unix ts
