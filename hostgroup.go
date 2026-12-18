@@ -8,6 +8,22 @@ type HostGroup struct {
 	Name    string `json:"name,omitempty"`    // Name of the host group; required for create operations
 	Flags   int    `json:"flags,omitempty"`   // Origin of the host group; read-only
 	UUID    string `json:"uuid,omitempty"`    // Universal unique identifier; auto-generated if not provided
+
+	// Returned by hostgroup.get when the matching Select* parameter is set (read-only)
+	DiscoveryRules   []ItemDiscoveryRule  `json:"discoveryRules,omitempty"`   // SelectDiscoveryRules: the LLD rules that discovered the group
+	DiscoveryData    []HostGroupDiscovery `json:"discoveryData,omitempty"`    // SelectDiscoveryData (Zabbix 7.4+)
+	GroupDiscoveries []HostGroupDiscovery `json:"groupDiscoveries,omitempty"` // SelectGroupDiscoveries (deprecated in 7.4; always empty from 7.4 on)
+}
+
+// HostGroupDiscovery links a discovered host group to a host group prototype it was created from.
+// A group can be discovered by several prototypes.
+type HostGroupDiscovery struct {
+	GroupDiscoveryID       string `json:"groupdiscoveryid,omitempty"` // Zabbix 7.4+
+	ParentGroupPrototypeID string `json:"parent_group_prototypeid,omitempty"`
+	Name                   string `json:"name,omitempty"`      // name of the group prototype, e.g. "web-{#NAME}"
+	LastCheck              int64  `json:"lastcheck,omitempty"` // unix ts; before Zabbix 7.4 only
+	Status                 int    `json:"status,omitempty"`    // 0 still discovered, 1 no longer discovered
+	TsDelete               int64  `json:"ts_delete,omitempty"` // unix ts
 }
 
 type HostGroupGetParameters struct {
@@ -31,12 +47,18 @@ type HostGroupGetParameters struct {
 	WithMonitoredTriggers         bool     `json:"with_monitored_triggers,omitempty"`
 	WithSimpleGraphItems          bool     `json:"with_simple_graph_items,omitempty"`
 	WithTriggers                  bool     `json:"with_triggers,omitempty"`
-	SelectDiscoveryRules          any      `json:"selectDiscoveryRules,omitempty"`
-	SelectGroupDiscoveries        any      `json:"selectGroupDiscoveries,omitempty"`
+	SelectDiscoveryRules          any      `json:"selectDiscoveryRules,omitempty"` // Result goes to HostGroup.DiscoveryRules
+	SelectDiscoveryData           any      `json:"selectDiscoveryData,omitempty"`  // Zabbix 7.4+; result goes to HostGroup.DiscoveryData. 7.0 rejects it.
 	SelectHostPrototypes          any      `json:"selectHostPrototypes,omitempty"`
 	SelectHosts                   any      `json:"selectHosts,omitempty"`
 	LimitSelects                  int      `json:"limitSelects,omitempty"`
 	SortField                     any      `json:"sortfield,omitempty"`
+
+	// Result goes to HostGroup.GroupDiscoveries.
+	//
+	// Deprecated: Zabbix 7.4 replaced selectGroupDiscoveries with SelectDiscoveryData. Zabbix 7.4 and 8.0
+	// still accept it but always return an empty list.
+	SelectGroupDiscoveries any `json:"selectGroupDiscoveries,omitempty"`
 }
 
 func (z *zabbixClient) HostgroupGet(ctx context.Context, params HostGroupGetParameters) ([]HostGroup, error) {

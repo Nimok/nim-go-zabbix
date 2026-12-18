@@ -86,7 +86,8 @@ type Item struct {
 	Interfaces    []HostInterface    `json:"interfaces,omitempty"`    // SelectInterfaces
 	ValueMap      *ItemValueMap      `json:"valuemap,omitempty"`      // SelectValueMap; nil if the item has no value map
 	DiscoveryRule *ItemDiscoveryRule `json:"discoveryRule,omitempty"` // SelectDiscoveryRule; nil if the item was not discovered
-	ItemDiscovery *ItemDiscovery     `json:"itemDiscovery,omitempty"` // SelectItemDiscovery; nil if the item was not discovered
+	ItemDiscovery *ItemDiscovery     `json:"itemDiscovery,omitempty"` // SelectItemDiscovery (deprecated in 7.4); nil if the item was not discovered
+	DiscoveryData *ItemDiscovery     `json:"discoveryData,omitempty"` // SelectDiscoveryData (Zabbix 7.4+); nil if the item was not discovered
 	InheritedTags []InheritedTag     `json:"inheritedTags,omitempty"` // SelectInheritedTags (Zabbix 8.0+)
 }
 
@@ -104,7 +105,8 @@ type ItemValueMapMapping struct {
 	NewValue string `json:"newvalue"`
 }
 
-// ItemDiscoveryRule is the LLD rule that created a discovered item.
+// ItemDiscoveryRule is an LLD rule: the one that created a discovered item, or one of the LLD rules
+// of a host, template or host group.
 type ItemDiscoveryRule struct {
 	ItemID string `json:"itemid,omitempty"`
 	HostID string `json:"hostid,omitempty"`
@@ -184,6 +186,11 @@ type ItemGetParams struct {
 	SelectPreprocessing any `json:"selectPreprocessing,omitempty"`
 	SelectValueMap      any `json:"selectValueMap,omitempty"`
 	SelectDiscoveryRule any `json:"selectDiscoveryRule,omitempty"`
+	SelectDiscoveryData any `json:"selectDiscoveryData,omitempty"` // Zabbix 7.4+; result goes to Item.DiscoveryData. 7.0 ignores it.
+
+	// Result goes to Item.ItemDiscovery.
+	//
+	// Deprecated: Zabbix 7.4 replaced selectItemDiscovery with SelectDiscoveryData; 8.0 still accepts it.
 	SelectItemDiscovery any `json:"selectItemDiscovery,omitempty"`
 	SelectInheritedTags any `json:"selectInheritedTags,omitempty"` // Zabbix 8.0+; older servers ignore it
 }
