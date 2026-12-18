@@ -20,23 +20,10 @@ func TestMain(m *testing.M) {
 
 	_ = godotenv.Load()
 
-	url = os.Getenv("TESTING_ZABBIX_URL")
-	user = os.Getenv("TESTING_ZABBIX_USER")
-	passwd = os.Getenv("TESTING_ZABBIX_PASS")
-
-	if url == "" {
-		fmt.Println("url not set")
-		os.Exit(1)
-	}
-
-	if user == "" {
-		fmt.Println("user not set")
-		os.Exit(1)
-	}
-	if passwd == "" {
-		fmt.Println("passwd not set")
-		os.Exit(1)
-	}
+	// Defaults match docker/docker-compose-testing.yml (make zabbix-up).
+	url = getenvOr("TESTING_ZABBIX_URL", "http://localhost:8282/api_jsonrpc.php")
+	user = getenvOr("TESTING_ZABBIX_USER", "Admin")
+	passwd = getenvOr("TESTING_ZABBIX_PASS", "zabbix")
 
 	bootstrapTokenId := setup()
 
@@ -45,6 +32,13 @@ func TestMain(m *testing.M) {
 	teardown(bootstrapTokenId)
 
 	os.Exit(code)
+}
+
+func getenvOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
 }
 
 func setup() (tokenId string) {
