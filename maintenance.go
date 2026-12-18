@@ -19,6 +19,11 @@ type Maintenance struct {
 	Hosts       []HostRef               `json:"hosts,omitempty"`       // required if groups not set
 	TimePeriods []MaintenanceTimePeriod `json:"timeperiods,omitempty"` // required for create
 	Tags        []MaintenanceProblemTag `json:"tags,omitempty"`        // only for MaintenanceTypeWithData
+
+	// ReturnedHostGroups holds the host groups returned by maintenance.get with
+	// SelectHostGroups (read-only). Zabbix returns them as "hostgroups", while
+	// create and update take them as "groups" (HostGroups).
+	ReturnedHostGroups []HostGroup `json:"hostgroups,omitempty"`
 }
 
 type MaintenanceTimePeriod struct {
@@ -62,7 +67,7 @@ type MaintenanceGetParams struct {
 	HostIDs        []string `json:"hostids,omitempty"`
 	MaintenanceIDs []string `json:"maintenanceids,omitempty"`
 
-	SelectGroups      any `json:"selectGroups,omitempty"`
+	SelectHostGroups  any `json:"selectHostGroups,omitempty"` // Result goes to Maintenance.ReturnedHostGroups
 	SelectHosts       any `json:"selectHosts,omitempty"`
 	SelectTags        any `json:"selectTags,omitempty"`
 	SelectTimeperiods any `json:"selectTimeperiods,omitempty"`

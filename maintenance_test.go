@@ -28,9 +28,9 @@ func TestGetMaintenance(t *testing.T) {
 			Output: "extend",
 			Limit:  10,
 		},
-		SelectHosts:  "extend",
-		SelectGroups: "extend",
-		SelectTags:   "extend",
+		SelectHosts:      "extend",
+		SelectHostGroups: "extend",
+		SelectTags:       "extend",
 	})
 
 	if err != nil {
@@ -216,6 +216,21 @@ func TestCreateMaintenance(t *testing.T) {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
+	groups, err := client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{
+		GetParameters: zabbix.GetParameters{
+			Filter: map[string]any{"name": "Zabbix servers"},
+		},
+	})
+	if err != nil {
+		t.Log("Host group get failed:", err)
+		t.FailNow()
+	}
+	if len(groups) != 1 {
+		t.Logf("expected 1 host group named %q, got %d", "Zabbix servers", len(groups))
+		t.FailNow()
+	}
+	groupID := groups[0].GroupID
+
 	now := time.Now().Unix()
 	resp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{
 		zabbix.Maintenance{
@@ -227,6 +242,11 @@ func TestCreateMaintenance(t *testing.T) {
 			Hosts: []zabbix.HostRef{
 				{
 					HostID: "10084",
+				},
+			},
+			HostGroups: []zabbix.HostGroupRef{
+				{
+					GroupID: groupID,
 				},
 			},
 			TimePeriods: []zabbix.MaintenanceTimePeriod{
@@ -255,12 +275,25 @@ func TestCreateMaintenance(t *testing.T) {
 		}
 	}()
 
-	_, err = client.MaintenanceGet(ctx, zabbix.MaintenanceGetParams{
-		MaintenanceIDs: resp.MaintenanceIDs},
-	)
+	maintenances, err := client.MaintenanceGet(ctx, zabbix.MaintenanceGetParams{
+		MaintenanceIDs:   resp.MaintenanceIDs,
+		SelectHostGroups: []string{"groupid", "name"},
+	})
 	if err != nil {
 		t.Log("Maintenance get failed:", err)
 		t.FailNow()
+	}
+	if len(*maintenances) != 1 {
+		t.Logf("expected 1 maintenance, got %d", len(*maintenances))
+		t.FailNow()
+	}
+
+	// Zabbix ignores select parameters it doesn't know, so a wrong parameter name
+	// would show up here as missing groups rather than as an error.
+	got := (*maintenances)[0].ReturnedHostGroups
+	if len(got) != 1 || got[0].GroupID != groupID || got[0].Name != "Zabbix servers" {
+		t.Logf("returned host groups = %+v, want [{GroupID:%s Name:Zabbix servers}]", got, groupID)
+		t.Fail()
 	}
 
 }
