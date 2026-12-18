@@ -34,13 +34,52 @@ type Proxy struct {
 	Version              int    `json:"version,omitempty"`                // Version of proxy; read-only
 	Compatibility        int    `json:"compatibility,omitempty"`          // Version compatibility with Zabbix server; read-only
 	State                int    `json:"state,omitempty"`                  // State of the proxy; read-only
+
+	// Timeout for telemetry query checks. Zabbix 8.0+: required if CustomTimeouts is 1, so code that
+	// sets custom timeouts must also set it on 8.0; older servers reject it ("unexpected parameter").
+	TimeoutTelemetryQuery string `json:"timeout_telemetry_query,omitempty"`
+
+	// Application performance monitoring settings. Zabbix 8.0+: set on create to configure APM;
+	// returned by ProxyGet only with SelectApm. Older servers reject it ("unexpected parameter").
+	APM *ProxyAPM `json:"apm,omitempty"`
 }
+
+// ProxyAPM holds a proxy's application performance monitoring (APM) settings (Zabbix 8.0+).
+//
+// MaxMessagesPerSecond and AdditionalResourceAttributes are only accepted when
+// DataCollectionStatus is ProxyAPMDataCollectionEnabled.
+type ProxyAPM struct {
+	DataCollectionStatus         *int                        `json:"data_collection_status,omitempty"`         // ProxyAPMDataCollectionDisabled (default) or ProxyAPMDataCollectionEnabled
+	MaxMessagesPerSecond         *int                        `json:"max_messages_per_second,omitempty"`        // 0 (default) is unlimited; up to 2147483647
+	AdditionalResourceAttributes []ProxyAPMResourceAttribute `json:"additional_resource_attributes,omitempty"` // added to incoming telemetry; attributes already in the data win
+}
+
+// ProxyAPMResourceAttribute is a resource attribute the proxy adds to incoming telemetry data.
+type ProxyAPMResourceAttribute struct {
+	Key        string `json:"key"`         // required; unique per SignalType
+	Value      string `json:"value"`       // may be empty; user macros are supported
+	SignalType int    `json:"signal_type"` // required; ProxyAPMSignalTraces, ProxyAPMSignalMetrics or ProxyAPMSignalLogs
+}
+
+// Proxy APM data collection values (`apm.data_collection_status`).
+const (
+	ProxyAPMDataCollectionDisabled = 0
+	ProxyAPMDataCollectionEnabled  = 1
+)
+
+// Proxy APM resource attribute signal types (`signal_type`).
+const (
+	ProxyAPMSignalTraces  = 0
+	ProxyAPMSignalMetrics = 1
+	ProxyAPMSignalLogs    = 2
+)
 
 type ProxyGetParameters struct {
 	GetParameters
 
 	ProxyIDs            []string `json:"proxyids,omitempty"`
 	ProxyGroupIDs       []string `json:"proxy_groupids,omitempty"`
+	SelectApm           any      `json:"selectApm,omitempty"` // fills Proxy.APM; Zabbix 8.0+, older servers reject it ("unexpected parameter")
 	SelectAssignedHosts any      `json:"selectAssignedHosts,omitempty"`
 	SelectHosts         any      `json:"selectHosts,omitempty"`
 	SelectProxyGroup    any      `json:"selectProxyGroup,omitempty"`
