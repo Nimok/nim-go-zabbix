@@ -98,6 +98,13 @@ on every supported version:
 - change or remove: `HostUpdate` with the host's full interface list (from `HostInterfaceGet`). Interfaces given
   with their `InterfaceID` are updated in place; interfaces left out are deleted.
 
+Zabbix 8.0 turns API access (`api.access`) off by default for user roles. On a new install that covers every role
+except Super admin, including the built-in User and Admin roles. On an upgraded install it covers only roles created
+after the upgrade. A user with such a role can still log in, but every call then fails with
+`No permissions to call "host.get"` (or whichever method was called). Turn on "Access to API" in the user's role
+(Users → User roles), or set the role's `rules.api.access` to 1 through `role.update`. Also new in 8.0: an API
+"Allow list" with no methods denies every method; before 8.0 it allowed all of them.
+
 ## Running the tests
 
 The tests are integration tests and need a running Zabbix. With Docker running:
