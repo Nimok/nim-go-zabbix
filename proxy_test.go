@@ -163,8 +163,8 @@ func TestProxyAPMAndTelemetryTimeout(t *testing.T) {
 			TimeoutBrowser:        "3s",
 			TimeoutTelemetryQuery: "7s",
 			APM: &zabbix.ProxyAPM{
-				DataCollectionStatus:         zabbix.Ptr(zabbix.ProxyAPMDataCollectionEnabled),
-				MaxMessagesPerSecond:         zabbix.Ptr(500),
+				DataCollectionStatus:         new(zabbix.ProxyAPMDataCollectionEnabled),
+				MaxMessagesPerSecond:         new(500),
 				AdditionalResourceAttributes: wantAttrs,
 			},
 		},

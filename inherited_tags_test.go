@@ -66,8 +66,8 @@ func TestItemGetInheritedTags(t *testing.T) {
 		HostID:    hostID,
 		Name:      "inherited tags",
 		Key:       "test.inherited.tags",
-		Type:      zabbix.Ptr(zabbix.ItemTypeTrapper),
-		ValueType: zabbix.Ptr(zabbix.ItemValueTypeText),
+		Type:      new(zabbix.ItemTypeTrapper),
+		ValueType: new(zabbix.ItemValueTypeText),
 		Tags:      []zabbix.Tag{{Tag: "component", Value: "test"}},
 	}})
 	if err != nil {
@@ -94,7 +94,7 @@ func TestItemGetInheritedTags(t *testing.T) {
 		items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
 			GetParameters:       zabbix.GetParameters{Limit: 1},
 			HostIDs:             []string{hostID},
-			Inherited:           zabbix.Ptr(true),
+			Inherited:           new(true),
 			SelectInheritedTags: "extend",
 		})
 		if err != nil || len(items) != 1 {
@@ -129,7 +129,7 @@ func TestItemGetInheritedTags(t *testing.T) {
 		if items := get(nil); len(items) != 0 {
 			t.Fatalf("without InheritedTags: got %d items, want 0", len(items))
 		}
-		if items := get(zabbix.Ptr(true)); len(items) != 1 || items[0].ItemID != itemID {
+		if items := get(new(true)); len(items) != 1 || items[0].ItemID != itemID {
 			t.Fatalf("with InheritedTags: got %+v, want item %s", items, itemID)
 		}
 	})

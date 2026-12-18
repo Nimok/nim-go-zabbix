@@ -8,7 +8,7 @@ import (
 //
 // Fields where 0 is a meaningful value (e.g. Type ItemTypeZabbixAgent, ValueType ItemValueTypeFloat,
 // Status ItemStatusEnabled) are pointers, so they can be sent explicitly and are not overwritten
-// unintentionally on update. Use Ptr to set them.
+// unintentionally on update. Set them with new, e.g. Item{Type: new(ItemTypeZabbixAgent)}.
 type Item struct {
 	ItemID      string         `json:"itemid,omitempty"`      // read-only; required for update
 	HostID      string         `json:"hostid,omitempty"`      // required for create

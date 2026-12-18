@@ -16,13 +16,13 @@ func TestHistoryGetMaxValueSize(t *testing.T) {
 		wantSent bool
 		want     any // decoded JSON value when sent
 	}{
-		{"8.0 binary with limit", "8.0.1", &binary, Ptr(HistoryValueSize(1024)), true, float64(1024)},
-		{"8.0 JSON unlimited is null", "8.0.1", &jsonType, Ptr(HistoryValueSizeUnlimited), true, nil},
+		{"8.0 binary with limit", "8.0.1", &binary, new(HistoryValueSize(1024)), true, float64(1024)},
+		{"8.0 JSON unlimited is null", "8.0.1", &jsonType, new(HistoryValueSizeUnlimited), true, nil},
 		{"8.0 unset", "8.0.1", &binary, nil, false, nil},
-		{"8.0 text history", "8.0.1", &text, Ptr(HistoryValueSizeUnlimited), false, nil},
-		{"8.0 default history type", "8.0.1", nil, Ptr(HistoryValueSize(1024)), false, nil},
-		{"7.4 binary", "7.4.6", &binary, Ptr(HistoryValueSizeUnlimited), false, nil},
-		{"unknown version binary", "", &binary, Ptr(HistoryValueSize(1024)), true, float64(1024)},
+		{"8.0 text history", "8.0.1", &text, new(HistoryValueSizeUnlimited), false, nil},
+		{"8.0 default history type", "8.0.1", nil, new(HistoryValueSize(1024)), false, nil},
+		{"7.4 binary", "7.4.6", &binary, new(HistoryValueSizeUnlimited), false, nil},
+		{"unknown version binary", "", &binary, new(HistoryValueSize(1024)), true, float64(1024)},
 	}
 
 	for _, tt := range tests {

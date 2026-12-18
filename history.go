@@ -38,7 +38,7 @@ type HistoryGetParams struct {
 
 	// MaxValueSize caps the bytes returned per value; nil leaves the server default. Zabbix 8.0
 	// truncates binary and JSON history values to 64 KiB by default; set
-	// Ptr(HistoryValueSizeUnlimited) for whole values. Truncation is by bytes, so a truncated
+	// new(HistoryValueSizeUnlimited) for whole values. Truncation is by bytes, so a truncated
 	// JSON value is no longer valid JSON. Only Zabbix 8.0+ accepts it, and only
 	// for binary and JSON history (History 5 or 6): elsewhere HistoryGet leaves it out, because
 	// the server would reject the request and does not truncate those values anyway.
