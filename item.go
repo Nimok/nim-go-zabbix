@@ -89,6 +89,10 @@ type Item struct {
 	ItemDiscovery *ItemDiscovery     `json:"itemDiscovery,omitempty"` // SelectItemDiscovery (deprecated in 7.4); nil if the item was not discovered
 	DiscoveryData *ItemDiscovery     `json:"discoveryData,omitempty"` // SelectDiscoveryData (Zabbix 7.4+); nil if the item was not discovered
 	InheritedTags []InheritedTag     `json:"inheritedTags,omitempty"` // SelectInheritedTags (Zabbix 8.0+)
+
+	// Counts of related objects, filled when the select parameter named in the comment is
+	// SelectCount ("count"). Read-only: never sent.
+	TriggersCount int `json:"-" count:"triggers"` // SelectTriggers
 }
 
 // ItemValueMap is the value map used by an item.

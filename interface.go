@@ -102,6 +102,10 @@ type HostInterface struct {
 	Error        string           `json:"error,omitempty"`         // Read-only
 	ErrorsFrom   int64            `json:"errors_from,omitempty"`   // Read-only; timestamp
 	Details      InterfaceDetails `json:"details,omitempty"`       // Required if Type is SNMP
+
+	// Counts of related objects, filled when the select parameter named in the comment is
+	// SelectCount ("count"). Read-only: never sent.
+	ItemsCount int `json:"-" count:"items"` // SelectItems
 }
 
 // InterfaceDetails represents the details of a host interface, particularly for SNMP.

@@ -42,6 +42,11 @@ type Proxy struct {
 	// Application performance monitoring settings. Zabbix 8.0+: set on create to configure APM;
 	// returned by ProxyGet only with SelectApm. Older servers reject it ("unexpected parameter").
 	APM *ProxyAPM `json:"apm,omitempty"`
+
+	// Counts of related objects, filled when the select parameter named in the comment is
+	// SelectCount ("count"). Read-only: never sent.
+	AssignedHostsCount int `json:"-" count:"assignedHosts"` // SelectAssignedHosts
+	HostsCount         int `json:"-" count:"hosts"`         // SelectHosts
 }
 
 // ProxyAPM holds a proxy's application performance monitoring (APM) settings (Zabbix 8.0+).

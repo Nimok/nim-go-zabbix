@@ -43,6 +43,17 @@ type Host struct {
 	HostDiscovery  *HostDiscovery      `json:"hostDiscovery,omitempty"`  // SelectHostDiscovery (deprecated in 7.4); nil if the host was not discovered
 	DiscoveryRules []ItemDiscoveryRule `json:"discoveryRules,omitempty"` // SelectDiscoveryRules (Zabbix 7.4+): the host's LLD rules
 	Discoveries    []ItemDiscoveryRule `json:"discoveries,omitempty"`    // SelectDiscoveries (deprecated in 7.4): the host's LLD rules
+
+	// Counts of related objects, filled when the select parameter named in the comment is
+	// SelectCount ("count"). Read-only: never sent.
+	DiscoveriesCount     int `json:"-" count:"discoveries"`     // SelectDiscoveries
+	DiscoveryRulesCount  int `json:"-" count:"discoveryRules"`  // SelectDiscoveryRules
+	GraphsCount          int `json:"-" count:"graphs"`          // SelectGraphs
+	HttpTestsCount       int `json:"-" count:"httpTests"`       // SelectHttpTests
+	InterfacesCount      int `json:"-" count:"interfaces"`      // SelectInterfaces
+	ItemsCount           int `json:"-" count:"items"`           // SelectItems
+	ParentTemplatesCount int `json:"-" count:"parentTemplates"` // SelectParentTemplates
+	TriggersCount        int `json:"-" count:"triggers"`        // SelectTriggers
 }
 
 // HostDiscovery links a discovered host to the host prototype it was created from.

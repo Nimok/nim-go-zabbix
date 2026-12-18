@@ -17,6 +17,19 @@ type Template struct {
 	// Returned by template.get when the matching Select* parameter is set (read-only)
 	DiscoveryRules []ItemDiscoveryRule `json:"discoveryRules,omitempty"` // SelectDiscoveryRules (Zabbix 7.4+): the template's LLD rules
 	Discoveries    []ItemDiscoveryRule `json:"discoveries,omitempty"`    // SelectDiscoveries (deprecated in 7.4): the template's LLD rules
+
+	// Counts of related objects, filled when the select parameter named in the comment is
+	// SelectCount ("count"). Read-only: never sent.
+	DashboardsCount      int `json:"-" count:"dashboards"`      // SelectDashboards
+	DiscoveriesCount     int `json:"-" count:"discoveries"`     // SelectDiscoveries
+	DiscoveryRulesCount  int `json:"-" count:"discoveryRules"`  // SelectDiscoveryRules
+	GraphsCount          int `json:"-" count:"graphs"`          // SelectGraphs
+	HostsCount           int `json:"-" count:"hosts"`           // SelectHosts
+	HttpTestsCount       int `json:"-" count:"httpTests"`       // SelectHttpTests
+	ItemsCount           int `json:"-" count:"items"`           // SelectItems
+	ParentTemplatesCount int `json:"-" count:"parentTemplates"` // SelectParentTemplates
+	TemplatesCount       int `json:"-" count:"templates"`       // SelectTemplates
+	TriggersCount        int `json:"-" count:"triggers"`        // SelectTriggers
 }
 
 type TemplateGetParameters struct {
