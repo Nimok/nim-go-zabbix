@@ -23,6 +23,7 @@ const (
 	ItemTypeSNMPAgent         ItemType = 20
 	ItemTypeScript            ItemType = 21
 	ItemTypeBrowser           ItemType = 22
+	ItemTypeTelemetryQuery    ItemType = 24 // Zabbix 8.0+; configure with Item.Query
 )
 
 // ItemValueType represents the type of information of the item (`value_type`).
