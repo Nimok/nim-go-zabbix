@@ -2,6 +2,7 @@ package zabbix
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -26,9 +27,18 @@ type authResponse struct {
 	} `json:"error,omitempty"`
 }
 
+// Authenticate detects the Zabbix server version (see ServerVersion) and then logs in,
+// or with an API token, starts using that token. A failed version detection fails the
+// call. The token refresher calls it again, which also picks up a server upgrade.
 func (client *zabbixClient) Authenticate() error {
+	if err := client.detectVersion(context.Background()); err != nil {
+		return err
+	}
+
 	if client.apiToken != "" {
+		client.bearerTokenLock.Lock()
 		client.bearerToken = client.apiToken
+		client.bearerTokenLock.Unlock()
 		return nil
 	}
 

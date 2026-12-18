@@ -69,6 +69,49 @@ client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
 )
 ```
 
+Detects the Zabbix server version when authenticating, so you can branch on it:
+
+```go
+if err := client.Authenticate(); err != nil {
+    log.Fatal(err)
+}
+
+v := client.ServerVersion() // e.g. zabbix.Version{Major: 8, Minor: 0, Patch: 1}
+if v.AtLeast(8, 0) {
+    // Zabbix 8.0 or newer
+}
+```
+
+`Authenticate` calls `apiinfo.version` (no credentials needed) before logging in, and fails if the
+version can't be read. The token refresher re-detects it, so a long-running client follows a server upgrade.
+
+## Supported Zabbix versions
+
+CI runs the integration tests against Zabbix 7.0, 7.2, 7.4 and 8.0. Support for 8.0 is in progress.
+
+## Running the tests
+
+The tests are integration tests and need a running Zabbix. With Docker running:
+
+```
+make test-integration                     # fresh Zabbix 7.2, run all tests, tear down
+make test-integration ZABBIX_VERSION=8.0  # same, against another version
+```
+
+To iterate on a single test, keep the stack up:
+
+```
+make zabbix-up ZABBIX_VERSION=7.4   # fresh, empty DB; waits until the API accepts logins
+go test -run TestHostGet ./...      # or run from your IDE
+make zabbix-down
+```
+
+The stack's database is on tmpfs, so `zabbix-up` always starts clean and switching versions
+(downgrades included) just works. The frontend is on http://localhost:8282 (Admin / zabbix).
+The tests default to that instance; set `TESTING_ZABBIX_URL`, `TESTING_ZABBIX_USER` and
+`TESTING_ZABBIX_PASS` (or put them in a `.env` file) to point them elsewhere. Set
+`TESTING_ZABBIX_VERSION=8.0` to also assert the server's version (`make` does this for you).
+
 ## Quickstart
 
 ```go 

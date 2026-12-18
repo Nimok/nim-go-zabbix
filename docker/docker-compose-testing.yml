@@ -1,4 +1,10 @@
-version: '3.5'
+# Throwaway Zabbix stack for the integration tests. Use the Makefile targets
+# (make test-integration / zabbix-up / zabbix-down) rather than calling this directly.
+#
+# The database lives on tmpfs, so every `down` + `up` starts from an empty schema:
+# no leftovers from earlier runs, and switching ZABBIX_VERSION (including downgrading,
+# which Zabbix refuses on an existing DB) always works.
+name: nim-go-zabbix-testing
 
 services:
   db:
@@ -7,13 +13,19 @@ services:
       POSTGRES_DB: zabbix
       POSTGRES_USER: zabbix
       POSTGRES_PASSWORD: zabbix_pass
-    ports:
-      - "5432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zabbix -d zabbix"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
   zabbix-server:
-    image: zabbix/zabbix-server-pgsql:alpine-7.2-latest
+    image: zabbix/zabbix-server-pgsql:alpine-${ZABBIX_VERSION:-7.2}-latest
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     environment:
       DB_SERVER_HOST: db
       POSTGRES_USER: zabbix
@@ -23,10 +35,12 @@ services:
       - "10052:10051"
 
   zabbix-frontend:
-    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.2-latest
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-${ZABBIX_VERSION:-7.2}-latest
     depends_on:
-      - db
-      - zabbix-server
+      db:
+        condition: service_healthy
+      zabbix-server:
+        condition: service_started
     environment:
       DB_SERVER_HOST: db
       POSTGRES_USER: zabbix

@@ -30,6 +30,9 @@ type Client interface {
 	StartTokenRefresher(refreshInterval time.Duration) error
 	StopTokenRefresher()
 
+	APIInfoVersion(ctx context.Context) (string, error)
+	ServerVersion() Version
+
 	HostGet(ctx context.Context, params HostGetParameters) ([]Host, error)
 	HostCreate(ctx context.Context, params []Host) (*HostCreateResponse, error)
 	HostUpdate(ctx context.Context, params Host) (*HostUpdateResponse, error)
@@ -84,6 +87,9 @@ type zabbixClient struct {
 
 	bearerToken     string
 	bearerTokenLock sync.RWMutex
+
+	version     Version
+	versionLock sync.RWMutex
 
 	stopChan      chan struct{}
 	errorCallback func(error)
@@ -188,6 +194,12 @@ func (c *zabbixClient) makeRequest(ctx context.Context, method string, params an
 	token := c.bearerToken
 	c.bearerTokenLock.RUnlock()
 
+	return c.doRequest(ctx, method, params, result, token)
+}
+
+// doRequest performs a JSON-RPC call. An empty token sends no Authorization header,
+// which methods such as apiinfo.version require.
+func (c *zabbixClient) doRequest(ctx context.Context, method string, params any, result any, token string) error {
 	res := &apiResponse{
 		Result: result,
 	}
@@ -209,7 +221,9 @@ func (c *zabbixClient) makeRequest(ctx context.Context, method string, params an
 	}
 
 	req.Header.Set("Content-Type", "application/json-rpc")
-	req.Header.Set("Authorization", "Bearer "+token)
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
 
 	client := &http.Client{}
 	resp, err := client.Do(req)
