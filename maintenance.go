@@ -20,6 +20,16 @@ type Maintenance struct {
 	TimePeriods []MaintenanceTimePeriod `json:"timeperiods,omitempty"` // required for create
 	Tags        []MaintenanceProblemTag `json:"tags,omitempty"`        // only for MaintenanceTypeWithData
 
+	// Triggers limits the maintenance to problems of these triggers. Zabbix 8.0+; only for
+	// MaintenanceTypeWithData. With Hosts and HostGroups it is one of the targets, at least
+	// one of which must be set. maintenance.get fills it when SelectTriggers is set (only the
+	// trigger ID is kept). On update, the list replaces the current triggers.
+	Triggers []TriggerRef `json:"triggers,omitempty"`
+	// EventNames limits the maintenance to problems whose event name matches. Zabbix 8.0+;
+	// only for MaintenanceTypeWithData. maintenance.get fills it when SelectEventNames is set.
+	// On update, the list replaces the current event names.
+	EventNames []MaintenanceEventName `json:"event_names,omitempty"`
+
 	// ReturnedHostGroups holds the host groups returned by maintenance.get with
 	// SelectHostGroups (read-only). Zabbix returns them as "hostgroups", while
 	// create and update take them as "groups" (HostGroups).
@@ -41,8 +51,14 @@ type MaintenanceTimePeriod struct {
 // MaintenanceProblemTag represents the Zabbix maintenance "problem tag" object.
 type MaintenanceProblemTag struct {
 	Tag      string `json:"tag"`                // required
-	Operator int    `json:"operator,omitempty"` // e.g. MaintenanceTagOperatorEquals or MaintenanceTagOperatorContains
+	Operator int    `json:"operator,omitempty"` // e.g. MaintenanceTagOperatorEquals or MaintenanceTagOperatorContains; NotEquals and NotContains need Zabbix 8.0+
 	Value    string `json:"value,omitempty"`    // tag value
+}
+
+// MaintenanceEventName is a maintenance event name condition (Zabbix 8.0+).
+type MaintenanceEventName struct {
+	Operator int    `json:"operator,omitempty"` // MaintenanceEventNameOperatorContains (default) or MaintenanceEventNameOperatorNotContains
+	Value    string `json:"value"`              // required; the text to match in the event name
 }
 
 // HostGroupRef is the minimal object accepted by maintenance.create/update for groups.
@@ -53,6 +69,11 @@ type HostGroupRef struct {
 // HostRef is the minimal object accepted by maintenance.create/update for hosts.
 type HostRef struct {
 	HostID string `json:"hostid"`
+}
+
+// TriggerRef is the minimal object accepted by maintenance.create/update for triggers.
+type TriggerRef struct {
+	TriggerID string `json:"triggerid"`
 }
 
 // Common API return payload for maintenance.create/update.
@@ -66,11 +87,14 @@ type MaintenanceGetParams struct {
 	GroupIDs       []string `json:"groupids,omitempty"`
 	HostIDs        []string `json:"hostids,omitempty"`
 	MaintenanceIDs []string `json:"maintenanceids,omitempty"`
+	TriggerIDs     []string `json:"triggerids,omitempty"` // maintenances that target these triggers; Zabbix 8.0+
 
 	SelectHostGroups  any `json:"selectHostGroups,omitempty"` // Result goes to Maintenance.ReturnedHostGroups
 	SelectHosts       any `json:"selectHosts,omitempty"`
 	SelectTags        any `json:"selectTags,omitempty"`
 	SelectTimeperiods any `json:"selectTimeperiods,omitempty"`
+	SelectTriggers    any `json:"selectTriggers,omitempty"`   // Zabbix 8.0+; result goes to Maintenance.Triggers
+	SelectEventNames  any `json:"selectEventNames,omitempty"` // Zabbix 8.0+; result goes to Maintenance.EventNames
 }
 
 type MaintenanceCreateParams struct {

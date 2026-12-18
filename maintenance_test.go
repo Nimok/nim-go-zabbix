@@ -1,7 +1,11 @@
 package zabbix_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -296,4 +300,209 @@ func TestCreateMaintenance(t *testing.T) {
 		t.Fail()
 	}
 
+}
+
+// TestMaintenanceTriggersAndEventNames covers the maintenance targets added in Zabbix 8.0:
+// triggers and event names on create/update, triggerids, selectTriggers and selectEventNames
+// on get, and the "does not equal" / "does not contain" problem tag operators.
+func TestMaintenanceTriggersAndEventNames(t *testing.T) {
+	ctx := context.Background()
+
+	client, err := zabbix.NewClient(url, zabbix.WithUserPass(user, passwd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Authenticate(); err != nil {
+		t.Fatal("auth failed:", err)
+	}
+	if v := client.ServerVersion(); !v.AtLeast(8, 0) {
+		t.Skipf("maintenance triggers and event names need Zabbix 8.0+, server is %s", v)
+	}
+
+	triggerIDs := hostTriggerIDs(t, "Zabbix server", 3)
+	targetID, otherID, unusedID := triggerIDs[0], triggerIDs[1], triggerIDs[2]
+
+	now := time.Now().Unix()
+	resp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{
+		zabbix.Maintenance{
+			Name:            "Test Maintenance Triggers " + time.Now().Format("20060102150405"),
+			ActiveSince:     now + 60,
+			ActiveTill:      now + 3600,
+			MaintenanceType: zabbix.MaintenanceTypeWithData,
+			Triggers:        []zabbix.TriggerRef{{TriggerID: targetID}},
+			EventNames: []zabbix.MaintenanceEventName{
+				{Value: "cache usage"}, // operator defaults to contains
+				{Operator: zabbix.MaintenanceEventNameOperatorNotContains, Value: "vmware"},
+			},
+			Tags: []zabbix.MaintenanceProblemTag{
+				{Tag: "scope", Operator: zabbix.MaintenanceTagOperatorNotEquals, Value: "security"},
+				{Tag: "component", Operator: zabbix.MaintenanceTagOperatorNotContains, Value: "net"},
+			},
+			TimePeriods: []zabbix.MaintenanceTimePeriod{
+				{
+					TimePeriodType: zabbix.MaintenanceTimePeriodOneTime,
+					StartDate:      now + 60,
+					Period:         zabbix.MaintenanceDefaultPeriodSeconds,
+				},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal("maintenance create failed:", err)
+	}
+	if len(resp.MaintenanceIDs) != 1 {
+		t.Fatalf("expected 1 maintenance id, got %v", resp.MaintenanceIDs)
+	}
+	maintenanceID := resp.MaintenanceIDs[0]
+	t.Cleanup(func() {
+		if _, err := client.MaintenanceDelete(ctx, zabbix.MaintenanceDeleteParams{maintenanceID}); err != nil {
+			t.Log("maintenance cleanup failed:", err)
+		}
+	})
+
+	// triggerids finds the maintenance through its trigger, and only through its trigger.
+	got := getMaintenances(t, client, zabbix.MaintenanceGetParams{
+		TriggerIDs:       []string{targetID},
+		SelectTriggers:   []string{"triggerid"},
+		SelectEventNames: "extend",
+		SelectTags:       "extend",
+	})
+	m := findMaintenance(t, got, maintenanceID)
+	if ids := maintenanceTriggerIDs(m); !slices.Equal(ids, []string{targetID}) {
+		t.Fatalf("selectTriggers: want [%s], got %v", targetID, ids)
+	}
+	wantNames := []zabbix.MaintenanceEventName{
+		{Operator: zabbix.MaintenanceEventNameOperatorContains, Value: "cache usage"},
+		{Operator: zabbix.MaintenanceEventNameOperatorNotContains, Value: "vmware"},
+	}
+	if !sameEventNames(m.EventNames, wantNames) {
+		t.Fatalf("selectEventNames: want %+v, got %+v", wantNames, m.EventNames)
+	}
+	if !hasTag(m.Tags, "scope", zabbix.MaintenanceTagOperatorNotEquals, "security") ||
+		!hasTag(m.Tags, "component", zabbix.MaintenanceTagOperatorNotContains, "net") {
+		t.Fatalf("selectTags: want the not-equals and not-contains tags, got %+v", m.Tags)
+	}
+
+	for _, m := range getMaintenances(t, client, zabbix.MaintenanceGetParams{TriggerIDs: []string{unusedID}}) {
+		if m.MaintenanceID == maintenanceID {
+			t.Fatalf("triggerids %s matched maintenance %s, which does not target it", unusedID, maintenanceID)
+		}
+	}
+
+	// Update replaces the trigger list.
+	if _, err := client.MaintenanceUpdate(ctx, zabbix.MaintenanceUpdateParams{
+		zabbix.Maintenance{
+			MaintenanceID: maintenanceID,
+			Triggers:      []zabbix.TriggerRef{{TriggerID: otherID}},
+		},
+	}); err != nil {
+		t.Fatal("maintenance update failed:", err)
+	}
+	got = getMaintenances(t, client, zabbix.MaintenanceGetParams{
+		MaintenanceIDs: []string{maintenanceID},
+		SelectTriggers: []string{"triggerid"},
+	})
+	m = findMaintenance(t, got, maintenanceID)
+	if ids := maintenanceTriggerIDs(m); !slices.Equal(ids, []string{otherID}) {
+		t.Fatalf("after update: want triggers [%s], got %v", otherID, ids)
+	}
+}
+
+func getMaintenances(t *testing.T, client zabbix.Client, params zabbix.MaintenanceGetParams) []zabbix.Maintenance {
+	t.Helper()
+	got, err := client.MaintenanceGet(context.Background(), params)
+	if err != nil {
+		t.Fatal("maintenance get failed:", err)
+	}
+	return *got
+}
+
+func findMaintenance(t *testing.T, ms []zabbix.Maintenance, id string) zabbix.Maintenance {
+	t.Helper()
+	for _, m := range ms {
+		if m.MaintenanceID == id {
+			return m
+		}
+	}
+	t.Fatalf("maintenance %s not returned (got %d maintenances)", id, len(ms))
+	return zabbix.Maintenance{}
+}
+
+func maintenanceTriggerIDs(m zabbix.Maintenance) []string {
+	ids := make([]string, 0, len(m.Triggers))
+	for _, tr := range m.Triggers {
+		ids = append(ids, tr.TriggerID)
+	}
+	return ids
+}
+
+func sameEventNames(got, want []zabbix.MaintenanceEventName) bool {
+	if len(got) != len(want) {
+		return false
+	}
+	for _, w := range want {
+		if !slices.Contains(got, w) {
+			return false
+		}
+	}
+	return true
+}
+
+func hasTag(tags []zabbix.MaintenanceProblemTag, tag string, operator int, value string) bool {
+	return slices.Contains(tags, zabbix.MaintenanceProblemTag{Tag: tag, Operator: operator, Value: value})
+}
+
+// hostTriggerIDs returns the IDs of n triggers on the named host. The library has no
+// trigger API, so this calls trigger.get directly with the bootstrap API token.
+func hostTriggerIDs(t *testing.T, host string, n int) []string {
+	t.Helper()
+	body, err := json.Marshal(map[string]any{
+		"jsonrpc": "2.0",
+		"method":  "trigger.get",
+		"params": map[string]any{
+			"output":    []string{"triggerid"},
+			"filter":    map[string]any{"host": host},
+			"sortfield": "triggerid",
+			"limit":     n,
+		},
+		"id": 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json-rpc")
+	req.Header.Set("Authorization", "Bearer "+token)
+	httpResp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal("trigger.get failed:", err)
+	}
+	defer httpResp.Body.Close()
+
+	var rpc struct {
+		Result []struct {
+			TriggerID string `json:"triggerid"`
+		} `json:"result"`
+		Error *struct {
+			Message string `json:"message"`
+			Data    string `json:"data"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(httpResp.Body).Decode(&rpc); err != nil {
+		t.Fatal("trigger.get decode failed:", err)
+	}
+	if rpc.Error != nil {
+		t.Fatalf("trigger.get: %s %s", rpc.Error.Message, rpc.Error.Data)
+	}
+	if len(rpc.Result) < n {
+		t.Fatalf("need %d triggers on host %q, found %d", n, host, len(rpc.Result))
+	}
+	ids := make([]string, n)
+	for i, r := range rpc.Result[:n] {
+		ids[i] = r.TriggerID
+	}
+	return ids
 }

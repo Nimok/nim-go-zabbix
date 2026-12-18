@@ -23,8 +23,16 @@ const (
 
 // Maintenance problem tag operator values (`operator`).
 const (
-	MaintenanceTagOperatorEquals   = 0
-	MaintenanceTagOperatorContains = 2
+	MaintenanceTagOperatorEquals      = 0
+	MaintenanceTagOperatorNotEquals   = 1 // Zabbix 8.0+
+	MaintenanceTagOperatorContains    = 2
+	MaintenanceTagOperatorNotContains = 3 // Zabbix 8.0+
+)
+
+// Maintenance event name operator values (`event_names` `operator`, Zabbix 8.0+).
+const (
+	MaintenanceEventNameOperatorContains    = 2
+	MaintenanceEventNameOperatorNotContains = 3
 )
 
 // Maintenance weekly/monthly day-of-week bitmask values (`dayofweek`).

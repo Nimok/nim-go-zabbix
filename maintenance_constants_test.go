@@ -45,6 +45,22 @@ func TestMaintenanceConstants(t *testing.T) {
 		)
 	}
 
+	if MaintenanceTagOperatorNotEquals != 1 || MaintenanceTagOperatorNotContains != 3 {
+		t.Fatalf(
+			"MaintenanceTagOperator 8.0 constants mismatch: got not_equals=%d not_contains=%d",
+			MaintenanceTagOperatorNotEquals,
+			MaintenanceTagOperatorNotContains,
+		)
+	}
+
+	if MaintenanceEventNameOperatorContains != 2 || MaintenanceEventNameOperatorNotContains != 3 {
+		t.Fatalf(
+			"MaintenanceEventNameOperator constants mismatch: got contains=%d not_contains=%d",
+			MaintenanceEventNameOperatorContains,
+			MaintenanceEventNameOperatorNotContains,
+		)
+	}
+
 	if MaintenanceDayMonday != 1 || MaintenanceDaySunday != 64 {
 		t.Fatalf("Maintenance day constants mismatch: got monday=%d sunday=%d", MaintenanceDayMonday, MaintenanceDaySunday)
 	}
