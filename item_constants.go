@@ -35,6 +35,7 @@ const (
 	ItemValueTypeUnsigned ItemValueType = 3
 	ItemValueTypeText     ItemValueType = 4
 	ItemValueTypeBinary   ItemValueType = 5
+	ItemValueTypeJSON     ItemValueType = 6 // Zabbix 8.0+
 )
 
 // ItemStatus represents whether the item is enabled (`status`).
