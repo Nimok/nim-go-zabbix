@@ -247,6 +247,7 @@ func TestHostGet(t *testing.T) {
 			Filter: filter,
 			Output: "extend",
 		},
+		SelectHostGroups: []string{"groupid", "name"},
 	})
 	if err != nil {
 		t.Log(err)
@@ -263,6 +264,22 @@ func TestHostGet(t *testing.T) {
 		t.Fail()
 	}
 
+	// Zabbix ignores select parameters it doesn't know, so a wrong parameter name
+	// would show up here as missing groups rather than as an error.
+	if !hasHostGroup(hosts[0].HostGroups, "Zabbix servers") {
+		t.Logf("host groups %+v do not include %q", hosts[0].HostGroups, "Zabbix servers")
+		t.Fail()
+	}
+
+}
+
+func hasHostGroup(groups []zabbix.HostGroup, name string) bool {
+	for _, g := range groups {
+		if g.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 func TestHostCreateMonitoredByProxy(t *testing.T) {

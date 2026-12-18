@@ -31,7 +31,8 @@ type Host struct {
 	ActiveAvailable   int             `json:"active_available,omitempty"`   // Host active interface availability status (0 - unknown; 1 - available; 2 - not available) (read-only)
 	AssignedProxyID   string          `json:"assigned_proxyid,omitempty"`   // ID of the proxy assigned by Zabbix server if monitored by a proxy group (read-only)
 	Interfaces        []HostInterface `json:"interfaces,omitempty"`         // Interfaces associated with the host
-	Groups            []HostGroup     `json:"groups,omitempty"`             // Host groups to which the host belongs
+	Groups            []HostGroup     `json:"groups,omitempty"`             // Host groups to set on create or update (write-only; required for create operations)
+	HostGroups        []HostGroup     `json:"hostgroups,omitempty"`         // Host groups the host belongs to, as returned by host.get with SelectHostGroups (read-only)
 	Tags              []Tag           `json:"tags,omitempty"`               // Tags associated with the host
 	Templates         []Template      `json:"templates,omitempty"`          // Templates linked to the host
 	Macros            []Macro         `json:"macros,omitempty"`             // User macros created for the host
@@ -43,7 +44,6 @@ type HostGetParameters struct {
 
 	HostIDs                []string          `json:"hostids,omitempty"`
 	GroupIDs               []string          `json:"groupids,omitempty"`
-	ApplicationIDs         []string          `json:"applicationids,omitempty"`
 	DServiceIDs            []string          `json:"dserviceids,omitempty"`
 	GraphIDs               []string          `json:"graphids,omitempty"`
 	HttpTestIDs            []string          `json:"httptestids,omitempty"`
@@ -51,13 +51,11 @@ type HostGetParameters struct {
 	ItemIDs                []string          `json:"itemids,omitempty"`
 	MaintenanceIDs         []string          `json:"maintenanceids,omitempty"`
 	MonitoredHosts         bool              `json:"monitored_hosts,omitempty"`
-	ProxyHosts             bool              `json:"proxy_hosts,omitempty"`
 	ProxyIDs               []string          `json:"proxyids,omitempty"`
 	TemplatedHosts         bool              `json:"templated_hosts,omitempty"`
 	TemplateIDs            []string          `json:"templateids,omitempty"`
 	TriggerIDs             []string          `json:"triggerids,omitempty"`
 	WithItems              bool              `json:"with_items,omitempty"`
-	WithApplications       bool              `json:"with_applications,omitempty"`
 	WithGraphs             bool              `json:"with_graphs,omitempty"`
 	WithHttpTests          bool              `json:"with_httptests,omitempty"`
 	WithMonitoredHttpTests bool              `json:"with_monitored_httptests,omitempty"`
@@ -65,8 +63,7 @@ type HostGetParameters struct {
 	WithMonitoredTriggers  bool              `json:"with_monitored_triggers,omitempty"`
 	WithSimpleGraphItems   bool              `json:"with_simple_graph_items,omitempty"`
 	WithTriggers           bool              `json:"with_triggers,omitempty"`
-	SelectGroups           any               `json:"selectGroups,omitempty"`
-	SelectApplications     any               `json:"selectApplications,omitempty"`
+	SelectHostGroups       any               `json:"selectHostGroups,omitempty"` // Result goes to Host.HostGroups
 	SelectDiscoveries      any               `json:"selectDiscoveries,omitempty"`
 	SelectDiscoveryRule    any               `json:"selectDiscoveryRule,omitempty"`
 	SelectGraphs           any               `json:"selectGraphs,omitempty"`
@@ -76,7 +73,6 @@ type HostGetParameters struct {
 	SelectInventory        any               `json:"selectInventory,omitempty"`
 	SelectMacros           any               `json:"selectMacros,omitempty"`
 	SelectParentTemplates  any               `json:"selectParentTemplates,omitempty"`
-	SelectScreens          any               `json:"selectScreens,omitempty"`
 	LimitSelects           int               `json:"limitSelects,omitempty"`
 	SearchInventory        map[string]string `json:"searchInventory,omitempty"`
 }
