@@ -49,7 +49,7 @@ func TestGetMaintenance(t *testing.T) {
 			Hosts:           []zabbix.HostRef{{HostID: "10084"}},
 			HostGroups:      []zabbix.HostGroupRef{{GroupID: groupID}},
 			Tags: []zabbix.MaintenanceProblemTag{
-				{Tag: "service", Operator: zabbix.Ptr(zabbix.MaintenanceTagOperatorContains), Value: "db"},
+				{Tag: "service", Operator: new(zabbix.MaintenanceTagOperatorContains), Value: "db"},
 			},
 			TimePeriods: []zabbix.MaintenanceTimePeriod{
 				{
@@ -394,8 +394,8 @@ func TestMaintenanceTriggersAndEventNames(t *testing.T) {
 				{Operator: zabbix.MaintenanceEventNameOperatorNotContains, Value: "vmware"},
 			},
 			Tags: []zabbix.MaintenanceProblemTag{
-				{Tag: "scope", Operator: zabbix.Ptr(zabbix.MaintenanceTagOperatorNotEquals), Value: "security"},
-				{Tag: "component", Operator: zabbix.Ptr(zabbix.MaintenanceTagOperatorNotContains), Value: "net"},
+				{Tag: "scope", Operator: new(zabbix.MaintenanceTagOperatorNotEquals), Value: "security"},
+				{Tag: "component", Operator: new(zabbix.MaintenanceTagOperatorNotContains), Value: "net"},
 			},
 			TimePeriods: []zabbix.MaintenanceTimePeriod{
 				{
