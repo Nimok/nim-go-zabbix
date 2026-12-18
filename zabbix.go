@@ -274,7 +274,7 @@ func emptyArrayToObjectHook(from reflect.Value, to reflect.Value) (any, error) {
 	}
 
 	switch to.Kind() {
-	case reflect.Ptr:
+	case reflect.Pointer:
 		if to.Type().Elem().Kind() == reflect.Struct {
 			return nil, nil
 		}

@@ -317,8 +317,8 @@ func TestCreateItemPreprocessingDefaultErrorHandler(t *testing.T) {
 			HostID:    "10084",
 			Name:      "Test Item Default Error Handler " + suffix,
 			Key:       "test.default_error_handler[" + suffix + "]",
-			Type:      zabbix.Ptr(zabbix.ItemTypeTrapper),
-			ValueType: zabbix.Ptr(zabbix.ItemValueTypeText),
+			Type:      new(zabbix.ItemTypeTrapper),
+			ValueType: new(zabbix.ItemValueTypeText),
 			Preprocessing: []zabbix.ItemPreprocessing{
 				{
 					Type:         zabbix.ItemPreprocessingJSONPath,

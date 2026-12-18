@@ -25,8 +25,8 @@ func TestHostZeroEnumValuesAreStored(t *testing.T) {
 	resp, err := client.HostCreate(ctx, []zabbix.Host{{
 		Host:          "zero-values-" + time.Now().Format("20060102150405.000000"),
 		Groups:        []zabbix.HostGroup{{GroupID: "2"}},
-		InventoryMode: zabbix.Ptr(zabbix.InventoryManual), // server default: disabled (-1)
-		IPMIAuthtype:  zabbix.Ptr(zabbix.IPMINoAuth),      // server default: -1
+		InventoryMode: new(zabbix.InventoryManual), // server default: disabled (-1)
+		IPMIAuthtype:  new(zabbix.IPMINoAuth),      // server default: -1
 		Interfaces: []zabbix.HostInterface{{
 			Type:  zabbix.InterfaceTypeSNMP,
 			Main:  zabbix.MainInterfaceYes,
@@ -35,7 +35,7 @@ func TestHostZeroEnumValuesAreStored(t *testing.T) {
 			Port:  "161",
 			Details: zabbix.InterfaceDetails{
 				Version:   zabbix.SNMPv2c,
-				Bulk:      zabbix.Ptr(zabbix.BulkDisabled), // server default: enabled (1)
+				Bulk:      new(zabbix.BulkDisabled), // server default: enabled (1)
 				Community: "public",
 			},
 		}},
@@ -82,7 +82,7 @@ func TestHostZeroEnumValuesAreStored(t *testing.T) {
 
 	// Update away from 0 and back: on update, a missing field means "unchanged".
 	for _, mode := range []int{zabbix.InventoryAuto, zabbix.InventoryManual} {
-		if _, err := client.HostUpdate(ctx, zabbix.Host{HostID: hostID, InventoryMode: zabbix.Ptr(mode)}); err != nil {
+		if _, err := client.HostUpdate(ctx, zabbix.Host{HostID: hostID, InventoryMode: new(mode)}); err != nil {
 			t.Fatalf("Host update to inventory_mode %d failed: %v", mode, err)
 		}
 		if got := get().InventoryMode; got == nil || *got != mode {
@@ -117,7 +117,7 @@ func TestMaintenanceTagOperatorEqualsIsStored(t *testing.T) {
 		ActiveTill:  now + 3600,
 		Hosts:       []zabbix.HostRef{{HostID: "10084"}},
 		Tags: []zabbix.MaintenanceProblemTag{
-			{Tag: "service", Operator: zabbix.Ptr(zabbix.MaintenanceTagOperatorEquals), Value: "db"}, // server default: contains (2)
+			{Tag: "service", Operator: new(zabbix.MaintenanceTagOperatorEquals), Value: "db"}, // server default: contains (2)
 			{Tag: "scope", Value: "web"}, // no operator: server default
 		},
 		TimePeriods: []zabbix.MaintenanceTimePeriod{{
