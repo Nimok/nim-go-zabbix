@@ -6,7 +6,7 @@ import (
 )
 
 func TestHistoryGetMaxValueSize(t *testing.T) {
-	binary, text, jsonType := ItemValueTypeBinary, ItemValueTypeText, ItemValueType(6)
+	binary, text, jsonType := ItemValueTypeBinary, ItemValueTypeText, ItemValueTypeJSON
 
 	tests := []struct {
 		name     string

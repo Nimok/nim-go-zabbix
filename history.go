@@ -108,8 +108,7 @@ func (z *zabbixClient) HistoryGet(ctx context.Context, params HistoryGetParams) 
 // acceptsMaxValueSize reports whether history.get takes maxValueSize for this history type.
 // An unknown server version gets the benefit of the doubt.
 func (z *zabbixClient) acceptsMaxValueSize(history *ItemValueType) bool {
-	const valueTypeJSON ItemValueType = 6 // Zabbix 8.0
-	if history == nil || (*history != ItemValueTypeBinary && *history != valueTypeJSON) {
+	if history == nil || (*history != ItemValueTypeBinary && *history != ItemValueTypeJSON) {
 		return false
 	}
 	v := z.ServerVersion()

@@ -188,7 +188,7 @@ func TestGetHistoryMaxValueSize(t *testing.T) {
 	}
 
 	// Binary items can't be trapper items, so a JSON item (value type 6) receives the large value.
-	jsonType := zabbix.ItemValueType(6)
+	jsonType := zabbix.ItemValueTypeJSON
 	suffix := time.Now().Format("20060102150405.000000")
 	itemResp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{
 		zabbix.Item{
