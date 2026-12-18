@@ -13,7 +13,6 @@ type GetParameters struct {
 	Sortfield              []string          `json:"sortfield,omitempty"`
 	Sortorder              any               `json:"sortorder,omitempty"`
 	StartSearch            bool              `json:"startSearch,omitempty"`
-	PreserveKeys           bool              `json:"preservekeys,omitempty"`
 	SelectHosts            any               `json:"selectHosts,omitempty"`
 	SelectItems            any               `json:"selectItems,omitempty"`
 	SelectTriggers         any               `json:"selectTriggers,omitempty"`
