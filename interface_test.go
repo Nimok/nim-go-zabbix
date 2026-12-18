@@ -201,6 +201,66 @@ func TestHostInterfacesManagedThroughHost(t *testing.T) {
 	}
 }
 
+// Zabbix 8.0 accepts user macros in the SNMP details max_repetitions and retries (both
+// strings in the API); retries is new in 8.0 and older servers silently drop it.
+func TestHostInterfaceSNMPDetailsMacros(t *testing.T) {
+	ctx := context.Background()
+
+	client, err := zabbix.NewClient(url, zabbix.WithUserPass(user, passwd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Authenticate(); err != nil {
+		t.Fatal("Initial auth failed:", err)
+	}
+	if v := client.ServerVersion(); !v.AtLeast(8, 0) {
+		t.Skipf("macros in SNMP max_repetitions and the retries setting need Zabbix 8.0 (server is %s)", v)
+	}
+
+	hostResp, err := client.HostCreate(ctx, []zabbix.Host{{
+		Host:   "test-host-snmp-details-macros",
+		Groups: []zabbix.HostGroup{{GroupID: "2"}},
+		Interfaces: []zabbix.HostInterface{{
+			Type:  zabbix.InterfaceTypeSNMP,
+			Main:  zabbix.MainInterfaceYes,
+			UseIP: zabbix.UseIPOptionIP,
+			IP:    "127.0.0.1",
+			Port:  "161",
+			Details: zabbix.InterfaceDetails{
+				Version:        zabbix.SNMPv2c,
+				Bulk:           zabbix.BulkEnabled,
+				Community:      "public",
+				MaxRepetitions: "{$SNMP.MAX_REPETITIONS}",
+				Retries:        "{$SNMP.RETRIES}",
+			},
+		}},
+	}})
+	if err != nil {
+		t.Fatal("host create failed:", err)
+	}
+	hostID := hostResp.HostIDs[0]
+	t.Cleanup(func() {
+		if _, err := client.HostDelete(context.Background(), []string{hostID}); err != nil {
+			t.Log("host cleanup failed:", err)
+		}
+	})
+
+	ifaces, err := client.HostInterfaceGet(ctx, zabbix.HostInterfaceGetParams{
+		GetParameters: zabbix.GetParameters{Output: zabbix.SelectExtendedOutput},
+		HostIDs:       []string{hostID},
+	})
+	if err != nil {
+		t.Fatal("hostinterface get failed:", err)
+	}
+	if len(ifaces) != 1 {
+		t.Fatalf("got %d interfaces, want 1: %+v", len(ifaces), ifaces)
+	}
+	d := ifaces[0].Details
+	if d.MaxRepetitions != "{$SNMP.MAX_REPETITIONS}" || d.Retries != "{$SNMP.RETRIES}" {
+		t.Fatalf("details = {MaxRepetitions:%q Retries:%q}, want {{$SNMP.MAX_REPETITIONS} {$SNMP.RETRIES}}", d.MaxRepetitions, d.Retries)
+	}
+}
+
 func findInterface(ifaces []zabbix.HostInterface, typ zabbix.InterfaceType) *zabbix.HostInterface {
 	for i := range ifaces {
 		if ifaces[i].Type == typ {
