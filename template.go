@@ -13,6 +13,10 @@ type Template struct {
 	VendorVersion string `json:"vendor_version,omitempty"` // Template vendor version; both vendor_name and vendor_version should be set or left empty for create operations
 
 	InheritedTags []InheritedTag `json:"inheritedTags,omitempty"` // Tags from linked templates; returned by SelectInheritedTags (Zabbix 8.0+)
+
+	// Returned by template.get when the matching Select* parameter is set (read-only)
+	DiscoveryRules []ItemDiscoveryRule `json:"discoveryRules,omitempty"` // SelectDiscoveryRules (Zabbix 7.4+): the template's LLD rules
+	Discoveries    []ItemDiscoveryRule `json:"discoveries,omitempty"`    // SelectDiscoveries (deprecated in 7.4): the template's LLD rules
 }
 
 type TemplateGetParameters struct {
@@ -38,7 +42,7 @@ type TemplateGetParameters struct {
 	SelectParentTemplates any                 `json:"selectParentTemplates,omitempty"`
 	SelectHttpTests       any                 `json:"selectHttpTests,omitempty"`
 	SelectItems           any                 `json:"selectItems,omitempty"`
-	SelectDiscoveries     any                 `json:"selectDiscoveries,omitempty"`
+	SelectDiscoveryRules  any                 `json:"selectDiscoveryRules,omitempty"` // Zabbix 7.4+; result goes to Template.DiscoveryRules. 7.0 ignores it.
 	SelectTriggers        any                 `json:"selectTriggers,omitempty"`
 	SelectGraphs          any                 `json:"selectGraphs,omitempty"`
 	SelectMacros          any                 `json:"selectMacros,omitempty"`
@@ -48,6 +52,11 @@ type TemplateGetParameters struct {
 	InheritedTags         bool                `json:"inheritedTags,omitempty"`       // Tags also match the tags of linked templates (Zabbix 8.0+; older servers ignore it)
 	LimitSelects          int                 `json:"limitSelects,omitempty"`
 	SortField             any                 `json:"sortfield,omitempty"`
+
+	// Result goes to Template.Discoveries.
+	//
+	// Deprecated: Zabbix 7.4 replaced selectDiscoveries with SelectDiscoveryRules; 8.0 still accepts it.
+	SelectDiscoveries any `json:"selectDiscoveries,omitempty"`
 }
 
 func (z *zabbixClient) TemplateGet(ctx context.Context, params TemplateGetParameters) ([]Template, error) {

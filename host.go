@@ -37,6 +37,26 @@ type Host struct {
 	Templates         []Template      `json:"templates,omitempty"`          // Templates linked to the host
 	Macros            []Macro         `json:"macros,omitempty"`             // User macros created for the host
 	Inventory         *Inventory      `json:"inventory,omitempty"`          // Inventory properties of the host
+
+	// Returned by host.get when the matching Select* parameter is set (read-only)
+	DiscoveryData  *HostDiscovery      `json:"discoveryData,omitempty"`  // SelectDiscoveryData (Zabbix 7.4+); nil if the host was not discovered
+	HostDiscovery  *HostDiscovery      `json:"hostDiscovery,omitempty"`  // SelectHostDiscovery (deprecated in 7.4); nil if the host was not discovered
+	DiscoveryRules []ItemDiscoveryRule `json:"discoveryRules,omitempty"` // SelectDiscoveryRules (Zabbix 7.4+): the host's LLD rules
+	Discoveries    []ItemDiscoveryRule `json:"discoveries,omitempty"`    // SelectDiscoveries (deprecated in 7.4): the host's LLD rules
+}
+
+// HostDiscovery links a discovered host to the host prototype it was created from.
+// Zabbix 7.4 and later return fewer fields: no HostID, ParentItemID or LastCheck.
+type HostDiscovery struct {
+	HostID        string `json:"hostid,omitempty"`
+	ParentHostID  string `json:"parent_hostid,omitempty"` // ID of the host prototype
+	ParentItemID  string `json:"parent_itemid,omitempty"`
+	Host          string `json:"host,omitempty"`       // technical name of the host prototype, e.g. "web-{#NAME}"
+	LastCheck     int64  `json:"lastcheck,omitempty"`  // unix ts
+	Status        int    `json:"status,omitempty"`     // 0 still discovered, 1 no longer discovered
+	TsDelete      int64  `json:"ts_delete,omitempty"`  // unix ts
+	TsDisable     int64  `json:"ts_disable,omitempty"` // unix ts
+	DisableSource int    `json:"disable_source,omitempty"`
 }
 
 type HostGetParameters struct {
@@ -63,11 +83,11 @@ type HostGetParameters struct {
 	WithMonitoredTriggers  bool              `json:"with_monitored_triggers,omitempty"`
 	WithSimpleGraphItems   bool              `json:"with_simple_graph_items,omitempty"`
 	WithTriggers           bool              `json:"with_triggers,omitempty"`
-	SelectHostGroups       any               `json:"selectHostGroups,omitempty"` // Result goes to Host.HostGroups
-	SelectDiscoveries      any               `json:"selectDiscoveries,omitempty"`
+	SelectHostGroups       any               `json:"selectHostGroups,omitempty"`    // Result goes to Host.HostGroups
+	SelectDiscoveryData    any               `json:"selectDiscoveryData,omitempty"` // Zabbix 7.4+; result goes to Host.DiscoveryData. 7.0 ignores it.
 	SelectDiscoveryRule    any               `json:"selectDiscoveryRule,omitempty"`
+	SelectDiscoveryRules   any               `json:"selectDiscoveryRules,omitempty"` // Zabbix 7.4+; result goes to Host.DiscoveryRules. 7.0 ignores it.
 	SelectGraphs           any               `json:"selectGraphs,omitempty"`
-	SelectHostDiscovery    any               `json:"selectHostDiscovery,omitempty"`
 	SelectHttpTests        any               `json:"selectHttpTests,omitempty"`
 	SelectInterfaces       any               `json:"selectInterfaces,omitempty"`
 	SelectInventory        any               `json:"selectInventory,omitempty"`
@@ -75,6 +95,16 @@ type HostGetParameters struct {
 	SelectParentTemplates  any               `json:"selectParentTemplates,omitempty"`
 	LimitSelects           int               `json:"limitSelects,omitempty"`
 	SearchInventory        map[string]string `json:"searchInventory,omitempty"`
+
+	// Result goes to Host.Discoveries.
+	//
+	// Deprecated: Zabbix 7.4 replaced selectDiscoveries with SelectDiscoveryRules; 8.0 still accepts it.
+	SelectDiscoveries any `json:"selectDiscoveries,omitempty"`
+
+	// Result goes to Host.HostDiscovery.
+	//
+	// Deprecated: Zabbix 7.4 replaced selectHostDiscovery with SelectDiscoveryData; 8.0 still accepts it.
+	SelectHostDiscovery any `json:"selectHostDiscovery,omitempty"`
 }
 
 type HostMassAddParams struct {
