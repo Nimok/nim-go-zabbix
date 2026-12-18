@@ -296,6 +296,60 @@ func TestCreateDependentItem(t *testing.T) {
 	}
 }
 
+// TestCreateItemPreprocessingDefaultErrorHandler checks that a step with
+// ItemPreprocessingErrorDefault (0) is accepted: most step types, JSONPath among them,
+// require error_handler, so 0 must be sent rather than left out.
+func TestCreateItemPreprocessingDefaultErrorHandler(t *testing.T) {
+	ctx := context.Background()
+
+	client, err := zabbix.NewClient(url, zabbix.WithUserPass(user, passwd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Authenticate(); err != nil {
+		t.Fatalf("Authenticate() error: %v", err)
+	}
+	defer client.Logout(ctx)
+
+	suffix := time.Now().Format("20060102150405.000000")
+	resp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{
+		zabbix.Item{
+			HostID:    "10084",
+			Name:      "Test Item Default Error Handler " + suffix,
+			Key:       "test.default_error_handler[" + suffix + "]",
+			Type:      zabbix.Ptr(zabbix.ItemTypeTrapper),
+			ValueType: zabbix.Ptr(zabbix.ItemValueTypeText),
+			Preprocessing: []zabbix.ItemPreprocessing{
+				{
+					Type:         zabbix.ItemPreprocessingJSONPath,
+					Params:       "$.a",
+					ErrorHandler: zabbix.ItemPreprocessingErrorDefault,
+				},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("ItemCreate() with ItemPreprocessingErrorDefault: %v", err)
+	}
+	defer client.ItemDelete(ctx, zabbix.ItemDeleteParams(resp.ItemIDs))
+
+	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
+		GetParameters:       zabbix.GetParameters{Output: []string{"itemid"}},
+		ItemIDs:             resp.ItemIDs,
+		SelectPreprocessing: "extend",
+	})
+	if err != nil {
+		t.Fatalf("ItemGet() error: %v", err)
+	}
+	if len(items) != 1 || len(items[0].Preprocessing) != 1 {
+		t.Fatalf("ItemGet() = %+v, want one item with one preprocessing step", items)
+	}
+	step := items[0].Preprocessing[0]
+	if step.Type != zabbix.ItemPreprocessingJSONPath || step.ErrorHandler != zabbix.ItemPreprocessingErrorDefault {
+		t.Fatalf("preprocessing step = %+v, want JSONPath with ItemPreprocessingErrorDefault", step)
+	}
+}
+
 func TestUpdateItem(t *testing.T) {
 
 	ctx := context.Background()

@@ -137,7 +137,7 @@ type ItemNameValue struct {
 type ItemPreprocessing struct {
 	Type               ItemPreprocessingType         `json:"type"`                           // required
 	Params             string                        `json:"params,omitempty"`               // multiple params separated by "\n"
-	ErrorHandler       ItemPreprocessingErrorHandler `json:"error_handler,omitempty"`        // e.g. ItemPreprocessingErrorDiscard
+	ErrorHandler       ItemPreprocessingErrorHandler `json:"error_handler"`                  // always sent: most step types require it, and 0 is ItemPreprocessingErrorDefault
 	ErrorHandlerParams string                        `json:"error_handler_params,omitempty"` // for SetValue / SetError
 }
 
