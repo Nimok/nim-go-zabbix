@@ -18,7 +18,7 @@ jobs:
       # Run every version to the end, so one failing version doesn't hide the others.
       fail-fast: false
       matrix:
-        zabbix-version: ['7.0', '7.2', '7.4']
+        zabbix-version: ['7.0', '7.2', '7.4', '8.0']
 
     env:
       ZABBIX_VERSION: ${{ matrix.zabbix-version }}          # picks the images in docker-compose-testing.yml
