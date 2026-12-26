@@ -1,6 +1,9 @@
 package zabbix
 
-import "context"
+import (
+	"context"
+	"encoding/json"
+)
 
 type Proxy struct {
 	ProxyID              string `json:"proxyid,omitempty"`                // ID of the proxy; read-only, required for update operations
@@ -103,6 +106,18 @@ type ProxyCreateResponse struct {
 
 type ProxyDeleteResponse struct {
 	ProxyIDs []string `json:"proxyids"` // IDs of the deleted proxies
+}
+
+// MarshalJSON uses the shared parameters when the proxy overrides are unset.
+func (p ProxyGetParameters) MarshalJSON() ([]byte, error) {
+	type params ProxyGetParameters
+	if p.SortField == nil && len(p.Sortfield) > 0 {
+		p.SortField = p.Sortfield
+	}
+	if p.SelectHosts == nil {
+		p.SelectHosts = p.GetParameters.SelectHosts
+	}
+	return json.Marshal(params(p))
 }
 
 func (z *zabbixClient) ProxyGet(ctx context.Context, params ProxyGetParameters) ([]Proxy, error) {

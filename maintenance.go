@@ -2,6 +2,7 @@ package zabbix
 
 import (
 	"context"
+	"encoding/json"
 )
 
 type Maintenance struct {
@@ -95,6 +96,18 @@ type MaintenanceGetParams struct {
 	SelectTimeperiods any `json:"selectTimeperiods,omitempty"`
 	SelectTriggers    any `json:"selectTriggers,omitempty"`   // Zabbix 8.0+; result goes to Maintenance.Triggers
 	SelectEventNames  any `json:"selectEventNames,omitempty"` // Zabbix 8.0+; result goes to Maintenance.EventNames
+}
+
+// MarshalJSON uses the shared parameters when the maintenance overrides are unset.
+func (p MaintenanceGetParams) MarshalJSON() ([]byte, error) {
+	type params MaintenanceGetParams
+	if p.SelectHosts == nil {
+		p.SelectHosts = p.GetParameters.SelectHosts
+	}
+	if p.SelectTriggers == nil {
+		p.SelectTriggers = p.GetParameters.SelectTriggers
+	}
+	return json.Marshal(params(p))
 }
 
 type MaintenanceCreateParams struct {

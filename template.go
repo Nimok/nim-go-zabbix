@@ -1,6 +1,9 @@
 package zabbix
 
-import "context"
+import (
+	"context"
+	"encoding/json"
+)
 
 // Template represents a template to be linked to a host in Zabbix.
 type Template struct {
@@ -70,6 +73,24 @@ type TemplateGetParameters struct {
 	//
 	// Deprecated: Zabbix 7.4 replaced selectDiscoveries with SelectDiscoveryRules; 8.0 still accepts it.
 	SelectDiscoveries any `json:"selectDiscoveries,omitempty"`
+}
+
+// MarshalJSON uses the shared parameters when the template overrides are unset.
+func (p TemplateGetParameters) MarshalJSON() ([]byte, error) {
+	type params TemplateGetParameters
+	if p.SortField == nil && len(p.Sortfield) > 0 {
+		p.SortField = p.Sortfield
+	}
+	if p.SelectHosts == nil {
+		p.SelectHosts = p.GetParameters.SelectHosts
+	}
+	if p.SelectItems == nil {
+		p.SelectItems = p.GetParameters.SelectItems
+	}
+	if p.SelectTriggers == nil {
+		p.SelectTriggers = p.GetParameters.SelectTriggers
+	}
+	return json.Marshal(params(p))
 }
 
 func (z *zabbixClient) TemplateGet(ctx context.Context, params TemplateGetParameters) ([]Template, error) {

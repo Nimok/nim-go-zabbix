@@ -1,10 +1,58 @@
 package zabbix
 
 import (
+	"encoding/json"
 	"reflect"
 	"strings"
 	"testing"
 )
+
+func TestGetParamsKeepSharedSelections(t *testing.T) {
+	shared := GetParameters{
+		Sortfield:      []string{"name"},
+		Sortorder:      GetParametersSortOrderDESC,
+		Limit:          4,
+		SelectHosts:    []string{"host"},
+		SelectItems:    SelectCount,
+		SelectTriggers: []string{"triggerid"},
+	}
+	for _, tc := range []struct {
+		name   string
+		params any
+		want   map[string]string
+	}{
+		{"hostgroup", HostGroupGetParameters{GetParameters: shared},
+			map[string]string{"sortfield": `["name"]`, "selectHosts": `["host"]`}},
+		{"proxy", ProxyGetParameters{GetParameters: shared},
+			map[string]string{"sortfield": `["name"]`, "selectHosts": `["host"]`}},
+		{"template", TemplateGetParameters{GetParameters: shared},
+			map[string]string{"sortfield": `["name"]`, "selectHosts": `["host"]`,
+				"selectItems": `"count"`, "selectTriggers": `["triggerid"]`}},
+		{"maintenance", MaintenanceGetParams{GetParameters: shared},
+			map[string]string{"sortfield": `["name"]`, "selectHosts": `["host"]`,
+				"selectTriggers": `["triggerid"]`}},
+		{"explicit override", HostGroupGetParameters{GetParameters: shared, SortField: "groupid", SelectHosts: SelectCount},
+			map[string]string{"sortfield": `"groupid"`, "selectHosts": `"count"`}},
+		{"unset", HostGroupGetParameters{},
+			map[string]string{"sortfield": "", "selectHosts": "", "sortorder": "", "limit": ""}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw, err := json.Marshal(tc.params)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var fields map[string]json.RawMessage
+			if err := json.Unmarshal(raw, &fields); err != nil {
+				t.Fatal(err)
+			}
+			for key, want := range tc.want {
+				if got := string(fields[key]); got != want {
+					t.Errorf("%s = %s, want %s\nJSON: %s", key, got, want, raw)
+				}
+			}
+		})
+	}
+}
 
 // getParamTypes are the parameter types of every Get method.
 var getParamTypes = []any{

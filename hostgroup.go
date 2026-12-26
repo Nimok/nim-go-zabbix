@@ -1,6 +1,9 @@
 package zabbix
 
-import "context"
+import (
+	"context"
+	"encoding/json"
+)
 
 // Hostgroup represents a host group in Zabbix.
 type HostGroup struct {
@@ -63,6 +66,18 @@ type HostGroupGetParameters struct {
 	// Deprecated: Zabbix 7.4 replaced selectGroupDiscoveries with SelectDiscoveryData. Zabbix 7.4 and 8.0
 	// still accept it but always return an empty list.
 	SelectGroupDiscoveries any `json:"selectGroupDiscoveries,omitempty"`
+}
+
+// MarshalJSON uses the shared parameters when the host-group overrides are unset.
+func (p HostGroupGetParameters) MarshalJSON() ([]byte, error) {
+	type params HostGroupGetParameters
+	if p.SortField == nil && len(p.Sortfield) > 0 {
+		p.SortField = p.Sortfield
+	}
+	if p.SelectHosts == nil {
+		p.SelectHosts = p.GetParameters.SelectHosts
+	}
+	return json.Marshal(params(p))
 }
 
 func (z *zabbixClient) HostgroupGet(ctx context.Context, params HostGroupGetParameters) ([]HostGroup, error) {
