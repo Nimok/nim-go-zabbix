@@ -11,6 +11,9 @@ import (
 // GetParameters are the parameters most get methods share. countOutput and preservekeys are
 // left out: they make the server return a count or an object keyed by ID instead of the list
 // the Get methods decode. Use the Count method next to each Get method for a count.
+//
+// Select parameters differ per method, so they belong in the method's own parameters. Those must
+// not redeclare a parameter from here: encoding/json would silently drop the one set here.
 type GetParameters struct {
 	Output                 any               `json:"output,omitempty"`
 	Editable               bool              `json:"editable,omitempty"`
@@ -23,11 +26,6 @@ type GetParameters struct {
 	Sortfield              []string          `json:"sortfield,omitempty"`
 	Sortorder              any               `json:"sortorder,omitempty"`
 	StartSearch            bool              `json:"startSearch,omitempty"`
-	SelectHosts            any               `json:"selectHosts,omitempty"`
-	SelectItems            any               `json:"selectItems,omitempty"`
-	SelectTriggers         any               `json:"selectTriggers,omitempty"`
-	// Add other select parameters as needed
-
 }
 
 // Ptr returns a pointer to v.

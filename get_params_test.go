@@ -53,3 +53,19 @@ func TestGetParamsOmitShapeChangingOptions(t *testing.T) {
 		}
 	}
 }
+
+// TestGetParamsHaveUniqueJSONNames checks that no two fields of a Get method's parameters
+// share a JSON name. encoding/json sends only the shallower one, so a value set on a
+// GetParameters field that the method's own parameters redeclare would be silently dropped.
+func TestGetParamsHaveUniqueJSONNames(t *testing.T) {
+	for _, p := range getParamTypes {
+		typ := reflect.TypeOf(p)
+		seen := map[string]bool{}
+		for _, name := range jsonNames(typ) {
+			if seen[name] {
+				t.Errorf("%s has more than one field with JSON name %q", typ.Name(), name)
+			}
+			seen[name] = true
+		}
+	}
+}

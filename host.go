@@ -102,8 +102,10 @@ type HostGetParameters struct {
 	SelectHttpTests        any               `json:"selectHttpTests,omitempty"`
 	SelectInterfaces       any               `json:"selectInterfaces,omitempty"`
 	SelectInventory        any               `json:"selectInventory,omitempty"`
+	SelectItems            any               `json:"selectItems,omitempty"`
 	SelectMacros           any               `json:"selectMacros,omitempty"`
 	SelectParentTemplates  any               `json:"selectParentTemplates,omitempty"`
+	SelectTriggers         any               `json:"selectTriggers,omitempty"`
 	LimitSelects           int               `json:"limitSelects,omitempty"`
 	SearchInventory        map[string]string `json:"searchInventory,omitempty"`
 

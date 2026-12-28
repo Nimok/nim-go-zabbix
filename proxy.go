@@ -88,7 +88,6 @@ type ProxyGetParameters struct {
 	SelectAssignedHosts any      `json:"selectAssignedHosts,omitempty"`
 	SelectHosts         any      `json:"selectHosts,omitempty"`
 	SelectProxyGroup    any      `json:"selectProxyGroup,omitempty"`
-	SortField           any      `json:"sortfield,omitempty"`
 }
 
 type ProxyCreateParameters struct {

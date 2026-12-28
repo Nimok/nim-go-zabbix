@@ -99,7 +99,7 @@ func TestSelectCountDecoding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hosts, err := client.HostGet(context.Background(), HostGetParameters{SelectInterfaces: SelectCount, GetParameters: GetParameters{SelectItems: SelectCount}})
+	hosts, err := client.HostGet(context.Background(), HostGetParameters{SelectInterfaces: SelectCount, SelectItems: SelectCount})
 	if err != nil {
 		t.Fatalf("HostGet() error: %v", err)
 	}

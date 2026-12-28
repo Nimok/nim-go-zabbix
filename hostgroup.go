@@ -56,7 +56,6 @@ type HostGroupGetParameters struct {
 	SelectHostPrototypes          any      `json:"selectHostPrototypes,omitempty"`
 	SelectHosts                   any      `json:"selectHosts,omitempty"`
 	LimitSelects                  int      `json:"limitSelects,omitempty"`
-	SortField                     any      `json:"sortfield,omitempty"`
 
 	// Result goes to HostGroup.GroupDiscoveries.
 	//
