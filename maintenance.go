@@ -4,6 +4,16 @@ import (
 	"context"
 )
 
+// Maintenance represents a Zabbix maintenance period.
+//
+// In MaintenanceUpdate, a nil field is left unchanged. Fields that can be set to 0 or cleared are
+// pointers, e.g. Description: new(""). An empty, non-nil list clears the list, e.g.
+// Tags: []MaintenanceProblemTag{}. TimePeriods can't be cleared: the server rejects an empty list.
+//
+// MaintenanceGet returns empty lists as non-nil. The server rejects Tags, Triggers and EventNames for
+// MaintenanceTypeNoData, even when empty. Create and update leave the empty ones out when
+// MaintenanceType is set; if you didn't fetch it, set those lists to nil before passing the
+// maintenance back.
 type Maintenance struct {
 	MaintenanceID string `json:"maintenanceid,omitempty"` // read-only; required for update
 	Name          string `json:"name,omitempty"`          // required for create
@@ -11,24 +21,25 @@ type Maintenance struct {
 	ActiveSince int64 `json:"active_since,omitempty"` // required for create; unix ts
 	ActiveTill  int64 `json:"active_till,omitempty"`  // required for create; unix ts
 
-	Description     string `json:"description,omitempty"`
-	MaintenanceType int    `json:"maintenance_type,omitempty"` // e.g. MaintenanceTypeWithData or MaintenanceTypeNoData
-	TagsEvalType    int    `json:"tags_evaltype,omitempty"`    // e.g. MaintenanceTagsEvalTypeAndOr or MaintenanceTagsEvalTypeOr
+	Description     *string `json:"description,omitempty"`
+	MaintenanceType *int    `json:"maintenance_type,omitempty"` // e.g. MaintenanceTypeWithData or MaintenanceTypeNoData
+	TagsEvalType    *int    `json:"tags_evaltype,omitempty"`    // e.g. MaintenanceTagsEvalTypeAndOr or MaintenanceTagsEvalTypeOr
 
-	HostGroups  []HostGroupRef          `json:"groups,omitempty"`      // required if hosts not set
-	Hosts       []HostRef               `json:"hosts,omitempty"`       // required if groups not set
-	TimePeriods []MaintenanceTimePeriod `json:"timeperiods,omitempty"` // required for create
-	Tags        []MaintenanceProblemTag `json:"tags,omitempty"`        // only for MaintenanceTypeWithData
+	HostGroups  []HostGroupRef          `json:"groups,omitzero"`      // required if hosts not set
+	Hosts       []HostRef               `json:"hosts,omitzero"`       // required if groups not set
+	TimePeriods []MaintenanceTimePeriod `json:"timeperiods,omitzero"` // required for create
+	Tags        []MaintenanceProblemTag `json:"tags,omitzero"`        // only for MaintenanceTypeWithData
 
 	// Triggers limits the maintenance to problems of these triggers. Zabbix 8.0+; only for
 	// MaintenanceTypeWithData. With Hosts and HostGroups it is one of the targets, at least
 	// one of which must be set. maintenance.get fills it when SelectTriggers is set (only the
-	// trigger ID is kept). On update, the list replaces the current triggers.
-	Triggers []TriggerRef `json:"triggers,omitempty"`
+	// trigger ID is kept). On update, the list replaces the current triggers;
+	// an empty list removes them.
+	Triggers []TriggerRef `json:"triggers,omitzero"`
 	// EventNames limits the maintenance to problems whose event name matches. Zabbix 8.0+;
 	// only for MaintenanceTypeWithData. maintenance.get fills it when SelectEventNames is set.
-	// On update, the list replaces the current event names.
-	EventNames []MaintenanceEventName `json:"event_names,omitempty"`
+	// On update, the list replaces the current event names; an empty list removes them.
+	EventNames []MaintenanceEventName `json:"event_names,omitzero"`
 
 	// ReturnedHostGroups holds the host groups returned by maintenance.get with
 	// SelectHostGroups (read-only). Zabbix returns them as "hostgroups", while
@@ -131,8 +142,31 @@ func (z *zabbixClient) MaintenanceCount(ctx context.Context, params MaintenanceG
 	return z.count(ctx, "maintenance.get", params)
 }
 
+// withoutUnusedFilters leaves the empty problem filters out of a maintenance without data collection.
+// MaintenanceGet returns them, but the server rejects them for that type, even when empty. Filters
+// that are set are still sent, so the server reports them.
+func (m Maintenance) withoutUnusedFilters() Maintenance {
+	if m.MaintenanceType == nil || *m.MaintenanceType != MaintenanceTypeNoData {
+		return m
+	}
+	if m.TagsEvalType != nil && *m.TagsEvalType == MaintenanceTagsEvalTypeAndOr {
+		m.TagsEvalType = nil
+	}
+	if len(m.Tags) == 0 {
+		m.Tags = nil
+	}
+	if len(m.Triggers) == 0 {
+		m.Triggers = nil
+	}
+	if len(m.EventNames) == 0 {
+		m.EventNames = nil
+	}
+	return m
+}
+
 func (z *zabbixClient) MaintenanceCreate(ctx context.Context, params MaintenanceCreateParams) (*MaintenanceCreateResponse, error) {
 
+	params.Maintenance = params.withoutUnusedFilters()
 	var result MaintenanceCreateResponse
 
 	err := z.makeRequest(ctx, "maintenance.create", params, &result)
@@ -145,6 +179,7 @@ func (z *zabbixClient) MaintenanceCreate(ctx context.Context, params Maintenance
 
 func (z *zabbixClient) MaintenanceUpdate(ctx context.Context, params MaintenanceUpdateParams) (*MaintenanceUpdateResponse, error) {
 
+	params.Maintenance = params.withoutUnusedFilters()
 	var result MaintenanceUpdateResponse
 
 	err := z.makeRequest(ctx, "maintenance.update", params, &result)

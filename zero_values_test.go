@@ -91,7 +91,7 @@ func TestHostZeroEnumValuesAreStored(t *testing.T) {
 	}
 
 	// Leaving the fields unset keeps the server defaults.
-	if _, err := client.HostUpdate(ctx, zabbix.Host{HostID: hostID, Description: "unchanged enums"}); err != nil {
+	if _, err := client.HostUpdate(ctx, zabbix.Host{HostID: hostID, Description: new("unchanged enums")}); err != nil {
 		t.Fatal("Host update failed:", err)
 	}
 	if got := get().InventoryMode; got == nil || *got != zabbix.InventoryManual {

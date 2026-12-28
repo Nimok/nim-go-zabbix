@@ -17,6 +17,23 @@ Requires Go 1.26 or later.
 Optional fields where the zero value is meaningful (e.g. `Item.Type`) are pointers. Set them with the built-in
 `new`, e.g. `zabbix.Item{Type: new(zabbix.ItemTypeZabbixAgent)}`. The older `zabbix.Ptr` helper is deprecated.
 
+Update methods leave unset fields unchanged. To clear a text field, set it to `new("")`; to clear a list, set it to an
+empty list (a `nil` list is unset). The server rejects an empty list where at least one entry is required, e.g.
+`Host.Groups` and `Maintenance.TimePeriods`.
+
+```go
+_, err := client.ItemUpdate(ctx, zabbix.ItemUpdateParams{Item: zabbix.Item{
+    ItemID:        "51066",
+    Description:   new(""),                          // clear
+    RequestMethod: new(zabbix.ItemRequestMethodGET), // set back to 0
+    Tags:          []zabbix.Tag{},                   // remove all tags
+}})
+```
+
+Get methods return empty lists as non-nil, so passing an object back to an update sends them too. Set the lists you
+don't mean to change to `nil`, or build a new object with only the ID and the fields to change. Otherwise the server
+can reject the update, e.g. when an item inherited from a template is sent with `Preprocessing`.
+
 ## Features
 
 Supports different authentication methods using functional options on the client.

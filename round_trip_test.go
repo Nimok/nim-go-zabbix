@@ -1,0 +1,167 @@
+package zabbix_test
+
+import (
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"testing"
+	"time"
+
+	zabbix "github.com/nimok/nim-go-zabbix"
+)
+
+// TestGetThenUpdateRoundTrip passes objects from the Get methods straight back to Update, and items
+// and maintenances also to Create, as when copying them. Get fills every field the server returns,
+// including empty and 0 ones, and the server must accept them. Fields it never accepts back are
+// cleared first.
+func TestGetThenUpdateRoundTrip(t *testing.T) {
+	ctx := t.Context()
+	client, err := zabbix.NewClient(url, zabbix.WithAPIToken(token))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Authenticate(); err != nil {
+		t.Fatalf("Authenticate() error: %v", err)
+	}
+	api := newRawAPI(t)
+	suffix := time.Now().Format("20060102150405.000000")
+	extend := zabbix.GetParameters{Output: zabbix.SelectExtendedOutput}
+
+	iface := func(typ int, port string) map[string]any {
+		return map[string]any{"type": typ, "main": 1, "useip": 1, "ip": "127.0.0.1", "dns": "", "port": port}
+	}
+	snmp := iface(2, "161")
+	snmp["details"] = map[string]any{"version": 2, "community": "public"}
+	hostWith := func(name string) map[string]any {
+		return map[string]any{"host": name, "groups": []any{map[string]any{"groupid": "2"}},
+			"interfaces": []any{iface(1, "10050"), snmp, iface(3, "623"), iface(4, "12345")}}
+	}
+	var host struct{ HostIDs []string }
+	api.call(t, "host.create", []any{hostWith("test-round-trip-" + suffix), hostWith("test-round-trip-copy-" + suffix)}, &host)
+	hostID, cloneHostID := host.HostIDs[0], host.HostIDs[1]
+	t.Cleanup(func() { api.call(t, "host.delete", host.HostIDs, nil) })
+
+	getHost := func(t *testing.T, id string) zabbix.Host {
+		t.Helper()
+		hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{GetParameters: extend, HostIDs: []string{id},
+			SelectInterfaces: zabbix.SelectExtendedOutput, SelectMacros: zabbix.SelectExtendedOutput})
+		if err != nil || len(hosts) != 1 {
+			t.Fatalf("HostGet() = %d hosts, error %v; want 1", len(hosts), err)
+		}
+		return hosts[0]
+	}
+	t.Run("Host", func(t *testing.T) {
+		before := getHost(t, hostID)
+		if _, err := client.HostUpdate(ctx, before); err != nil {
+			t.Fatalf("HostUpdate() with the host from HostGet: %v", err)
+		}
+		checkUnchanged(t, before, getHost(t, hostID))
+	})
+
+	interfaceIDs, cloneInterfaceIDs := map[zabbix.InterfaceType]string{}, map[zabbix.InterfaceType]string{}
+	interfaceTypes := map[string]zabbix.InterfaceType{}
+	for _, i := range getHost(t, hostID).Interfaces {
+		interfaceIDs[i.Type], interfaceTypes[i.InterfaceID] = i.InterfaceID, i.Type
+	}
+	for _, i := range getHost(t, cloneHostID).Interfaces {
+		cloneInterfaceIDs[i.Type] = i.InterfaceID
+	}
+	items := []struct {
+		name   string
+		key    string
+		params map[string]any
+	}{
+		{"agent", "agent.ping", map[string]any{"type": 0, "value_type": 3, "delay": "1h", "interfaceid": interfaceIDs[1]}},
+		{"trapper", "round.trapper", map[string]any{"type": 2, "value_type": 4}},
+		{"simple check", "net.tcp.service[ssh]", map[string]any{"type": 3, "value_type": 3, "delay": "1h", "interfaceid": interfaceIDs[1]}},
+		{"calculated", "round.calculated", map[string]any{"type": 15, "value_type": 0, "delay": "1h", "params": "1+1"}},
+		{"HTTP agent", "round.http", map[string]any{"type": 19, "value_type": 4, "delay": "1h", "url": "http://127.0.0.1"}},
+		{"SNMP", "round.snmp", map[string]any{"type": 20, "value_type": 4, "delay": "1h", "snmp_oid": "1.3.6.1.2.1.1.1.0", "interfaceid": interfaceIDs[2]}},
+		{"IPMI", "round.ipmi", map[string]any{"type": 12, "value_type": 0, "delay": "1h", "ipmi_sensor": "x", "interfaceid": interfaceIDs[3]}},
+		{"JMX", `jmx["java.lang:type=Memory","x"]`, map[string]any{"type": 16, "value_type": 0, "delay": "1h", "interfaceid": interfaceIDs[4]}},
+		{"SSH", "ssh.run[x]", map[string]any{"type": 13, "value_type": 4, "delay": "1h", "username": "u", "params": "ls", "interfaceid": interfaceIDs[1]}},
+		{"script", "round.script", map[string]any{"type": 21, "value_type": 4, "delay": "1h", "params": "return 1"}},
+	}
+	for _, tt := range items {
+		t.Run("Item/"+tt.name, func(t *testing.T) {
+			tt.params["hostid"], tt.params["name"], tt.params["key_"] = hostID, tt.name, tt.key
+			var item struct{ ItemIDs []string }
+			api.call(t, "item.create", tt.params, &item)
+			get := func() zabbix.Item {
+				t.Helper()
+				got, err := client.ItemGet(ctx, zabbix.ItemGetParams{GetParameters: extend, ItemIDs: item.ItemIDs,
+					SelectTags: zabbix.SelectExtendedOutput, SelectPreprocessing: zabbix.SelectExtendedOutput})
+				if err != nil || len(got) != 1 {
+					t.Fatalf("ItemGet() = %d items, error %v; want 1", len(got), err)
+				}
+				return got[0]
+			}
+			before := get()
+			update := before
+			update.HostID, update.TemplateID, update.LastValue, update.PrevValue = "", "", "", "" // item.update rejects them
+			if _, err := client.ItemUpdate(ctx, zabbix.ItemUpdateParams{Item: update}); err != nil {
+				t.Fatalf("ItemUpdate() with the item from ItemGet: %v", err)
+			}
+			checkUnchanged(t, before, get())
+
+			clone := update
+			clone.ItemID, clone.HostID = "", cloneHostID
+			clone.InterfaceID = cloneInterfaceIDs[interfaceTypes[before.InterfaceID]]
+			if _, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{clone}); err != nil {
+				t.Errorf("ItemCreate() with the item from ItemGet: %v", err)
+			}
+		})
+	}
+
+	for typ, name := range []string{"with data", "no data"} {
+		t.Run("Maintenance/"+name, func(t *testing.T) {
+			now := time.Now().Unix()
+			var m struct{ MaintenanceIDs []string }
+			api.call(t, "maintenance.create", map[string]any{
+				"name": fmt.Sprintf("test-round-trip-%d-%s", typ, suffix), "maintenance_type": typ,
+				"active_since": now, "active_till": now + 3600, "hosts": []any{map[string]any{"hostid": hostID}},
+				"timeperiods": []any{map[string]any{"period": 3600}},
+			}, &m)
+			t.Cleanup(func() { api.call(t, "maintenance.delete", m.MaintenanceIDs, nil) })
+			get := func() zabbix.Maintenance {
+				t.Helper()
+				params := zabbix.MaintenanceGetParams{GetParameters: extend, MaintenanceIDs: m.MaintenanceIDs,
+					SelectHosts: []string{"hostid"}, SelectTags: zabbix.SelectExtendedOutput, SelectTimeperiods: zabbix.SelectExtendedOutput}
+				if client.ServerVersion().AtLeast(8, 0) {
+					params.SelectTriggers, params.SelectEventNames = []string{"triggerid"}, zabbix.SelectExtendedOutput
+				}
+				got, err := client.MaintenanceGet(ctx, params)
+				if err != nil || len(*got) != 1 {
+					t.Fatalf("MaintenanceGet() error %v, or not exactly 1 maintenance", err)
+				}
+				return (*got)[0]
+			}
+			before := get()
+			update := before
+			update.TimePeriods = nil // returned with fields the period's type doesn't accept
+			if _, err := client.MaintenanceUpdate(ctx, zabbix.MaintenanceUpdateParams{Maintenance: update}); err != nil {
+				t.Fatalf("MaintenanceUpdate() with the maintenance from MaintenanceGet: %v", err)
+			}
+			checkUnchanged(t, before, get())
+
+			clone := update
+			clone.MaintenanceID, clone.Name = "", before.Name+" copy"
+			clone.TimePeriods = []zabbix.MaintenanceTimePeriod{{Period: zabbix.MaintenanceDefaultPeriodSeconds}}
+			created, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{clone})
+			if err != nil {
+				t.Fatalf("MaintenanceCreate() with the maintenance from MaintenanceGet: %v", err)
+			}
+			t.Cleanup(func() { api.call(t, "maintenance.delete", created.MaintenanceIDs, nil) })
+		})
+	}
+}
+
+// checkUnchanged compares two library objects and reports them as JSON when they differ.
+func checkUnchanged(t *testing.T, before, after any) {
+	t.Helper()
+	if !reflect.DeepEqual(before, after) {
+		b, _ := json.Marshal(before)
+		a, _ := json.Marshal(after)
+		t.Errorf("object changed\nbefore: %s\nafter:  %s", b, a)
+	}
+}
