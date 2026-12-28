@@ -580,7 +580,7 @@ func TestCreateIPMIItem(t *testing.T) {
 			Type:        new(zabbix.ItemTypeIPMIAgent),
 			ValueType:   new(zabbix.ItemValueTypeFloat),
 			Delay:       "1m",
-			IPMISensor:  "CPU Temp",
+			IPMISensor:  new("CPU Temp"),
 		},
 	})
 	if err != nil {
@@ -599,7 +599,7 @@ func TestCreateIPMIItem(t *testing.T) {
 		t.FailNow()
 	}
 
-	if len(items) != 1 || items[0].IPMISensor != "CPU Temp" {
+	if len(items) != 1 || items[0].IPMISensor == nil || *items[0].IPMISensor != "CPU Temp" {
 		t.Logf("IPMI item sensor mismatch: got=%+v", items)
 		t.FailNow()
 	}

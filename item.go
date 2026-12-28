@@ -11,7 +11,9 @@ import (
 // not overwritten unintentionally on update. Set them with new, e.g. Item{Type: new(ItemTypeZabbixAgent)}.
 //
 // In ItemUpdate, a nil field is left unchanged, and an empty, non-nil list clears the list:
-// Tags: []Tag{} removes every tag.
+// Tags: []Tag{} removes every tag. ItemGet returns empty lists as non-nil, so set the lists you don't
+// mean to change to nil before passing an item back: the server rejects, for example, any
+// Preprocessing for an item inherited from a template.
 type Item struct {
 	ItemID      string         `json:"itemid,omitempty"`      // read-only; required for update
 	HostID      string         `json:"hostid,omitempty"`      // required for create
@@ -37,7 +39,7 @@ type Item struct {
 	TrapperHosts *string `json:"trapper_hosts,omitempty"` // allowed hosts for trapper / HTTP agent with AllowTraps
 	AllowTraps   *int    `json:"allow_traps,omitempty"`   // HTTP agent; 0 no, 1 yes
 	SNMPOID      string  `json:"snmp_oid,omitempty"`      // required for ItemTypeSNMPAgent
-	IPMISensor   string  `json:"ipmi_sensor,omitempty"`   // required for ItemTypeIPMIAgent
+	IPMISensor   *string `json:"ipmi_sensor,omitempty"`   // required for ItemTypeIPMIAgent, unless Key is ipmi.get
 	AuthType     *int    `json:"authtype,omitempty"`      // e.g. ItemHTTPAuthBasic or ItemSSHAuthPublicKey
 	Username     *string `json:"username,omitempty"`
 	Password     *string `json:"password,omitempty"`

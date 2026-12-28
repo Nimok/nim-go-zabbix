@@ -7,12 +7,14 @@ import (
 	"testing"
 )
 
-// TestUpdateFieldsCanBeCleared checks that no settable number or list of an update struct drops
+// TestUpdateFieldsCanBeCleared checks that no settable number, text or list of an update struct drops
 // its 0 or empty value: on update a missing field means "unchanged", so it could never be set back.
 func TestUpdateFieldsCanBeCleared(t *testing.T) {
 	const (
 		readOnly = "read-only"
 		noZero   = "0 is not a valid value"
+		noEmpty  = "the server rejects an empty value"
+		id       = "an ID; \"0\" unlinks it where that is allowed"
 	)
 	exempt := map[string]string{ // fields that may leave out their 0 or empty value
 		"Host.Flags": readOnly, "Host.MaintenanceFrom": readOnly, "Host.MaintenanceStatus": readOnly,
@@ -21,7 +23,19 @@ func TestUpdateFieldsCanBeCleared(t *testing.T) {
 		"Host.IPMIPrivilege": noZero, "Host.TlsConnect": noZero, "Host.TlsAccept": noZero,
 		"Item.Flags": readOnly, "Item.State": readOnly, "Item.LastClock": readOnly, "Item.LastNs": readOnly,
 		"Item.Interfaces": readOnly, "Item.InheritedTags": readOnly,
-		"Maintenance.ActiveSince": noZero, "Maintenance.ActiveTill": noZero, "Maintenance.ReturnedHostGroups": readOnly,
+		"Maintenance.ActiveSince": "0 is valid, but means a start in 1970", "Maintenance.ActiveTill": noZero,
+		"Maintenance.ReturnedHostGroups": readOnly,
+
+		"Host.HostID": id, "Host.ProxyID": id, "Host.ProxyGroupID": id, "Host.MaintenanceID": readOnly, "Host.AssignedProxyID": readOnly,
+		"Host.Host": noEmpty, "Host.Name": "to reset it, set it to Host",
+		"Host.TlsPSKIdentity": noEmpty, "Host.TlsPSK": noEmpty,
+		"InterfaceDetails.Community": noEmpty, "InterfaceDetails.MaxRepetitions": noEmpty, "InterfaceDetails.Retries": noEmpty,
+		"Item.ItemID": id, "Item.HostID": id, "Item.InterfaceID": id, "Item.ValueMapID": id, "Item.MasterItemID": id,
+		"Item.Name": noEmpty, "Item.Key": noEmpty, "Item.Delay": noEmpty, "Item.History": noEmpty, "Item.Trends": noEmpty,
+		"Item.UUID": noEmpty, "Item.Params": noEmpty, "Item.SNMPOID": noEmpty, "Item.PublicKey": noEmpty, "Item.PrivateKey": noEmpty,
+		"Item.URL": noEmpty, "Item.TimeShift": noEmpty, "Item.LookbackLimit": noEmpty, "Item.Granularity": noEmpty,
+		"Item.Error": readOnly, "Item.TemplateID": readOnly, "Item.LastValue": readOnly, "Item.PrevValue": readOnly,
+		"Maintenance.MaintenanceID": id, "Maintenance.Name": noEmpty,
 	}
 	for _, v := range []any{Host{}, InterfaceDetails{}, Inventory{}, Item{}, Maintenance{}} {
 		typ := reflect.TypeOf(v)
@@ -33,12 +47,12 @@ func TestUpdateFieldsCanBeCleared(t *testing.T) {
 			switch f.Type.Kind() {
 			case reflect.Int, reflect.Int64:
 				drops = opts != ""
-			case reflect.Slice:
+			case reflect.String, reflect.Slice:
 				drops = strings.Contains(opts, "omitempty")
 			}
 			_, ok := exempt[name]
 			if drops && !ok {
-				t.Errorf("%s leaves out its zero value, so an update can't set it back: make a number a pointer, or tag a list omitzero", name)
+				t.Errorf("%s leaves out its zero value, so an update can't set it back: make a number or text a pointer, or tag a list omitzero", name)
 			}
 			if !drops && ok {
 				t.Errorf("%s no longer needs its exemption", name)

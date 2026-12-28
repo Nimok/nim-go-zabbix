@@ -8,7 +8,12 @@ import (
 //
 // In MaintenanceUpdate, a nil field is left unchanged. Fields that can be set to 0 or cleared are
 // pointers, e.g. Description: new(""). An empty, non-nil list clears the list, e.g.
-// Tags: []MaintenanceProblemTag{}.
+// Tags: []MaintenanceProblemTag{}. TimePeriods can't be cleared: the server rejects an empty list.
+//
+// MaintenanceGet returns empty lists as non-nil. The server rejects Tags, Triggers and EventNames for
+// MaintenanceTypeNoData, even when empty. Create and update leave the empty ones out when
+// MaintenanceType is set; if you didn't fetch it, set those lists to nil before passing the
+// maintenance back.
 type Maintenance struct {
 	MaintenanceID string `json:"maintenanceid,omitempty"` // read-only; required for update
 	Name          string `json:"name,omitempty"`          // required for create

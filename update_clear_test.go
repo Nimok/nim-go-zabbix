@@ -62,7 +62,10 @@ func clearTestHost(t *testing.T, api *rawAPI, params map[string]any) string {
 
 func TestItemUpdateClearsFields(t *testing.T) {
 	client, api := newClearClient(t)
-	hostID := clearTestHost(t, api, map[string]any{"inventory_mode": 0})
+	hostID := clearTestHost(t, api, map[string]any{"inventory_mode": 0,
+		"interfaces": []any{map[string]any{"type": 3, "main": 1, "useip": 1, "ip": "127.0.0.1", "dns": "", "port": "623"}}})
+	var interfaces []struct{ InterfaceID string }
+	api.call(t, "hostinterface.get", map[string]any{"hostids": hostID, "output": []string{"interfaceid"}}, &interfaces)
 	nameValue := []any{map[string]any{"name": "a", "value": "b"}}
 
 	for _, item := range []struct {
@@ -103,13 +106,21 @@ func TestItemUpdateClearsFields(t *testing.T) {
 				{"password", zabbix.Item{Password: new("")}, `""`},
 				{"authtype", zabbix.Item{AuthType: new(zabbix.ItemHTTPAuthNone)}, `"0"`},
 			}},
+		// ipmi.get is the only key that may have no sensor.
+		{"IPMI", map[string]any{"key_": "ipmi.get", "type": 12, "value_type": 4, "delay": "1h", "ipmi_sensor": "s", "interfaceid": interfaces[0].InterfaceID},
+			[]clearTest[zabbix.Item]{
+				{"ipmi_sensor", zabbix.Item{IPMISensor: new("")}, `""`},
+			}},
 		{"script", map[string]any{"type": 21, "value_type": 4, "delay": "1h", "params": "return 1", "parameters": nameValue},
 			[]clearTest[zabbix.Item]{
 				{"parameters", zabbix.Item{Parameters: []zabbix.ItemNameValue{}}, `[]`},
 			}},
 	} {
 		t.Run(item.name, func(t *testing.T) {
-			item.params["hostid"], item.params["name"], item.params["key_"] = hostID, item.name, "clear["+item.name+"]"
+			item.params["hostid"], item.params["name"] = hostID, item.name
+			if item.params["key_"] == nil {
+				item.params["key_"] = "clear[" + item.name + "]"
+			}
 			var created struct{ ItemIDs []string }
 			api.call(t, "item.create", item.params, &created)
 			runClearTests(t, item.tests, func(t *testing.T) map[string]json.RawMessage {
@@ -178,6 +189,51 @@ func TestHostUpdateClearsInventory(t *testing.T) {
 		_, err := client.HostUpdate(t.Context(), zabbix.Host{HostID: hostID, Inventory: &i})
 		return err
 	})
+}
+
+// TestDisableInventoryOfFetchedHost disables the inventory of a host from HostGet, whose Inventory has
+// only empty properties. The server rejects any inventory property for a disabled inventory.
+func TestDisableInventoryOfFetchedHost(t *testing.T) {
+	client, api := newClearClient(t)
+	hostID := clearTestHost(t, api, map[string]any{"inventory_mode": 0})
+	get := func() zabbix.Host {
+		t.Helper()
+		hosts, err := client.HostGet(t.Context(), zabbix.HostGetParameters{HostIDs: []string{hostID}, SelectInventory: zabbix.SelectExtendedOutput,
+			GetParameters: zabbix.GetParameters{Output: []string{"hostid", "host", "inventory_mode"}}})
+		if err != nil || len(hosts) != 1 {
+			t.Fatalf("HostGet() = %d hosts, error %v; want 1", len(hosts), err)
+		}
+		return hosts[0]
+	}
+
+	host := get()
+	if host.Inventory == nil {
+		t.Fatal("HostGet() returned no inventory; the test needs one")
+	}
+	host.InventoryMode = new(zabbix.InventoryDisabled)
+	if _, err := client.HostUpdate(t.Context(), host); err != nil {
+		t.Fatalf("HostUpdate() disabling the inventory: %v", err)
+	}
+	if mode := get().InventoryMode; mode == nil || *mode != zabbix.InventoryDisabled {
+		t.Errorf("inventory mode = %v, want %d (disabled)", deref(mode), zabbix.InventoryDisabled)
+	}
+
+	host.HostID, host.Host = "", host.Host+"-copy"
+	host.Groups = []zabbix.HostGroup{{GroupID: "2"}}
+	created, err := client.HostCreate(t.Context(), []zabbix.Host{host})
+	if err != nil {
+		t.Fatalf("HostCreate() with a disabled inventory: %v", err)
+	}
+	t.Cleanup(func() { api.call(t, "host.delete", created.HostIDs, nil) })
+	if host.Inventory == nil {
+		t.Error("HostCreate() changed the caller's host")
+	}
+
+	// A property with a value is a mistake the server should report.
+	host.HostID, host.Inventory = hostID, &zabbix.Inventory{MacAddressA: new("a")}
+	if _, err := client.HostUpdate(t.Context(), host); err == nil {
+		t.Error("HostUpdate() with a disabled inventory and a property set: no error, want the server's")
+	}
 }
 
 // TestHostUpdateDowngradesSNMPv3 changes an SNMPv3 interface the way the README describes: with the

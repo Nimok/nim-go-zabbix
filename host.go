@@ -6,7 +6,8 @@ import "context"
 //
 // In HostUpdate, a nil field is left unchanged. Fields that can be set to 0 or cleared are pointers:
 // Description: new("") clears the description. An empty, non-nil list clears the list: Tags: []Tag{}
-// removes every tag, and Interfaces: []HostInterface{} every interface.
+// removes every tag, and Interfaces: []HostInterface{} every interface. Groups can't be cleared: the
+// server rejects an empty list.
 type Host struct {
 	HostID            string          `json:"hostid,omitempty"`             // ID of the host (read-only; required for update operations)
 	Host              string          `json:"host,omitempty"`               // Technical name of the host (required for create operations)
@@ -148,11 +149,25 @@ type HostMassAddResponse struct {
 	HostIDs []string `json:"hostids"` // IDs of the created hosts
 }
 
+// withoutUnusedInventory leaves out an Inventory with nothing set when the inventory is disabled.
+// HostGet returns one with empty properties, but the server rejects any property for that mode. An
+// Inventory with a value is still sent, so the server reports it.
+func (h Host) withoutUnusedInventory() Host {
+	if h.InventoryMode != nil && *h.InventoryMode == InventoryDisabled && h.Inventory != nil && h.Inventory.isEmpty() {
+		h.Inventory = nil
+	}
+	return h
+}
+
 func (z *zabbixClient) HostCreate(ctx context.Context, params []Host) (*HostCreateResponse, error) {
+	hosts := make([]Host, len(params))
+	for i, h := range params {
+		hosts[i] = h.withoutUnusedInventory()
+	}
 
 	var result HostCreateResponse
 
-	err := z.makeRequest(ctx, "host.create", params, &result)
+	err := z.makeRequest(ctx, "host.create", hosts, &result)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +191,7 @@ func (z *zabbixClient) HostUpdate(ctx context.Context, params Host) (*HostUpdate
 
 	var result HostUpdateResponse
 
-	err := z.makeRequest(ctx, "host.update", params, &result)
+	err := z.makeRequest(ctx, "host.update", params.withoutUnusedInventory(), &result)
 	if err != nil {
 		return nil, err
 	}
