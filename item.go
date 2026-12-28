@@ -6,9 +6,12 @@ import (
 
 // Item represents a Zabbix item.
 //
-// Fields where 0 is a meaningful value (e.g. Type ItemTypeZabbixAgent, ValueType ItemValueTypeFloat,
-// Status ItemStatusEnabled) are pointers, so they can be sent explicitly and are not overwritten
-// unintentionally on update. Set them with new, e.g. Item{Type: new(ItemTypeZabbixAgent)}.
+// Fields where 0 or "" is a meaningful value (e.g. Type ItemTypeZabbixAgent, RequestMethod
+// ItemRequestMethodGET, an empty Description) are pointers, so they can be sent explicitly and are
+// not overwritten unintentionally on update. Set them with new, e.g. Item{Type: new(ItemTypeZabbixAgent)}.
+//
+// In ItemUpdate, a nil field is left unchanged, and an empty, non-nil list clears the list:
+// Tags: []Tag{} removes every tag.
 type Item struct {
 	ItemID      string         `json:"itemid,omitempty"`      // read-only; required for update
 	HostID      string         `json:"hostid,omitempty"`      // required for create
@@ -19,48 +22,48 @@ type Item struct {
 	ValueType   *ItemValueType `json:"value_type,omitempty"`  // required for create; e.g. ItemValueTypeText
 	Status      *ItemStatus    `json:"status,omitempty"`      // e.g. ItemStatusEnabled or ItemStatusDisabled
 
-	Delay         string `json:"delay,omitempty"`   // update interval, e.g. "1m"; required for most polled types
-	History       string `json:"history,omitempty"` // e.g. "31d"
-	Trends        string `json:"trends,omitempty"`  // e.g. "365d"; numeric items only
-	Units         string `json:"units,omitempty"`
-	Description   string `json:"description,omitempty"`
-	ValueMapID    string `json:"valuemapid,omitempty"`
-	InventoryLink int    `json:"inventory_link,omitempty"`
-	Timeout       string `json:"timeout,omitempty"`
-	UUID          string `json:"uuid,omitempty"` // template items only
+	Delay         string  `json:"delay,omitempty"`   // update interval, e.g. "1m"; required for most polled types
+	History       string  `json:"history,omitempty"` // e.g. "31d"
+	Trends        string  `json:"trends,omitempty"`  // e.g. "365d"; numeric items only
+	Units         *string `json:"units,omitempty"`
+	Description   *string `json:"description,omitempty"`
+	ValueMapID    string  `json:"valuemapid,omitempty"`
+	InventoryLink *int    `json:"inventory_link,omitempty"` // host inventory field the item fills; 0 none
+	Timeout       *string `json:"timeout,omitempty"`        // e.g. "5s"; "" uses the global timeout
+	UUID          string  `json:"uuid,omitempty"`           // template items only
 
-	MasterItemID string `json:"master_itemid,omitempty"` // required for ItemTypeDependent
-	Params       string `json:"params,omitempty"`        // formula (calculated), script (script/SSH/telnet), SQL (database monitor)
-	TrapperHosts string `json:"trapper_hosts,omitempty"` // allowed hosts for trapper / HTTP agent with AllowTraps
-	AllowTraps   *int   `json:"allow_traps,omitempty"`   // HTTP agent; 0 no, 1 yes
-	SNMPOID      string `json:"snmp_oid,omitempty"`      // required for ItemTypeSNMPAgent
-	IPMISensor   string `json:"ipmi_sensor,omitempty"`   // required for ItemTypeIPMIAgent
-	AuthType     int    `json:"authtype,omitempty"`      // e.g. ItemHTTPAuthBasic or ItemSSHAuthPublicKey
-	Username     string `json:"username,omitempty"`
-	Password     string `json:"password,omitempty"`
-	PublicKey    string `json:"publickey,omitempty"`  // public key file name; required for ItemSSHAuthPublicKey
-	PrivateKey   string `json:"privatekey,omitempty"` // private key file name; required for ItemSSHAuthPublicKey
+	MasterItemID string  `json:"master_itemid,omitempty"` // required for ItemTypeDependent
+	Params       string  `json:"params,omitempty"`        // formula (calculated), script (script/SSH/telnet), SQL (database monitor)
+	TrapperHosts *string `json:"trapper_hosts,omitempty"` // allowed hosts for trapper / HTTP agent with AllowTraps
+	AllowTraps   *int    `json:"allow_traps,omitempty"`   // HTTP agent; 0 no, 1 yes
+	SNMPOID      string  `json:"snmp_oid,omitempty"`      // required for ItemTypeSNMPAgent
+	IPMISensor   string  `json:"ipmi_sensor,omitempty"`   // required for ItemTypeIPMIAgent
+	AuthType     *int    `json:"authtype,omitempty"`      // e.g. ItemHTTPAuthBasic or ItemSSHAuthPublicKey
+	Username     *string `json:"username,omitempty"`
+	Password     *string `json:"password,omitempty"`
+	PublicKey    string  `json:"publickey,omitempty"`  // public key file name; required for ItemSSHAuthPublicKey
+	PrivateKey   string  `json:"privatekey,omitempty"` // private key file name; required for ItemSSHAuthPublicKey
 
 	// HTTP agent
 	URL             string          `json:"url,omitempty"` // required for ItemTypeHTTPAgent
-	QueryFields     []ItemNameValue `json:"query_fields,omitempty"`
-	Headers         []ItemNameValue `json:"headers,omitempty"`
-	Posts           string          `json:"posts,omitempty"`
-	PostType        int             `json:"post_type,omitempty"`      // e.g. ItemPostTypeJSON
-	RequestMethod   int             `json:"request_method,omitempty"` // e.g. ItemRequestMethodPOST
-	RetrieveMode    int             `json:"retrieve_mode,omitempty"`  // e.g. ItemRetrieveModeHeaders
-	OutputFormat    int             `json:"output_format,omitempty"`  // e.g. ItemOutputFormatJSON
-	StatusCodes     string          `json:"status_codes,omitempty"`   // e.g. "200,201-210"
+	QueryFields     []ItemNameValue `json:"query_fields,omitzero"`
+	Headers         []ItemNameValue `json:"headers,omitzero"`
+	Posts           *string         `json:"posts,omitempty"`
+	PostType        *int            `json:"post_type,omitempty"`      // e.g. ItemPostTypeJSON
+	RequestMethod   *int            `json:"request_method,omitempty"` // e.g. ItemRequestMethodPOST
+	RetrieveMode    *int            `json:"retrieve_mode,omitempty"`  // e.g. ItemRetrieveModeHeaders
+	OutputFormat    *int            `json:"output_format,omitempty"`  // e.g. ItemOutputFormatJSON
+	StatusCodes     *string         `json:"status_codes,omitempty"`   // e.g. "200,201-210"
 	FollowRedirects *int            `json:"follow_redirects,omitempty"`
-	HTTPProxy       string          `json:"http_proxy,omitempty"`
+	HTTPProxy       *string         `json:"http_proxy,omitempty"`
 	VerifyHost      *int            `json:"verify_host,omitempty"`
 	VerifyPeer      *int            `json:"verify_peer,omitempty"`
-	SSLCertFile     string          `json:"ssl_cert_file,omitempty"`
-	SSLKeyFile      string          `json:"ssl_key_file,omitempty"`
-	SSLKeyPassword  string          `json:"ssl_key_password,omitempty"`
+	SSLCertFile     *string         `json:"ssl_cert_file,omitempty"`
+	SSLKeyFile      *string         `json:"ssl_key_file,omitempty"`
+	SSLKeyPassword  *string         `json:"ssl_key_password,omitempty"`
 
 	// Script
-	Parameters []ItemNameValue `json:"parameters,omitempty"`
+	Parameters []ItemNameValue `json:"parameters,omitzero"`
 
 	// Telemetry query (ItemTypeTelemetryQuery, Zabbix 8.0+). Zabbix returns the defaults for
 	// TimeShift, LookbackLimit and Granularity on other item types too.
@@ -69,8 +72,8 @@ type Item struct {
 	LookbackLimit string              `json:"lookback_limit,omitempty"` // e.g. "1h"; default "10m"
 	Granularity   string              `json:"granularity,omitempty"`    // e.g. "1m"; default "15s"; not greater than LookbackLimit
 
-	Tags          []Tag               `json:"tags,omitempty"`
-	Preprocessing []ItemPreprocessing `json:"preprocessing,omitempty"`
+	Tags          []Tag               `json:"tags,omitzero"`
+	Preprocessing []ItemPreprocessing `json:"preprocessing,omitzero"`
 
 	// Read-only
 	Flags      int    `json:"flags,omitempty"`

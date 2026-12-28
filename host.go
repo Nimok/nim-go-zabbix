@@ -3,16 +3,20 @@ package zabbix
 import "context"
 
 // Host represents a Zabbix host object.
+//
+// In HostUpdate, a nil field is left unchanged. Fields that can be set to 0 or cleared are pointers:
+// Description: new("") clears the description. An empty, non-nil list clears the list: Tags: []Tag{}
+// removes every tag, and Interfaces: []HostInterface{} every interface.
 type Host struct {
 	HostID            string          `json:"hostid,omitempty"`             // ID of the host (read-only; required for update operations)
 	Host              string          `json:"host,omitempty"`               // Technical name of the host (required for create operations)
-	Description       string          `json:"description,omitempty"`        // Description of the host
+	Description       *string         `json:"description,omitempty"`        // Description of the host
 	Flags             int             `json:"flags,omitempty"`              // Origin of the host (0 - plain host; 4 - discovered host) (read-only)
 	InventoryMode     *int            `json:"inventory_mode,omitempty"`     // Host inventory population mode: InventoryDisabled (-1), InventoryManual (0) or InventoryAuto (1); nil leaves the server default (disabled) or the current value
 	IPMIAuthtype      *int            `json:"ipmi_authtype,omitempty"`      // IPMI authentication algorithm, e.g. IPMIAuthDefault (-1), IPMINoAuth (0) or IPMIMD5; nil leaves the server default (-1) or the current value
-	IPMIPassword      string          `json:"ipmi_password,omitempty"`      // IPMI password
+	IPMIPassword      *string         `json:"ipmi_password,omitempty"`      // IPMI password
 	IPMIPrivilege     int             `json:"ipmi_privilege,omitempty"`     // IPMI privilege level (1 - callback; 2 - user; 3 - operator; 4 - admin; 5 - OEM)
-	IPMIUsername      string          `json:"ipmi_username,omitempty"`      // IPMI username
+	IPMIUsername      *string         `json:"ipmi_username,omitempty"`      // IPMI username
 	MaintenanceFrom   int64           `json:"maintenance_from,omitempty"`   // Starting time of the effective maintenance (read-only)
 	MaintenanceStatus int             `json:"maintenance_status,omitempty"` // Effective maintenance status (0 - no maintenance; 1 - maintenance in effect) (read-only)
 	MaintenanceType   int             `json:"maintenance_type,omitempty"`   // Effective maintenance type (0 - with data collection; 1 - without data collection) (read-only)
@@ -24,18 +28,18 @@ type Host struct {
 	Status            *int            `json:"status,omitempty"`             // Status and function of the host (0 - monitored; 1 - unmonitored)
 	TlsConnect        int             `json:"tls_connect,omitempty"`        // Connections to host (1 - No encryption; 2 - PSK; 4 - certificate)
 	TlsAccept         int             `json:"tls_accept,omitempty"`         // Connections from host (bitmask: 1 - No encryption; 2 - PSK; 4 - certificate)
-	TlsIssuer         string          `json:"tls_issuer,omitempty"`         // Certificate issuer
-	TlsSubject        string          `json:"tls_subject,omitempty"`        // Certificate subject
+	TlsIssuer         *string         `json:"tls_issuer,omitempty"`         // Certificate issuer
+	TlsSubject        *string         `json:"tls_subject,omitempty"`        // Certificate subject
 	TlsPSKIdentity    string          `json:"tls_psk_identity,omitempty"`   // PSK identity (write-only; required if 'tls_connect' is PSK or 'tls_accept' includes PSK)
 	TlsPSK            string          `json:"tls_psk,omitempty"`            // Pre-shared key (PSK) (write-only; required if 'tls_connect' is PSK or 'tls_accept' includes PSK)
 	ActiveAvailable   int             `json:"active_available,omitempty"`   // Host active interface availability status (0 - unknown; 1 - available; 2 - not available) (read-only)
 	AssignedProxyID   string          `json:"assigned_proxyid,omitempty"`   // ID of the proxy assigned by Zabbix server if monitored by a proxy group (read-only)
-	Interfaces        []HostInterface `json:"interfaces,omitempty"`         // Interfaces associated with the host
-	Groups            []HostGroup     `json:"groups,omitempty"`             // Host groups to set on create or update (write-only; required for create operations)
+	Interfaces        []HostInterface `json:"interfaces,omitzero"`          // Interfaces associated with the host
+	Groups            []HostGroup     `json:"groups,omitzero"`              // Host groups to set on create or update (write-only; required for create operations)
 	HostGroups        []HostGroup     `json:"hostgroups,omitempty"`         // Host groups the host belongs to, as returned by host.get with SelectHostGroups (read-only)
-	Tags              []Tag           `json:"tags,omitempty"`               // Tags associated with the host
-	Templates         []Template      `json:"templates,omitempty"`          // Templates linked to the host
-	Macros            []Macro         `json:"macros,omitempty"`             // User macros created for the host
+	Tags              []Tag           `json:"tags,omitzero"`                // Tags associated with the host
+	Templates         []Template      `json:"templates,omitzero"`           // Templates linked to the host
+	Macros            []Macro         `json:"macros,omitzero"`              // User macros created for the host
 	Inventory         *Inventory      `json:"inventory,omitempty"`          // Inventory properties of the host
 
 	// Returned by host.get when the matching Select* parameter is set (read-only)

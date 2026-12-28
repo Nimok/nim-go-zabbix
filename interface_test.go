@@ -29,7 +29,7 @@ func TestHostInterfaceCreateAndDelete(t *testing.T) {
 	// Create a host
 	host := zabbix.Host{
 		Host:        "test-host",
-		Description: "Test host",
+		Description: new("Test host"),
 		Interfaces:  []zabbix.HostInterface{},
 		Groups: []zabbix.HostGroup{
 			{

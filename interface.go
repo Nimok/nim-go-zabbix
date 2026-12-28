@@ -109,19 +109,23 @@ type HostInterface struct {
 }
 
 // InterfaceDetails represents the details of a host interface, particularly for SNMP.
+//
+// HostUpdate merges the details of an SNMPv3 interface given with its InterfaceID: a nil field keeps
+// its current value. The fields where 0 or "" is a valid value are pointers, so they can be set back,
+// e.g. SecurityLevel: new(SecurityLevelNoAuthNoPriv).
 type InterfaceDetails struct {
-	Version        SNMPVersion   `json:"version"`                   // Required
-	Bulk           *BulkSetting  `json:"bulk,omitempty"`            // BulkEnabled or BulkDisabled; nil leaves the server default (enabled)
-	Community      string        `json:"community,omitempty"`       // Required if Version is SNMPv1 or SNMPv2c
-	MaxRepetitions string        `json:"max_repetitions,omitempty"` // GetBulkRequest max repetitions for SNMPv2c/v3 walk[] items; default "10". User macros need Zabbix 8.0+
-	Retries        string        `json:"retries,omitempty"`         // Retries after a request timeout for walk[]/get[] items; default "5". Zabbix 8.0+ (7.x silently drops it); user macros supported
-	SecurityName   string        `json:"securityname,omitempty"`    // SNMPv3 only
-	SecurityLevel  SecurityLevel `json:"securitylevel,omitempty"`   // SNMPv3 only
-	AuthPassphrase string        `json:"authpassphrase,omitempty"`  // SNMPv3 only
-	PrivPassphrase string        `json:"privpassphrase,omitempty"`  // SNMPv3 only
-	AuthProtocol   AuthProtocol  `json:"authprotocol,omitempty"`    // SNMPv3 only
-	PrivProtocol   PrivProtocol  `json:"privprotocol,omitempty"`    // SNMPv3 only
-	ContextName    string        `json:"contextname,omitempty"`     // SNMPv3 only
+	Version        SNMPVersion    `json:"version"`                   // Required
+	Bulk           *BulkSetting   `json:"bulk,omitempty"`            // BulkEnabled or BulkDisabled; nil leaves the server default (enabled)
+	Community      string         `json:"community,omitempty"`       // Required if Version is SNMPv1 or SNMPv2c
+	MaxRepetitions string         `json:"max_repetitions,omitempty"` // GetBulkRequest max repetitions for SNMPv2c/v3 walk[] items; default "10". User macros need Zabbix 8.0+
+	Retries        string         `json:"retries,omitempty"`         // Retries after a request timeout for walk[]/get[] items; default "5". Zabbix 8.0+ (7.x silently drops it); user macros supported
+	SecurityName   *string        `json:"securityname,omitempty"`    // SNMPv3 only
+	SecurityLevel  *SecurityLevel `json:"securitylevel,omitempty"`   // SNMPv3 only
+	AuthPassphrase *string        `json:"authpassphrase,omitempty"`  // SNMPv3 only
+	PrivPassphrase *string        `json:"privpassphrase,omitempty"`  // SNMPv3 only
+	AuthProtocol   *AuthProtocol  `json:"authprotocol,omitempty"`    // SNMPv3 only
+	PrivProtocol   *PrivProtocol  `json:"privprotocol,omitempty"`    // SNMPv3 only
+	ContextName    *string        `json:"contextname,omitempty"`     // SNMPv3 only
 }
 
 type HostInterfaceGetParams struct {

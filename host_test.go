@@ -25,7 +25,7 @@ func TestHostCreateAndDelete(t *testing.T) {
 	// Create a host
 	host := zabbix.Host{
 		Host:        "test-host",
-		Description: "Test host",
+		Description: new("Test host"),
 		Interfaces: []zabbix.HostInterface{
 			{
 				Type:  zabbix.InterfaceTypeSNMP,
@@ -98,7 +98,7 @@ func TestHostCreateAndUpdate(t *testing.T) {
 	status := 1
 	host := zabbix.Host{
 		Host:        "test-host",
-		Description: "Test host",
+		Description: new("Test host"),
 		Status:      &status,
 		Interfaces: []zabbix.HostInterface{
 			{
@@ -138,7 +138,7 @@ func TestHostCreateAndUpdate(t *testing.T) {
 	updatedStatus := 0
 	updatedHost := zabbix.Host{
 		HostID:      hostResp.HostIDs[0],
-		Description: "Updated test host",
+		Description: new("Updated test host"),
 		Status:      &updatedStatus,
 	}
 
@@ -187,7 +187,7 @@ func TestHostCreateFailMissingPort(t *testing.T) {
 	// Create a host
 	host := zabbix.Host{
 		Host:        "test-host",
-		Description: "Test host",
+		Description: new("Test host"),
 		Interfaces: []zabbix.HostInterface{
 			{
 				Type:  zabbix.InterfaceTypeSNMP,
@@ -395,7 +395,7 @@ func TestHostCreateAndMassAdd(t *testing.T) {
 	status := 0
 	host1 := zabbix.Host{
 		Host:        "test-host",
-		Description: "Test host",
+		Description: new("Test host"),
 		Status:      &status,
 		Interfaces: []zabbix.HostInterface{
 			{
@@ -427,7 +427,7 @@ func TestHostCreateAndMassAdd(t *testing.T) {
 
 	host2 := zabbix.Host{
 		Host:        "test-host2",
-		Description: "Test host2",
+		Description: new("Test host2"),
 		Status:      &status,
 		Interfaces: []zabbix.HostInterface{
 			{

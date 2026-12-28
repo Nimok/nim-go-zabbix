@@ -45,7 +45,7 @@ func TestGetMaintenance(t *testing.T) {
 			Name:            "Test Maintenance Get " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
-			MaintenanceType: zabbix.MaintenanceTypeWithData,
+			MaintenanceType: new(zabbix.MaintenanceTypeWithData),
 			Hosts:           []zabbix.HostRef{{HostID: "10084"}},
 			HostGroups:      []zabbix.HostGroupRef{{GroupID: groupID}},
 			Tags: []zabbix.MaintenanceProblemTag{
@@ -123,8 +123,8 @@ func TestUpdateMaintenance(t *testing.T) {
 			Name:            "Test Maintenance Update " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
-			Description:     "before update",
-			MaintenanceType: zabbix.MaintenanceTypeWithData,
+			Description:     new("before update"),
+			MaintenanceType: new(zabbix.MaintenanceTypeWithData),
 			Hosts: []zabbix.HostRef{
 				{
 					HostID: "10084",
@@ -160,7 +160,7 @@ func TestUpdateMaintenance(t *testing.T) {
 	_, err = client.MaintenanceUpdate(ctx, zabbix.MaintenanceUpdateParams{
 		zabbix.Maintenance{
 			MaintenanceID: createResp.MaintenanceIDs[0],
-			Description:   updatedDescription,
+			Description:   new(updatedDescription),
 		},
 	})
 	if err != nil {
@@ -181,8 +181,8 @@ func TestUpdateMaintenance(t *testing.T) {
 		t.FailNow()
 	}
 
-	if (*maintenances)[0].Description != updatedDescription {
-		t.Logf("Maintenance description mismatch: got=%q want=%q", (*maintenances)[0].Description, updatedDescription)
+	if d := (*maintenances)[0].Description; d == nil || *d != updatedDescription {
+		t.Logf("Maintenance description mismatch: got=%v want=%q", deref(d), updatedDescription)
 		t.FailNow()
 	}
 }
@@ -208,8 +208,8 @@ func TestDeleteMaintenance(t *testing.T) {
 			Name:            "Test Maintenance Delete " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
-			Description:     "to be deleted",
-			MaintenanceType: zabbix.MaintenanceTypeWithData,
+			Description:     new("to be deleted"),
+			MaintenanceType: new(zabbix.MaintenanceTypeWithData),
 			Hosts: []zabbix.HostRef{
 				{
 					HostID: "10084",
@@ -300,8 +300,8 @@ func TestCreateMaintenance(t *testing.T) {
 			Name:            "Test Maintenance Create " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
-			Description:     "some descr",
-			MaintenanceType: zabbix.MaintenanceTypeWithData,
+			Description:     new("some descr"),
+			MaintenanceType: new(zabbix.MaintenanceTypeWithData),
 			Hosts: []zabbix.HostRef{
 				{
 					HostID: "10084",
@@ -387,7 +387,7 @@ func TestMaintenanceTriggersAndEventNames(t *testing.T) {
 			Name:            "Test Maintenance Triggers " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
-			MaintenanceType: zabbix.MaintenanceTypeWithData,
+			MaintenanceType: new(zabbix.MaintenanceTypeWithData),
 			Triggers:        []zabbix.TriggerRef{{TriggerID: targetID}},
 			EventNames: []zabbix.MaintenanceEventName{
 				{Value: "cache usage"}, // operator defaults to contains

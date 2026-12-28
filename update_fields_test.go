@@ -1,0 +1,73 @@
+package zabbix
+
+import (
+	"encoding/json"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+// TestUpdateFieldsCanBeCleared checks that no settable number or list of an update struct drops
+// its 0 or empty value: on update a missing field means "unchanged", so it could never be set back.
+func TestUpdateFieldsCanBeCleared(t *testing.T) {
+	const (
+		readOnly = "read-only"
+		noZero   = "0 is not a valid value"
+	)
+	exempt := map[string]string{ // fields that may leave out their 0 or empty value
+		"Host.Flags": readOnly, "Host.MaintenanceFrom": readOnly, "Host.MaintenanceStatus": readOnly,
+		"Host.MaintenanceType": readOnly, "Host.ActiveAvailable": readOnly, "Host.HostGroups": readOnly,
+		"Host.DiscoveryRules": readOnly, "Host.Discoveries": readOnly,
+		"Host.IPMIPrivilege": noZero, "Host.TlsConnect": noZero, "Host.TlsAccept": noZero,
+		"Item.Flags": readOnly, "Item.State": readOnly, "Item.LastClock": readOnly, "Item.LastNs": readOnly,
+		"Item.Interfaces": readOnly, "Item.InheritedTags": readOnly,
+		"Maintenance.ActiveSince": noZero, "Maintenance.ActiveTill": noZero, "Maintenance.ReturnedHostGroups": readOnly,
+	}
+	for _, v := range []any{Host{}, InterfaceDetails{}, Inventory{}, Item{}, Maintenance{}} {
+		typ := reflect.TypeOf(v)
+		for i := range typ.NumField() {
+			f := typ.Field(i)
+			name := typ.Name() + "." + f.Name
+			_, opts, _ := strings.Cut(f.Tag.Get("json"), ",")
+			drops := false
+			switch f.Type.Kind() {
+			case reflect.Int, reflect.Int64:
+				drops = opts != ""
+			case reflect.Slice:
+				drops = strings.Contains(opts, "omitempty")
+			}
+			_, ok := exempt[name]
+			if drops && !ok {
+				t.Errorf("%s leaves out its zero value, so an update can't set it back: make a number a pointer, or tag a list omitzero", name)
+			}
+			if !drops && ok {
+				t.Errorf("%s no longer needs its exemption", name)
+			}
+		}
+	}
+}
+
+// TestUpdateRequestFields checks what is sent for unset fields and for cleared ones.
+func TestUpdateRequestFields(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		value any
+		want  string
+	}{
+		{"unset item", ItemUpdateParams{Item{ItemID: "1"}}, `{"itemid":"1"}`},
+		{"unset maintenance", MaintenanceUpdateParams{Maintenance{MaintenanceID: "1"}}, `{"maintenanceid":"1"}`},
+		{"unset host", Host{HostID: "1"}, `{"hostid":"1"}`},
+		{"cleared item", ItemUpdateParams{Item{ItemID: "1", Tags: []Tag{}, Description: new(""), RequestMethod: new(ItemRequestMethodGET)}},
+			`{"itemid":"1","description":"","request_method":0,"tags":[]}`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := json.Marshal(tt.value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != tt.want {
+				t.Errorf("sent %s, want %s", got, tt.want)
+			}
+		})
+	}
+}

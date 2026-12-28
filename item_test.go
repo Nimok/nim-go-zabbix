@@ -20,7 +20,7 @@ func createTestItem(t *testing.T, ctx context.Context, client zabbix.Client, nam
 			Key:         "test.item[" + suffix + "]",
 			Type:        new(zabbix.ItemTypeTrapper),
 			ValueType:   new(zabbix.ItemValueTypeText),
-			Description: "before update",
+			Description: new("before update"),
 			Tags: []zabbix.Tag{
 				{Tag: "component", Value: "test"},
 			},
@@ -378,7 +378,7 @@ func TestUpdateItem(t *testing.T) {
 	_, err = client.ItemUpdate(ctx, zabbix.ItemUpdateParams{
 		zabbix.Item{
 			ItemID:      itemID,
-			Description: updatedDescription,
+			Description: new(updatedDescription),
 			Status:      new(zabbix.ItemStatusDisabled),
 		},
 	})
@@ -403,8 +403,8 @@ func TestUpdateItem(t *testing.T) {
 		t.FailNow()
 	}
 
-	if items[0].Description != updatedDescription {
-		t.Logf("Item description mismatch: got=%q want=%q", items[0].Description, updatedDescription)
+	if d := items[0].Description; d == nil || *d != updatedDescription {
+		t.Logf("Item description mismatch: got=%v want=%q", deref(d), updatedDescription)
 		t.FailNow()
 	}
 
@@ -482,8 +482,8 @@ func TestCreateSSHItemPublicKey(t *testing.T) {
 			ValueType:   new(zabbix.ItemValueTypeText),
 			Delay:       "1h",
 			Params:      "uptime",
-			AuthType:    zabbix.ItemSSHAuthPublicKey,
-			Username:    "zabbix",
+			AuthType:    new(zabbix.ItemSSHAuthPublicKey),
+			Username:    new("zabbix"),
 			PublicKey:   "id_ed25519.pub",
 			PrivateKey:  "id_ed25519",
 			Status:      new(zabbix.ItemStatusDisabled),
