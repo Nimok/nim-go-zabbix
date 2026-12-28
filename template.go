@@ -64,7 +64,6 @@ type TemplateGetParameters struct {
 	SelectInheritedTags   any                 `json:"selectInheritedTags,omitempty"` // Zabbix 8.0+; older servers ignore it
 	InheritedTags         bool                `json:"inheritedTags,omitempty"`       // Tags also match the tags of linked templates (Zabbix 8.0+; older servers ignore it)
 	LimitSelects          int                 `json:"limitSelects,omitempty"`
-	SortField             any                 `json:"sortfield,omitempty"`
 
 	// Result goes to Template.Discoveries.
 	//

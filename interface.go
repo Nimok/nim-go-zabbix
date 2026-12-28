@@ -131,6 +131,9 @@ type HostInterfaceGetParams struct {
 	InterfaceIDs []string `json:"interfaceids,omitempty"` // string or []string
 	ItemIDs      []string `json:"itemids,omitempty"`      // string or []string
 	TriggerIDs   []string `json:"triggerids,omitempty"`   // string or []string
+
+	SelectHosts any `json:"selectHosts,omitempty"`
+	SelectItems any `json:"selectItems,omitempty"`
 }
 
 type HostInterfaceCreateResponse struct {

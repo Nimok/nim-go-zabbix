@@ -185,7 +185,9 @@ type ItemGetParams struct {
 	// (Zabbix 8.0+; older servers ignore it and match the item's own tags only).
 	InheritedTags *bool `json:"inheritedTags,omitempty"`
 
+	SelectHosts         any `json:"selectHosts,omitempty"`
 	SelectInterfaces    any `json:"selectInterfaces,omitempty"`
+	SelectTriggers      any `json:"selectTriggers,omitempty"`
 	SelectTags          any `json:"selectTags,omitempty"`
 	SelectPreprocessing any `json:"selectPreprocessing,omitempty"`
 	SelectValueMap      any `json:"selectValueMap,omitempty"`

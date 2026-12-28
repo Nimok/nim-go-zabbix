@@ -76,10 +76,10 @@ func TestSelectCount(t *testing.T) {
 				{"ParentTemplatesCount", "selectParentTemplates", "parentTemplates"}, {"TriggersCount", "selectTriggers", "triggers"}},
 			func() (any, error) {
 				return client.HostGet(ctx, zabbix.HostGetParameters{
-					GetParameters:     zabbix.GetParameters{SelectItems: zabbix.SelectCount, SelectTriggers: zabbix.SelectCount},
 					HostIDs:           []string{serverHost, hostResp.HostIDs[0]},
 					SelectDiscoveries: zabbix.SelectCount, SelectDiscoveryRules: zabbix.SelectCount, SelectGraphs: zabbix.SelectCount,
 					SelectHttpTests: zabbix.SelectCount, SelectInterfaces: zabbix.SelectCount, SelectParentTemplates: zabbix.SelectCount,
+					SelectItems: zabbix.SelectCount, SelectTriggers: zabbix.SelectCount,
 				})
 			}, map[string]int{serverHost + "/InterfacesCount": 1, hostResp.HostIDs[0] + "/ItemsCount": 0}},
 		{"Template", "template.get", map[string]any{"templateids": templateIDs}, "templateid", "TemplateID",
@@ -106,13 +106,13 @@ func TestSelectCount(t *testing.T) {
 			[]count{{"ItemsCount", "selectItems", "items"}},
 			func() (any, error) {
 				return client.HostInterfaceGet(ctx, zabbix.HostInterfaceGetParams{
-					GetParameters: zabbix.GetParameters{SelectItems: zabbix.SelectCount}, HostIDs: []string{serverHost}})
+					HostIDs: []string{serverHost}, SelectItems: zabbix.SelectCount})
 			}, nil},
 		{"Item", "item.get", map[string]any{"hostids": []string{serverHost}}, "itemid", "ItemID",
 			[]count{{"TriggersCount", "selectTriggers", "triggers"}},
 			func() (any, error) {
 				return client.ItemGet(ctx, zabbix.ItemGetParams{
-					GetParameters: zabbix.GetParameters{SelectTriggers: zabbix.SelectCount}, HostIDs: []string{serverHost}})
+					HostIDs: []string{serverHost}, SelectTriggers: zabbix.SelectCount})
 			}, nil},
 		{"Proxy", "proxy.get", map[string]any{"proxyids": []string{proxyID}}, "proxyid", "ProxyID",
 			[]count{{"AssignedHostsCount", "selectAssignedHosts", "assignedHosts"}, {"HostsCount", "selectHosts", "hosts"}},
