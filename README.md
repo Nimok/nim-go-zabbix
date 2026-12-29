@@ -1,5 +1,8 @@
 # nim-go-zabbix
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/nimok/nim-go-zabbix.svg)](https://pkg.go.dev/github.com/nimok/nim-go-zabbix)
+[![Tests](https://github.com/Nimok/nim-go-zabbix/actions/workflows/zabbix.yml/badge.svg?branch=main)](https://github.com/Nimok/nim-go-zabbix/actions/workflows/zabbix.yml?query=branch%3Amain)
+
 ## Overview
 
 Go package that enables easy integration with the Zabbix API, for Zabbix 7.0 to 8.0.
