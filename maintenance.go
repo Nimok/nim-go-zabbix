@@ -24,9 +24,9 @@ type Maintenance struct {
 	ActiveSince int64 `json:"active_since,omitempty"` // required for create; unix ts
 	ActiveTill  int64 `json:"active_till,omitempty"`  // required for create; unix ts
 
-	Description     *string          `json:"description,omitempty"`
-	MaintenanceType *MaintenanceType `json:"maintenance_type,omitempty"` // e.g. MaintenanceTypeWithData or MaintenanceTypeNoData
-	TagsEvalType    *int             `json:"tags_evaltype,omitempty"`    // e.g. MaintenanceTagsEvalTypeAndOr or MaintenanceTagsEvalTypeOr
+	Description     *string                  `json:"description,omitempty"`
+	MaintenanceType *MaintenanceType         `json:"maintenance_type,omitempty"` // e.g. MaintenanceTypeWithData or MaintenanceTypeNoData
+	TagsEvalType    *MaintenanceTagsEvalType `json:"tags_evaltype,omitempty"`    // e.g. MaintenanceTagsEvalTypeAndOr or MaintenanceTagsEvalTypeOr
 
 	HostGroups  []HostGroupRef          `json:"groups,omitzero"`      // required if hosts not set
 	Hosts       []HostRef               `json:"hosts,omitzero"`       // required if groups not set
@@ -51,29 +51,34 @@ type Maintenance struct {
 	ReturnedHostGroups []HostGroup `json:"hostgroups,omitempty"`
 }
 
+// MaintenanceTimePeriod is when a maintenance is in effect, within its active since and till times. The
+// server rejects fields that don't apply to the type, and uses the default for fields that are 0. It
+// rounds times down to whole minutes, as it does for the maintenance itself.
 type MaintenanceTimePeriod struct {
-	Period         int   `json:"period,omitempty"`          // seconds; default MaintenanceDefaultPeriodSeconds
-	TimePeriodType int   `json:"timeperiod_type,omitempty"` // e.g. MaintenanceTimePeriodOneTime, Daily, Weekly, Monthly
-	StartDate      int64 `json:"start_date,omitempty"`      // only for one time only; unix ts
-	StartTime      int   `json:"start_time,omitempty"`      // seconds since 00:00; daily/weekly/monthly
+	Period         int                       `json:"period,omitempty"`          // seconds, at least 300; default MaintenanceDefaultPeriodSeconds
+	TimePeriodType MaintenanceTimePeriodType `json:"timeperiod_type,omitempty"` // e.g. MaintenanceTimePeriodWeekly; default MaintenanceTimePeriodOneTime
+	StartDate      int64                     `json:"start_date,omitempty"`      // only for one time only; unix ts; default the current time
+	StartTime      int                       `json:"start_time,omitempty"`      // seconds since 00:00; daily/weekly/monthly
 
-	Every     int `json:"every,omitempty"`     // monthly week selector (MaintenanceWeekFirst..MaintenanceWeekLast) or interval; not for one time only
-	DayOfWeek int `json:"dayofweek,omitempty"` // day bitmask (MaintenanceDayMonday..MaintenanceDaySunday)
-	Day       int `json:"day,omitempty"`       // day of month; required for monthly if dayofweek not set
-	Month     int `json:"month,omitempty"`     // month bitmask (MaintenanceMonthJanuary..MaintenanceMonthDecember)
+	// Every is an interval in days for daily periods and in weeks for weekly ones, and the week of the month
+	// (MaintenanceWeekFirst to MaintenanceWeekLast) for monthly ones with DayOfWeek. The default is 1.
+	Every     int                  `json:"every,omitempty"`
+	DayOfWeek MaintenanceDayOfWeek `json:"dayofweek,omitempty"` // e.g. MaintenanceDayMonday | MaintenanceDayFriday; required for weekly
+	Day       int                  `json:"day,omitempty"`       // day of the month; monthly needs either Day or DayOfWeek
+	Month     MaintenanceMonth     `json:"month,omitempty"`     // e.g. MaintenanceMonthJanuary | MaintenanceMonthJuly; required for monthly
 }
 
 // MaintenanceProblemTag represents the Zabbix maintenance "problem tag" object.
 type MaintenanceProblemTag struct {
-	Tag      string `json:"tag"`                // required
-	Operator *int   `json:"operator,omitempty"` // e.g. MaintenanceTagOperatorEquals or MaintenanceTagOperatorContains; NotEquals and NotContains need Zabbix 8.0+; nil means the server default (Contains)
-	Value    string `json:"value,omitempty"`    // tag value
+	Tag      string                  `json:"tag"`                // required
+	Operator *MaintenanceTagOperator `json:"operator,omitempty"` // e.g. MaintenanceTagOperatorEquals or MaintenanceTagOperatorContains; NotEquals and NotContains need Zabbix 8.0+; nil means the server default (Contains)
+	Value    string                  `json:"value,omitempty"`    // tag value
 }
 
 // MaintenanceEventName is a maintenance event name condition (Zabbix 8.0+).
 type MaintenanceEventName struct {
-	Operator int    `json:"operator,omitempty"` // MaintenanceEventNameOperatorContains (default) or MaintenanceEventNameOperatorNotContains
-	Value    string `json:"value"`              // required; the text to match in the event name
+	Operator MaintenanceEventNameOperator `json:"operator,omitempty"` // MaintenanceEventNameOperatorContains (default) or MaintenanceEventNameOperatorNotContains
+	Value    string                       `json:"value"`              // required; the text to match in the event name
 }
 
 // HostGroupRef is the minimal object accepted by maintenance.create/update for groups.

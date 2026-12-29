@@ -148,7 +148,7 @@ func TestMaintenanceTagOperatorEqualsIsStored(t *testing.T) {
 		t.Fatalf("expected 1 maintenance, got %d", len(maintenances))
 	}
 
-	want := map[string]int{"service": zabbix.MaintenanceTagOperatorEquals, "scope": zabbix.MaintenanceTagOperatorContains}
+	want := map[string]zabbix.MaintenanceTagOperator{"service": zabbix.MaintenanceTagOperatorEquals, "scope": zabbix.MaintenanceTagOperatorContains}
 	tags := maintenances[0].Tags
 	if len(tags) != len(want) {
 		t.Fatalf("tags = %+v, want %d tags", tags, len(want))

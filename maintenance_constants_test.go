@@ -51,17 +51,28 @@ func TestMaintenanceConstants(t *testing.T) {
 		)
 	}
 
-	if MaintenanceDayMonday != 1 || MaintenanceDaySunday != 64 {
-		t.Fatalf("Maintenance day constants mismatch: got monday=%d sunday=%d", MaintenanceDayMonday, MaintenanceDaySunday)
+	for i, day := range []MaintenanceDayOfWeek{
+		MaintenanceDayMonday, MaintenanceDayTuesday, MaintenanceDayWednesday, MaintenanceDayThursday,
+		MaintenanceDayFriday, MaintenanceDaySaturday, MaintenanceDaySunday,
+	} {
+		if day != 1<<i {
+			t.Errorf("day %d of the week = %d, want %d", i+1, day, 1<<i)
+		}
 	}
 
-	if MaintenanceMonthJanuary != 1 || MaintenanceMonthDecember != 2048 || MaintenanceMonthAll != 4095 {
-		t.Fatalf(
-			"Maintenance month constants mismatch: got january=%d december=%d all=%d",
-			MaintenanceMonthJanuary,
-			MaintenanceMonthDecember,
-			MaintenanceMonthAll,
-		)
+	var all MaintenanceMonth
+	for i, month := range []MaintenanceMonth{
+		MaintenanceMonthJanuary, MaintenanceMonthFebruary, MaintenanceMonthMarch, MaintenanceMonthApril,
+		MaintenanceMonthMay, MaintenanceMonthJune, MaintenanceMonthJuly, MaintenanceMonthAugust,
+		MaintenanceMonthSeptember, MaintenanceMonthOctober, MaintenanceMonthNovember, MaintenanceMonthDecember,
+	} {
+		if month != 1<<i {
+			t.Errorf("month %d = %d, want %d", i+1, month, 1<<i)
+		}
+		all |= month
+	}
+	if MaintenanceMonthAll != all {
+		t.Errorf("MaintenanceMonthAll = %d, want %d", MaintenanceMonthAll, all)
 	}
 
 	if MaintenanceWeekFirst != 1 || MaintenanceWeekLast != 5 {

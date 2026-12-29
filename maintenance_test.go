@@ -509,7 +509,7 @@ func sameEventNames(got, want []zabbix.MaintenanceEventName) bool {
 	return true
 }
 
-func hasTag(tags []zabbix.MaintenanceProblemTag, tag string, operator int, value string) bool {
+func hasTag(tags []zabbix.MaintenanceProblemTag, tag string, operator zabbix.MaintenanceTagOperator, value string) bool {
 	return slices.ContainsFunc(tags, func(t zabbix.MaintenanceProblemTag) bool {
 		return t.Tag == tag && t.Operator != nil && *t.Operator == operator && t.Value == value
 	})
