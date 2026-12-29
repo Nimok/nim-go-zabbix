@@ -175,7 +175,7 @@ type Client interface {
 	HistoryCount(ctx context.Context, params HistoryGetParams) (int, error)
 	// HistoryClear deletes the history of the items with the given IDs.
 	HistoryClear(ctx context.Context, params []string) (*HistoryClearResponse, error)
-	HistoryPush(ctx context.Context, params HistoryPushParams) (*HistoryPushResponse, error)
+	HistoryPush(ctx context.Context, params []HistoryPushValue) (*HistoryPushResponse, error)
 
 	TrendGet(ctx context.Context, params TrendGetParams) ([]Trend, error)
 	TrendCount(ctx context.Context, params TrendGetParams) (int, error)

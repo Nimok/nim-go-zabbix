@@ -14,13 +14,13 @@ import (
 // rather than byte for byte.
 type History struct {
 	ItemID string `json:"itemid,omitempty"`
-	Clock  string `json:"clock,omitempty"` // unix ts
-	Ns     string `json:"ns,omitempty"`
+	Clock  int64  `json:"clock,omitempty"` // unix ts
+	Ns     int    `json:"ns,omitempty"`    // nanoseconds after Clock
 	Value  string `json:"value,omitempty"`
 
 	// Log history only
 	ID         string      `json:"id,omitempty"`
-	Timestamp  string      `json:"timestamp,omitempty"` // log entry time, unix ts
+	Timestamp  int64       `json:"timestamp,omitempty"` // log entry time, unix ts
 	Source     string      `json:"source,omitempty"`
 	Severity   LogSeverity `json:"severity,omitempty"` // e.g. LogSeverityError
 	LogEventID string      `json:"logeventid,omitempty"`
@@ -89,8 +89,6 @@ type HistoryPushValue struct {
 	Ns     int    `json:"ns,omitempty"`
 }
 
-type HistoryPushParams []HistoryPushValue
-
 // HistoryPushResult is the per-value result of history.push, in the same order as the pushed values.
 type HistoryPushResult struct {
 	ItemID string `json:"itemid,omitempty"`
@@ -147,7 +145,7 @@ func (z *zabbixClient) HistoryClear(ctx context.Context, params []string) (*Hist
 	return &result, nil
 }
 
-func (z *zabbixClient) HistoryPush(ctx context.Context, params HistoryPushParams) (*HistoryPushResponse, error) {
+func (z *zabbixClient) HistoryPush(ctx context.Context, params []HistoryPushValue) (*HistoryPushResponse, error) {
 
 	var result HistoryPushResponse
 

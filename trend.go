@@ -7,7 +7,7 @@ import "context"
 // Trends are only stored for numeric items (ItemValueTypeFloat and ItemValueTypeUnsigned).
 type Trend struct {
 	ItemID   string `json:"itemid,omitempty"`
-	Clock    string `json:"clock,omitempty"` // start of the hour, unix ts
+	Clock    int64  `json:"clock,omitempty"` // start of the hour, unix ts
 	Num      string `json:"num,omitempty"`   // number of values aggregated in the hour
 	ValueMin string `json:"value_min,omitempty"`
 	ValueAvg string `json:"value_avg,omitempty"`

@@ -18,7 +18,7 @@ import (
 // accepts values once the server has loaded it into its configuration cache. history.push reports
 // acceptance per value, so only rejected values are retried to avoid storing duplicates.
 // The returned results are in the same order as values.
-func pushTestHistory(t *testing.T, ctx context.Context, client zabbix.Client, values zabbix.HistoryPushParams) []zabbix.HistoryPushResult {
+func pushTestHistory(t *testing.T, ctx context.Context, client zabbix.Client, values []zabbix.HistoryPushValue) []zabbix.HistoryPushResult {
 	t.Helper()
 
 	results := make([]zabbix.HistoryPushResult, len(values))
@@ -29,7 +29,7 @@ func pushTestHistory(t *testing.T, ctx context.Context, client zabbix.Client, va
 
 	deadline := time.Now().Add(90 * time.Second)
 	for {
-		batch := make(zabbix.HistoryPushParams, len(pending))
+		batch := make([]zabbix.HistoryPushValue, len(pending))
 		for i, idx := range pending {
 			batch[i] = values[idx]
 		}
@@ -139,7 +139,7 @@ func TestGetHistory(t *testing.T) {
 	}()
 
 	now := time.Now().Unix()
-	pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{
+	pushTestHistory(t, ctx, client, []zabbix.HistoryPushValue{
 		{ItemID: itemID, Value: "1.5", Clock: now - 120},
 		{ItemID: itemID, Value: "2.5", Clock: now},
 	})
@@ -168,7 +168,7 @@ func TestGetHistory(t *testing.T) {
 	}
 
 	value, err := strconv.ParseFloat(history[0].Value, 64)
-	if history[0].ItemID != itemID || history[0].Clock != strconv.FormatInt(now, 10) || err != nil || value != 2.5 {
+	if history[0].ItemID != itemID || history[0].Clock != now || err != nil || value != 2.5 {
 		t.Logf("History not decoded: got=%+v", history[0])
 		t.FailNow()
 	}
@@ -212,7 +212,7 @@ func TestGetHistoryMaxValueSize(t *testing.T) {
 	})
 
 	big := `{"data":"` + strings.Repeat("x", 70000) + `"}`
-	pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{{ItemID: itemID, Value: big}})
+	pushTestHistory(t, ctx, client, []zabbix.HistoryPushValue{{ItemID: itemID, Value: big}})
 	waitForHistory(t, ctx, client, itemID, jsonType, 1)
 
 	get := func(size *zabbix.HistoryValueSize) string {
@@ -290,7 +290,7 @@ func TestPushHistory(t *testing.T) {
 	}
 
 	now := time.Now().Unix()
-	results := pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{
+	results := pushTestHistory(t, ctx, client, []zabbix.HistoryPushValue{
 		{ItemID: itemID, Value: "first", Clock: now - 1},
 		{Host: "Zabbix server", Key: items[0].Key, Value: "second", Clock: now},
 	})
@@ -333,7 +333,7 @@ func TestClearHistory(t *testing.T) {
 		}
 	}()
 
-	pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{
+	pushTestHistory(t, ctx, client, []zabbix.HistoryPushValue{
 		{ItemID: itemID, Value: "to be cleared"},
 	})
 	waitForHistory(t, ctx, client, itemID, zabbix.ItemValueTypeText, 1)
@@ -419,7 +419,7 @@ func TestJSONHistory(t *testing.T) {
 	// history.push accepts the non-JSON value, but a JSON item drops it (a text item would store it).
 	const pushed = `{"status":"ok","ports":[22,443]}`
 	now := time.Now().Unix()
-	pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{
+	pushTestHistory(t, ctx, client, []zabbix.HistoryPushValue{
 		{ItemID: itemID, Value: "not json", Clock: now - 1},
 		{ItemID: itemID, Value: pushed, Clock: now},
 	})

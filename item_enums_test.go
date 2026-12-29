@@ -106,7 +106,7 @@ func TestItemInventoryLinks(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ItemCreate() error: %v", err)
 	}
-	var push zabbix.HistoryPushParams
+	var push []zabbix.HistoryPushValue
 	for i, l := range itemInventoryLinks {
 		push = append(push, zabbix.HistoryPushValue{ItemID: created.ItemIDs[i], Value: l.field})
 	}
@@ -266,7 +266,7 @@ func TestLostItem(t *testing.T) {
 		t.Errorf("a discovered item has discovery data %+v, want DiscoveryStatusDiscovered and DisableSourceDefault", d)
 	}
 
-	pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{{ItemID: lld.RuleID, Value: "[]"}})
+	pushTestHistory(t, ctx, client, []zabbix.HistoryPushValue{{ItemID: lld.RuleID, Value: "[]"}})
 	for deadline := time.Now().Add(30 * time.Second); item.ItemDiscovery.Status != zabbix.DiscoveryStatusLost ||
 		item.ItemDiscovery.DisableSource != zabbix.DisableSourceLLD; item = get() {
 		if time.Now().After(deadline) {

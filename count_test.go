@@ -57,7 +57,7 @@ func TestCount(t *testing.T) {
 		itemIDs = append(itemIDs, resp.ItemIDs...)
 	}
 	now := time.Now().Unix()
-	pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{
+	pushTestHistory(t, ctx, client, []zabbix.HistoryPushValue{
 		{ItemID: itemIDs[0], Value: "1", Clock: now - 2},
 		{ItemID: itemIDs[0], Value: "2", Clock: now - 1},
 		{ItemID: itemIDs[0], Value: "3", Clock: now},

@@ -118,7 +118,7 @@ func createTestLLD(t *testing.T, ctx context.Context, client zabbix.Client) test
 	lld.HostPrototypeID = ids.HostIDs[0]
 
 	push := func() {
-		pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{
+		pushTestHistory(t, ctx, client, []zabbix.HistoryPushValue{
 			{ItemID: lld.RuleID, Value: `[{"{#NAME}":"` + suffix + `"}]`},
 		})
 	}

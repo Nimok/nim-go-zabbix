@@ -43,7 +43,8 @@ your own names that are spelled the same.
 
 ```
 find . -name '*.go' -exec sed -i -E \
-  -e 's/\bzabbix\.Ptr\(/new(/g' \
+  -e 's/\bzabbix\.Ptr\(/new(/g; s/\bzabbix\.ProblemTag\b/zabbix.Tag/g' \
+  -e 's/\bzabbix\.HistoryPushParams\b/[]zabbix.HistoryPushValue/g' \
   -e 's/\b(Get|HostGet|HostGroupGet|ProxyGet|TemplateGet)Parameters\b/\1Params/g' \
   -e 's/\bGetParametersSortOrder(ASC|DESC)\b/SortOrder\1/g' \
   -e 's/\bSortfield\b/SortField/g; s/\bSortorder\b/SortOrder/g' \
@@ -102,6 +103,11 @@ server didn't return it.
 | `Token` | `ExpiresAt`, `Status` |
 
 `ProblemGetParams.Action` is no longer a pointer.
+
+**Times.** These are now numbers instead of texts, like the other times in the library: `Clock`, `Ns` and `Timestamp` in
+`History`, `Clock` in `Trend`, `Clock`, `Ns`, `RClock` and `RNs` in `Problem`, `Clock` in `ProblemAcknowledge`, and
+`SuppressUntil` in `ProblemAcknowledge` and `ProblemSuppressionRef`. Remove your own parsing, e.g. use
+`time.Unix(history.Clock, 0)`.
 
 **Typed constants.** Fields with a fixed set of values have their own type instead of `int` or `string`, and so do the
 constants. Code that sets a field with its constants still compiles, apart from the pointers above. A number in a variable or
@@ -166,9 +172,10 @@ because the types have list fields. Compare their IDs.
   8.0, which doesn't have these methods. The README describes what to use instead.
 - **Printing or logging a field that is now a pointer** gives its address, e.g. `log.Println(host.Description)`. Check
   where you print the fields in the pointer table. `Problem.Acknowledged` and `Suppressed` print `true` instead of `1`.
-- **Encoding results to JSON yourself:** `Problem`, `ProblemAcknowledge` and `History.Severity` have numbers and booleans
-  where they had strings, and `InterfaceDetails.MaxRepetitions` has a string where it had a number. JSON of these types
-  that you stored with v0.0.7 can't be decoded any more.
+- **Encoding results to JSON yourself:** `History`, `Trend`, `Problem`, `ProblemAcknowledge` and `ProblemSuppressionRef`
+  have numbers and booleans where they had strings. The tags of a problem leave out an empty `value`.
+  `InterfaceDetails.MaxRepetitions` has a string where it had a number. JSON of these types that you stored with v0.0.7
+  can't be decoded any more.
 - **Templates** (`text/template`) that compare such a field with a text, e.g. `{{if eq .Severity "4"}}`, fail when they
   run.
 - **Comparing `Macro`, `Token`, `Inventory`, `InterfaceDetails` or `MaintenanceProblemTag` values** with `==` or
