@@ -102,7 +102,7 @@ func createTestLLD(t *testing.T, ctx context.Context, client zabbix.Client) test
 	}, &ids)
 	lld.ItemPrototypeID = ids.ItemIDs[0]
 
-	groups, err := client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{
+	groups, err := client.HostGroupGet(ctx, zabbix.HostGroupGetParams{
 		GetParams: zabbix.GetParams{Filter: map[string]any{"name": "Zabbix servers"}},
 	})
 	if err != nil || len(groups) != 1 {
@@ -125,7 +125,7 @@ func createTestLLD(t *testing.T, ctx context.Context, client zabbix.Client) test
 	name := "test-discovery-" + suffix
 	deadline := time.Now().Add(60 * time.Second)
 	for {
-		hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{
+		hosts, err := client.HostGet(ctx, zabbix.HostGetParams{
 			GetParams:        zabbix.GetParams{Filter: map[string]any{"host": name}},
 			SelectHostGroups: []string{"groupid", "name"},
 		})
@@ -193,7 +193,7 @@ func TestDiscoverySelects(t *testing.T) {
 	newSelects := client.ServerVersion().AtLeast(7, 4)
 
 	t.Run("host", func(t *testing.T) {
-		params := zabbix.HostGetParameters{
+		params := zabbix.HostGetParams{
 			GetParams:           zabbix.GetParams{Output: []string{"hostid"}},
 			HostIDs:             []string{lld.DiscoveredHostID},
 			SelectHostDiscovery: "extend",
@@ -215,7 +215,7 @@ func TestDiscoverySelects(t *testing.T) {
 	})
 
 	t.Run("host LLD rules", func(t *testing.T) {
-		params := zabbix.HostGetParameters{
+		params := zabbix.HostGetParams{
 			GetParams:         zabbix.GetParams{Output: []string{"hostid"}},
 			HostIDs:           []string{"10084"},
 			SelectDiscoveries: []string{"itemid", "name"},
@@ -258,7 +258,7 @@ func TestDiscoverySelects(t *testing.T) {
 	})
 
 	t.Run("host group", func(t *testing.T) {
-		params := zabbix.HostGroupGetParameters{
+		params := zabbix.HostGroupGetParams{
 			GetParams:            zabbix.GetParams{Output: []string{"groupid"}},
 			GroupIDs:             []string{lld.DiscoveredGroup},
 			SelectDiscoveryRules: []string{"itemid", "name"},
@@ -268,7 +268,7 @@ func TestDiscoverySelects(t *testing.T) {
 		} else {
 			params.SelectGroupDiscoveries = "extend" // always empty from 7.4 on
 		}
-		groups, err := client.HostgroupGet(ctx, params)
+		groups, err := client.HostGroupGet(ctx, params)
 		if err != nil || len(groups) != 1 {
 			t.Fatalf("Host group get failed: groups=%+v err=%v", groups, err)
 		}

@@ -244,7 +244,7 @@ func TestCancelWhileReadingResponse(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
 	defer cancel()
-	if _, err := client.HostGet(ctx, HostGetParameters{}); !errors.Is(err, context.DeadlineExceeded) ||
+	if _, err := client.HostGet(ctx, HostGetParams{}); !errors.Is(err, context.DeadlineExceeded) ||
 		!strings.Contains(err.Error(), "json decode error") {
 		t.Errorf("HostGet() error = %v, want context.DeadlineExceeded while decoding", err)
 	}
@@ -257,7 +257,7 @@ func TestHTTPClientTimeout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, getErr := client.HostGet(t.Context(), HostGetParameters{})
+	_, getErr := client.HostGet(t.Context(), HostGetParams{})
 	for name, err := range map[string]error{"Authenticate": client.Authenticate(t.Context()), "HostGet": getErr} {
 		var timeout interface{ Timeout() bool }
 		if !errors.As(err, &timeout) || !timeout.Timeout() {

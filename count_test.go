@@ -74,9 +74,9 @@ func TestCount(t *testing.T) {
 		want  int // -1: any number, as long as Count and Get agree
 	}{
 		{"Host", func() (int, error) {
-			return client.HostCount(ctx, zabbix.HostGetParameters{HostIDs: []string{hostID}})
+			return client.HostCount(ctx, zabbix.HostGetParams{HostIDs: []string{hostID}})
 		}, func() (int, error) {
-			r, err := client.HostGet(ctx, zabbix.HostGetParameters{GetParams: onHost, HostIDs: []string{hostID}})
+			r, err := client.HostGet(ctx, zabbix.HostGetParams{GetParams: onHost, HostIDs: []string{hostID}})
 			return len(r), err
 		}, 1},
 		{"HostInterface", func() (int, error) {
@@ -121,10 +121,10 @@ func TestCount(t *testing.T) {
 			return len(r), err
 		}, 0},
 		// Objects the tests don't create while this test runs: all of them.
-		{"Hostgroup", func() (int, error) {
-			return client.HostgroupCount(ctx, zabbix.HostGroupGetParameters{})
+		{"HostGroup", func() (int, error) {
+			return client.HostGroupCount(ctx, zabbix.HostGroupGetParams{})
 		}, func() (int, error) {
-			r, err := client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{GetParams: ids})
+			r, err := client.HostGroupGet(ctx, zabbix.HostGroupGetParams{GetParams: ids})
 			return len(r), err
 		}, -1},
 		{"Template", func() (int, error) {

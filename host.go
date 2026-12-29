@@ -27,7 +27,7 @@ type Host struct {
 	Description       *string         `json:"description,omitempty"`        // Description of the host
 	Flags             int             `json:"flags,omitempty"`              // Origin of the host (0 - plain host; 4 - discovered host) (read-only)
 	InventoryMode     *int            `json:"inventory_mode,omitempty"`     // Host inventory population mode: InventoryDisabled (-1), InventoryManual (0) or InventoryAuto (1); nil leaves the server default (disabled) or the current value
-	IPMIAuthtype      *int            `json:"ipmi_authtype,omitempty"`      // IPMI authentication algorithm, e.g. IPMIAuthDefault (-1), IPMINoAuth (0) or IPMIMD5; nil leaves the server default (-1) or the current value
+	IPMIAuthType      *int            `json:"ipmi_authtype,omitempty"`      // IPMI authentication algorithm, e.g. IPMIAuthDefault (-1), IPMINoAuth (0) or IPMIMD5; nil leaves the server default (-1) or the current value
 	IPMIPassword      *string         `json:"ipmi_password,omitempty"`      // IPMI password
 	IPMIPrivilege     int             `json:"ipmi_privilege,omitempty"`     // IPMI privilege level (1 - callback; 2 - user; 3 - operator; 4 - admin; 5 - OEM)
 	IPMIUsername      *string         `json:"ipmi_username,omitempty"`      // IPMI username
@@ -40,12 +40,12 @@ type Host struct {
 	ProxyID           string          `json:"proxyid,omitempty"`            // ID of the proxy monitoring the host (required if 'monitored_by' is set to Proxy)
 	ProxyGroupID      string          `json:"proxy_groupid,omitempty"`      // ID of the proxy group monitoring the host (required if 'monitored_by' is set to Proxy group)
 	Status            *int            `json:"status,omitempty"`             // Status and function of the host (0 - monitored; 1 - unmonitored)
-	TlsConnect        TLSMode         `json:"tls_connect,omitempty"`        // Connections to host: TLSNoEncryption (default), TLSPSK or TLSCert
-	TlsAccept         TLSMode         `json:"tls_accept,omitempty"`         // Connections from host: bitmask of TLSNoEncryption (default), TLSPSK and TLSCert
-	TlsIssuer         *string         `json:"tls_issuer,omitempty"`         // Certificate issuer
-	TlsSubject        *string         `json:"tls_subject,omitempty"`        // Certificate subject
-	TlsPSKIdentity    string          `json:"tls_psk_identity,omitempty"`   // PSK identity (write-only; required if 'tls_connect' is PSK or 'tls_accept' includes PSK)
-	TlsPSK            string          `json:"tls_psk,omitempty"`            // Pre-shared key (PSK) (write-only; required if 'tls_connect' is PSK or 'tls_accept' includes PSK)
+	TLSConnect        TLSMode         `json:"tls_connect,omitempty"`        // Connections to host: TLSNoEncryption (default), TLSPSK or TLSCert
+	TLSAccept         TLSMode         `json:"tls_accept,omitempty"`         // Connections from host: bitmask of TLSNoEncryption (default), TLSPSK and TLSCert
+	TLSIssuer         *string         `json:"tls_issuer,omitempty"`         // Certificate issuer
+	TLSSubject        *string         `json:"tls_subject,omitempty"`        // Certificate subject
+	TLSPSKIdentity    string          `json:"tls_psk_identity,omitempty"`   // PSK identity (write-only; required if 'tls_connect' is PSK or 'tls_accept' includes PSK)
+	TLSPSK            string          `json:"tls_psk,omitempty"`            // Pre-shared key (PSK) (write-only; required if 'tls_connect' is PSK or 'tls_accept' includes PSK)
 	ActiveAvailable   int             `json:"active_available,omitempty"`   // Host active interface availability status (0 - unknown; 1 - available; 2 - not available) (read-only)
 	AssignedProxyID   string          `json:"assigned_proxyid,omitempty"`   // ID of the proxy assigned by Zabbix server if monitored by a proxy group (read-only)
 	Interfaces        []HostInterface `json:"interfaces,omitzero"`          // Interfaces associated with the host
@@ -61,7 +61,7 @@ type Host struct {
 	Items           []Item              `json:"items,omitempty"`           // SelectItems
 	Triggers        []Trigger           `json:"triggers,omitempty"`        // SelectTriggers
 	Graphs          []Graph             `json:"graphs,omitempty"`          // SelectGraphs
-	HttpTests       []HTTPTest          `json:"httpTests,omitempty"`       // SelectHttpTests
+	HTTPTests       []HTTPTest          `json:"httpTests,omitempty"`       // SelectHTTPTests
 	DiscoveryData   *HostDiscovery      `json:"discoveryData,omitempty"`   // SelectDiscoveryData (Zabbix 7.4+); nil if the host was not discovered
 	HostDiscovery   *HostDiscovery      `json:"hostDiscovery,omitempty"`   // SelectHostDiscovery (deprecated in 7.4); nil if the host was not discovered
 	DiscoveryRules  []ItemDiscoveryRule `json:"discoveryRules,omitempty"`  // SelectDiscoveryRules (Zabbix 7.4+): the host's LLD rules
@@ -72,7 +72,7 @@ type Host struct {
 	DiscoveriesCount     int `json:"-" count:"discoveries"`     // SelectDiscoveries
 	DiscoveryRulesCount  int `json:"-" count:"discoveryRules"`  // SelectDiscoveryRules
 	GraphsCount          int `json:"-" count:"graphs"`          // SelectGraphs
-	HttpTestsCount       int `json:"-" count:"httpTests"`       // SelectHttpTests
+	HTTPTestsCount       int `json:"-" count:"httpTests"`       // SelectHTTPTests
 	InterfacesCount      int `json:"-" count:"interfaces"`      // SelectInterfaces
 	ItemsCount           int `json:"-" count:"items"`           // SelectItems
 	ParentTemplatesCount int `json:"-" count:"parentTemplates"` // SelectParentTemplates
@@ -93,14 +93,14 @@ type HostDiscovery struct {
 	DisableSource int    `json:"disable_source,omitempty"`
 }
 
-type HostGetParameters struct {
+type HostGetParams struct {
 	GetParams
 
 	HostIDs                []string          `json:"hostids,omitempty"`
 	GroupIDs               []string          `json:"groupids,omitempty"`
 	DServiceIDs            []string          `json:"dserviceids,omitempty"`
 	GraphIDs               []string          `json:"graphids,omitempty"`
-	HttpTestIDs            []string          `json:"httptestids,omitempty"`
+	HTTPTestIDs            []string          `json:"httptestids,omitempty"`
 	InterfaceIDs           []string          `json:"interfaceids,omitempty"`
 	ItemIDs                []string          `json:"itemids,omitempty"`
 	MaintenanceIDs         []string          `json:"maintenanceids,omitempty"`
@@ -111,8 +111,8 @@ type HostGetParameters struct {
 	TriggerIDs             []string          `json:"triggerids,omitempty"`
 	WithItems              bool              `json:"with_items,omitempty"`
 	WithGraphs             bool              `json:"with_graphs,omitempty"`
-	WithHttpTests          bool              `json:"with_httptests,omitempty"`
-	WithMonitoredHttpTests bool              `json:"with_monitored_httptests,omitempty"`
+	WithHTTPTests          bool              `json:"with_httptests,omitempty"`
+	WithMonitoredHTTPTests bool              `json:"with_monitored_httptests,omitempty"`
 	WithMonitoredItems     bool              `json:"with_monitored_items,omitempty"`
 	WithMonitoredTriggers  bool              `json:"with_monitored_triggers,omitempty"`
 	WithSimpleGraphItems   bool              `json:"with_simple_graph_items,omitempty"`
@@ -121,7 +121,7 @@ type HostGetParameters struct {
 	SelectDiscoveryData    any               `json:"selectDiscoveryData,omitempty"`  // Zabbix 7.4+; result goes to Host.DiscoveryData. 7.0 ignores it.
 	SelectDiscoveryRules   any               `json:"selectDiscoveryRules,omitempty"` // Zabbix 7.4+; result goes to Host.DiscoveryRules. 7.0 ignores it.
 	SelectGraphs           any               `json:"selectGraphs,omitempty"`
-	SelectHttpTests        any               `json:"selectHttpTests,omitempty"`
+	SelectHTTPTests        any               `json:"selectHttpTests,omitempty"`
 	SelectInterfaces       any               `json:"selectInterfaces,omitempty"`
 	SelectInventory        any               `json:"selectInventory,omitempty"`
 	SelectItems            any               `json:"selectItems,omitempty"`
@@ -173,7 +173,7 @@ func (h Host) withoutReadOnly() Host {
 	h.Flags, h.ActiveAvailable, h.AssignedProxyID = 0, 0, ""
 	h.MaintenanceID, h.MaintenanceStatus, h.MaintenanceType, h.MaintenanceFrom = "", 0, 0, 0
 	h.HostGroups, h.ParentTemplates = nil, nil
-	h.Items, h.Triggers, h.Graphs, h.HttpTests = nil, nil, nil, nil
+	h.Items, h.Triggers, h.Graphs, h.HTTPTests = nil, nil, nil, nil
 	h.DiscoveryData, h.HostDiscovery, h.DiscoveryRules, h.Discoveries = nil, nil, nil, nil
 	return h
 }
@@ -268,7 +268,7 @@ func (z *zabbixClient) HostUpdate(ctx context.Context, params []Host) (*HostUpda
 	return &result, nil
 }
 
-func (z *zabbixClient) HostGet(ctx context.Context, params HostGetParameters) ([]Host, error) {
+func (z *zabbixClient) HostGet(ctx context.Context, params HostGetParams) ([]Host, error) {
 
 	var result []Host
 
@@ -282,7 +282,7 @@ func (z *zabbixClient) HostGet(ctx context.Context, params HostGetParameters) ([
 
 // HostCount returns the number of hosts HostGet would return for params
 // (host.get with countOutput).
-func (z *zabbixClient) HostCount(ctx context.Context, params HostGetParameters) (int, error) {
+func (z *zabbixClient) HostCount(ctx context.Context, params HostGetParams) (int, error) {
 	return z.count(ctx, "host.get", params)
 }
 

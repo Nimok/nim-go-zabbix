@@ -22,7 +22,7 @@ func TestErrSessionTerminated(t *testing.T) {
 		{"other code", APIError{-32500, "Application error.", "Session terminated, re-login, please."}, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := errorClient(t, tt.err).HostGet(t.Context(), HostGetParameters{})
+			_, err := errorClient(t, tt.err).HostGet(t.Context(), HostGetParams{})
 			if got := errors.Is(err, ErrSessionTerminated); got != tt.want {
 				t.Errorf("errors.Is(%v, ErrSessionTerminated) = %v, want %v", err, got, tt.want)
 			}

@@ -39,7 +39,7 @@ func TestLogoutWithAPIToken(t *testing.T) {
 	if _, sent := fake.header("user.logout"); sent {
 		t.Error("Logout() sent user.logout, want no request")
 	}
-	if _, err := client.HostGet(t.Context(), HostGetParameters{}); err != nil {
+	if _, err := client.HostGet(t.Context(), HostGetParams{}); err != nil {
 		t.Fatalf("HostGet() after Logout: %v", err)
 	}
 	if h, _ := fake.header("host.get"); h != "Bearer secret-token" {
@@ -86,7 +86,7 @@ func TestAPITokenWhitespace(t *testing.T) {
 	if got := fake.sentParams(t, "user.checkAuthentication")["token"]; got != "secret-token" {
 		t.Errorf("checked token %q, want it without whitespace", got)
 	}
-	if _, err := client.HostGet(t.Context(), HostGetParameters{}); err != nil {
+	if _, err := client.HostGet(t.Context(), HostGetParams{}); err != nil {
 		t.Errorf("HostGet() error: %v", err)
 	}
 }

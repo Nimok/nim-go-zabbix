@@ -188,8 +188,8 @@ func TestHostWritesSendOnlyIDsOfGroupsAndTemplates(t *testing.T) {
 func TestHostSelectsHaveResultFields(t *testing.T) {
 	renamed := map[string]string{"selectHostGroups": "hostgroups"}
 	for _, tt := range []struct{ params, result reflect.Type }{
-		{reflect.TypeFor[HostGetParameters](), reflect.TypeFor[Host]()},
-		{reflect.TypeFor[HostGroupGetParameters](), reflect.TypeFor[HostGroup]()},
+		{reflect.TypeFor[HostGetParams](), reflect.TypeFor[Host]()},
+		{reflect.TypeFor[HostGroupGetParams](), reflect.TypeFor[HostGroup]()},
 		{reflect.TypeFor[HostInterfaceGetParams](), reflect.TypeFor[HostInterface]()},
 	} {
 		results := jsonNames(tt.result)

@@ -33,7 +33,7 @@ func TestHostBatch(t *testing.T) {
 	// check compares the name and description of every host whose technical name starts with prefix.
 	check := func(when string, want map[string][2]string) {
 		t.Helper()
-		hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{GetParams: zabbix.GetParams{
+		hosts, err := client.HostGet(ctx, zabbix.HostGetParams{GetParams: zabbix.GetParams{
 			Output: []string{"hostid", "host", "description"}, Search: map[string]string{"host": prefix}}})
 		if err != nil {
 			t.Fatalf("HostGet() error: %v", err)

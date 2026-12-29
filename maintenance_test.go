@@ -26,7 +26,7 @@ func TestGetMaintenance(t *testing.T) {
 		t.Fatal("Initial auth failed:", err)
 	}
 
-	groups, err := client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{
+	groups, err := client.HostGroupGet(ctx, zabbix.HostGroupGetParams{
 		GetParams: zabbix.GetParams{
 			Filter: map[string]any{"name": "Zabbix servers"},
 		},
@@ -281,7 +281,7 @@ func TestCreateMaintenance(t *testing.T) {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
-	groups, err := client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{
+	groups, err := client.HostGroupGet(ctx, zabbix.HostGroupGetParams{
 		GetParams: zabbix.GetParams{
 			Filter: map[string]any{"name": "Zabbix servers"},
 		},

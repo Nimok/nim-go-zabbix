@@ -31,7 +31,7 @@ type HostGroupDiscovery struct {
 	TsDelete               int64  `json:"ts_delete,omitempty"` // unix ts
 }
 
-type HostGroupGetParameters struct {
+type HostGroupGetParams struct {
 	GetParams
 
 	GraphIDs                      []string `json:"graphids,omitempty"`
@@ -64,7 +64,7 @@ type HostGroupGetParameters struct {
 	SelectGroupDiscoveries any `json:"selectGroupDiscoveries,omitempty"`
 }
 
-func (z *zabbixClient) HostgroupGet(ctx context.Context, params HostGroupGetParameters) ([]HostGroup, error) {
+func (z *zabbixClient) HostGroupGet(ctx context.Context, params HostGroupGetParams) ([]HostGroup, error) {
 
 	var result []HostGroup
 
@@ -76,8 +76,8 @@ func (z *zabbixClient) HostgroupGet(ctx context.Context, params HostGroupGetPara
 	return result, nil
 }
 
-// HostgroupCount returns the number of host groups HostgroupGet would return for params
+// HostGroupCount returns the number of host groups HostGroupGet would return for params
 // (hostgroup.get with countOutput).
-func (z *zabbixClient) HostgroupCount(ctx context.Context, params HostGroupGetParameters) (int, error) {
+func (z *zabbixClient) HostGroupCount(ctx context.Context, params HostGroupGetParams) (int, error) {
 	return z.count(ctx, "hostgroup.get", params)
 }

@@ -28,7 +28,7 @@ func TestHostZeroEnumValuesAreStored(t *testing.T) {
 		Host:          "zero-values-" + time.Now().Format("20060102150405.000000"),
 		Groups:        []zabbix.HostGroup{{GroupID: "2"}},
 		InventoryMode: new(zabbix.InventoryManual), // server default: disabled (-1)
-		IPMIAuthtype:  new(zabbix.IPMINoAuth),      // server default: -1
+		IPMIAuthType:  new(zabbix.IPMINoAuth),      // server default: -1
 		Interfaces: []zabbix.HostInterface{{
 			Type:  zabbix.InterfaceTypeSNMP,
 			Main:  zabbix.MainInterfaceYes,
@@ -54,7 +54,7 @@ func TestHostZeroEnumValuesAreStored(t *testing.T) {
 
 	get := func() zabbix.Host {
 		t.Helper()
-		hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{
+		hosts, err := client.HostGet(ctx, zabbix.HostGetParams{
 			GetParams:        zabbix.GetParams{Output: "extend"},
 			HostIDs:          []string{hostID},
 			SelectInterfaces: "extend",
@@ -72,8 +72,8 @@ func TestHostZeroEnumValuesAreStored(t *testing.T) {
 	if h.InventoryMode == nil || *h.InventoryMode != zabbix.InventoryManual {
 		t.Errorf("create: inventory_mode = %v, want %d (manual)", deref(h.InventoryMode), zabbix.InventoryManual)
 	}
-	if h.IPMIAuthtype == nil || *h.IPMIAuthtype != zabbix.IPMINoAuth {
-		t.Errorf("create: ipmi_authtype = %v, want %d (none)", deref(h.IPMIAuthtype), zabbix.IPMINoAuth)
+	if h.IPMIAuthType == nil || *h.IPMIAuthType != zabbix.IPMINoAuth {
+		t.Errorf("create: ipmi_authtype = %v, want %d (none)", deref(h.IPMIAuthType), zabbix.IPMINoAuth)
 	}
 	if len(h.Interfaces) != 1 {
 		t.Fatalf("create: got %d interfaces, want 1", len(h.Interfaces))

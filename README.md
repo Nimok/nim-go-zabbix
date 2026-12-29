@@ -43,7 +43,7 @@ func main() {
 	}
 
 	// Get hosts with a filter
-	hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{
+	hosts, err := client.HostGet(ctx, zabbix.HostGetParams{
 		GetParams: zabbix.GetParams{
 			Filter: map[string]any{"host": "Zabbix server"},
 			Output: zabbix.SelectExtendedOutput,
@@ -193,7 +193,7 @@ Optional fields where the zero value is meaningful (e.g. `Item.Type`) are pointe
 `new`, e.g. `zabbix.Item{Type: new(zabbix.ItemTypeZabbixAgent)}`.
 
 Many fields with a fixed set of values have their own type and constants, e.g. `zabbix.SeverityHigh` for
-`Problem.Severity`. Combine the constants of a bitmask with `|`, e.g. `TlsAccept: zabbix.TLSPSK | zabbix.TLSCert`.
+`Problem.Severity`. Combine the constants of a bitmask with `|`, e.g. `TLSAccept: zabbix.TLSPSK | zabbix.TLSCert`.
 
 Update methods leave unset fields unchanged. To clear a text field, set it to `new("")`; to clear a list, set it to an
 empty list (a `nil` list is unset). The server rejects an empty list where at least one entry is required, e.g.
@@ -238,7 +238,7 @@ secret macros a `Value`.
 | `apiinfo` | `APIInfoVersion` |
 | `history` | `HistoryGet`, `HistoryCount`, `HistoryClear`, `HistoryPush` |
 | `host` | `HostGet`, `HostCount`, `HostCreate`, `HostUpdate`, `HostDelete`, `HostMassAdd` |
-| `hostgroup` | `HostgroupGet`, `HostgroupCount` |
+| `hostgroup` | `HostGroupGet`, `HostGroupCount` |
 | `hostinterface` | `HostInterfaceGet`, `HostInterfaceCount`; before Zabbix 8.0 also `HostInterfaceCreate`, `HostInterfaceUpdate`, `HostInterfaceDelete` |
 | `item` | `ItemGet`, `ItemCount`, `ItemCreate`, `ItemUpdate`, `ItemDelete` |
 | `maintenance` | `MaintenanceGet`, `MaintenanceCount`, `MaintenanceCreate`, `MaintenanceUpdate`, `MaintenanceDelete` |

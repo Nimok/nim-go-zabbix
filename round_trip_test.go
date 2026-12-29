@@ -47,7 +47,7 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 
 	getHost := func(t *testing.T, id string) zabbix.Host {
 		t.Helper()
-		hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{GetParams: extend, HostIDs: []string{id},
+		hosts, err := client.HostGet(ctx, zabbix.HostGetParams{GetParams: extend, HostIDs: []string{id},
 			SelectInterfaces: zabbix.SelectExtendedOutput, SelectMacros: zabbix.SelectExtendedOutput})
 		if err != nil || len(hosts) != 1 {
 			t.Fatalf("HostGet() = %d hosts, error %v; want 1", len(hosts), err)

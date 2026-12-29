@@ -150,7 +150,7 @@ func TestHostCreateAndUpdate(t *testing.T) {
 		t.Fail()
 	}
 
-	newHost, err := client.HostGet(ctx, zabbix.HostGetParameters{
+	newHost, err := client.HostGet(ctx, zabbix.HostGetParams{
 		HostIDs: hostResp.HostIDs,
 	})
 	if err != nil {
@@ -244,7 +244,7 @@ func TestHostGet(t *testing.T) {
 	filter := make(map[string]any, 0)
 	filter["host"] = "Zabbix server"
 
-	hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{
+	hosts, err := client.HostGet(ctx, zabbix.HostGetParams{
 		GetParams: zabbix.GetParams{
 			Filter: filter,
 			Output: "extend",

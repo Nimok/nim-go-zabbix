@@ -39,7 +39,7 @@ func TestAuthenticateReusesSession(t *testing.T) {
 			t.Fatalf("Authenticate() #%d opened a new session; want the live one kept", i+2)
 		}
 	}
-	if _, err := client.HostGet(ctx, zabbix.HostGetParameters{}); err != nil {
+	if _, err := client.HostGet(ctx, zabbix.HostGetParams{}); err != nil {
 		t.Fatalf("HostGet() with the kept session: %v", err)
 	}
 
@@ -47,7 +47,7 @@ func TestAuthenticateReusesSession(t *testing.T) {
 	if err := client.Logout(ctx); err != nil {
 		t.Fatalf("Logout() error: %v", err)
 	}
-	if _, err := client.HostGet(ctx, zabbix.HostGetParameters{}); err == nil {
+	if _, err := client.HostGet(ctx, zabbix.HostGetParams{}); err == nil {
 		t.Fatal("HostGet() after Logout succeeded; want the session ended")
 	}
 
@@ -59,7 +59,7 @@ func TestAuthenticateReusesSession(t *testing.T) {
 	if got := zabbix.SessionToken(client); got == first {
 		t.Fatal("Authenticate() after Logout kept the ended session")
 	}
-	if _, err := client.HostGet(ctx, zabbix.HostGetParameters{}); err != nil {
+	if _, err := client.HostGet(ctx, zabbix.HostGetParams{}); err != nil {
 		t.Fatalf("HostGet() after logging in again: %v", err)
 	}
 }
@@ -107,7 +107,7 @@ func TestSessionTerminated(t *testing.T) {
 	}
 	(&rawAPI{token: zabbix.SessionToken(client)}).call(t, "user.logout", []string{}, nil)
 
-	_, err = client.HostGet(ctx, zabbix.HostGetParameters{})
+	_, err = client.HostGet(ctx, zabbix.HostGetParams{})
 	var apiErr *zabbix.APIError
 	if !errors.Is(err, zabbix.ErrSessionTerminated) || !errors.As(err, &apiErr) {
 		t.Errorf("HostGet() error = %v, want an APIError that matches ErrSessionTerminated", err)
@@ -117,7 +117,7 @@ func TestSessionTerminated(t *testing.T) {
 		t.Fatalf("Authenticate() after the session ended: %v", err)
 	}
 	defer client.Logout(context.Background())
-	if _, err := client.HostGet(ctx, zabbix.HostGetParameters{}); err != nil {
+	if _, err := client.HostGet(ctx, zabbix.HostGetParams{}); err != nil {
 		t.Errorf("HostGet() after logging in again: %v", err)
 	}
 }
@@ -193,7 +193,7 @@ func TestLogoutKeepsAPIToken(t *testing.T) {
 	if err := client.Logout(t.Context()); err != nil {
 		t.Errorf("Logout() error: %v", err)
 	}
-	if _, err := client.HostGet(t.Context(), zabbix.HostGetParameters{}); err != nil {
+	if _, err := client.HostGet(t.Context(), zabbix.HostGetParams{}); err != nil {
 		t.Errorf("HostGet() after Logout: %v", err)
 	}
 	if err := client.Authenticate(t.Context()); err != nil {

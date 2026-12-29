@@ -53,9 +53,9 @@ func createSelectHost(t *testing.T, api *rawAPI) selectHost {
 func getSelectHost(t *testing.T, client zabbix.Client, id string) zabbix.Host {
 	t.Helper()
 	const all = zabbix.SelectExtendedOutput
-	params := zabbix.HostGetParameters{
+	params := zabbix.HostGetParams{
 		GetParams: zabbix.GetParams{Output: all}, HostIDs: []string{id},
-		SelectDiscoveries: all, SelectGraphs: all, SelectHostDiscovery: all, SelectHostGroups: all, SelectHttpTests: all,
+		SelectDiscoveries: all, SelectGraphs: all, SelectHostDiscovery: all, SelectHostGroups: all, SelectHTTPTests: all,
 		SelectInterfaces: all, SelectInventory: all, SelectItems: all, SelectMacros: all, SelectParentTemplates: all,
 		SelectTags: all, SelectTriggers: all,
 	}
@@ -95,14 +95,14 @@ func TestHostSelects(t *testing.T) {
 	if !slices.Equal(h.Graphs, []zabbix.Graph{{GraphID: want.GraphID, Name: "pings"}}) {
 		t.Errorf("Graphs = %+v, want graph %s", h.Graphs, want.GraphID)
 	}
-	if len(h.HttpTests) != 1 || h.HttpTests[0].HTTPTestID != want.HTTPTestID || h.HttpTests[0].HostID != want.ID || h.HttpTests[0].Name != "site" ||
-		h.HttpTests[0].Delay != "1h" || h.HttpTests[0].Status == nil || *h.HttpTests[0].Status != zabbix.HTTPTestStatusDisabled {
-		t.Errorf("HttpTests = %+v, want disabled web scenario %s", h.HttpTests, want.HTTPTestID)
+	if len(h.HTTPTests) != 1 || h.HTTPTests[0].HTTPTestID != want.HTTPTestID || h.HTTPTests[0].HostID != want.ID || h.HTTPTests[0].Name != "site" ||
+		h.HTTPTests[0].Delay != "1h" || h.HTTPTests[0].Status == nil || *h.HTTPTests[0].Status != zabbix.HTTPTestStatusDisabled {
+		t.Errorf("HTTPTests = %+v, want disabled web scenario %s", h.HTTPTests, want.HTTPTestID)
 	}
 
-	groups, err := client.HostgroupGet(t.Context(), zabbix.HostGroupGetParameters{HostIDs: []string{want.ID}, SelectHosts: []string{"hostid", "host"}})
+	groups, err := client.HostGroupGet(t.Context(), zabbix.HostGroupGetParams{HostIDs: []string{want.ID}, SelectHosts: []string{"hostid", "host"}})
 	if err != nil || len(groups) != 1 {
-		t.Fatalf("HostgroupGet() = %+v, error %v; want 1 group", groups, err)
+		t.Fatalf("HostGroupGet() = %+v, error %v; want 1 group", groups, err)
 	}
 	if !slices.ContainsFunc(groups[0].Hosts, func(h zabbix.Host) bool { return h.HostID == want.ID && h.Host == want.Name }) {
 		t.Errorf("HostGroup.Hosts = %+v, want one to be host %s", groups[0].Hosts, want.ID)
@@ -126,7 +126,7 @@ func TestHostSelects(t *testing.T) {
 func TestHostSelectsOfServerHost(t *testing.T) {
 	client, _ := newClearClient(t)
 	h := getSelectHost(t, client, "10084")
-	counts, err := client.HostGet(t.Context(), zabbix.HostGetParameters{HostIDs: []string{"10084"}, SelectGraphs: zabbix.SelectCount,
+	counts, err := client.HostGet(t.Context(), zabbix.HostGetParams{HostIDs: []string{"10084"}, SelectGraphs: zabbix.SelectCount,
 		SelectItems: zabbix.SelectCount, SelectParentTemplates: zabbix.SelectCount, SelectTriggers: zabbix.SelectCount})
 	if err != nil || len(counts) != 1 {
 		t.Fatalf("HostGet() = %d hosts, error %v; want 1", len(counts), err)
@@ -160,7 +160,7 @@ func TestFetchedHostWithSelectsPassedBack(t *testing.T) {
 		api.call(t, "host.get", map[string]any{"hostids": id, "output": "extend", "selectTags": "extend", "selectMacros": "extend",
 			"selectInterfaces": "extend", "selectInventory": "extend", "selectHostGroups": []string{"groupid"}, "selectParentTemplates": []string{"templateid"},
 			"selectItems": []string{"itemid", "key_"}, "selectTriggers": []string{"triggerid"}, "selectGraphs": []string{"graphid"},
-			"selectHttpTests": []string{"httptestid"}}, &got)
+			"selectHTTPTests": []string{"httptestid"}}, &got)
 		return string(got[0])
 	}
 
@@ -196,7 +196,7 @@ func TestFetchedHostWithSelectsPassedBack(t *testing.T) {
 	if _, err := client.HostUpdate(ctx, []zabbix.Host{{HostID: copied.HostID, Templates: []zabbix.Template{}}}); err != nil {
 		t.Fatalf("HostUpdate() unlinking the templates: %v", err)
 	}
-	hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{GetParams: zabbix.GetParams{Output: []string{"hostid"}},
+	hosts, err := client.HostGet(ctx, zabbix.HostGetParams{GetParams: zabbix.GetParams{Output: []string{"hostid"}},
 		HostIDs: created.HostIDs, SelectItems: zabbix.SelectExtendedOutput, SelectParentTemplates: zabbix.SelectExtendedOutput})
 	if err != nil || len(hosts) != 1 || len(hosts[0].ParentTemplates) != 0 {
 		t.Fatalf("HostGet() = %+v, error %v; want 1 host without templates", hosts, err)
@@ -205,10 +205,10 @@ func TestFetchedHostWithSelectsPassedBack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("TemplateGet() error: %v", err)
 	}
-	groups, err := client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput},
+	groups, err := client.HostGroupGet(ctx, zabbix.HostGroupGetParams{GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput},
 		GroupIDs: []string{"4"}, SelectHosts: zabbix.SelectExtendedOutput})
 	if err != nil {
-		t.Fatalf("HostgroupGet() error: %v", err)
+		t.Fatalf("HostGroupGet() error: %v", err)
 	}
 	if _, err := client.HostMassAdd(ctx, zabbix.HostMassAddParams{Hosts: hosts, Templates: templates, Groups: groups}); err != nil {
 		t.Fatalf("HostMassAdd() with a fetched host, template and group: %v", err)
@@ -226,7 +226,7 @@ func TestDiscoveredHostPassedBack(t *testing.T) {
 	lld := createTestLLD(t, ctx, client)
 
 	const all = zabbix.SelectExtendedOutput
-	hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{
+	hosts, err := client.HostGet(ctx, zabbix.HostGetParams{
 		GetParams: zabbix.GetParams{Output: []string{"hostid", "status", "description", "flags"}}, HostIDs: []string{lld.DiscoveredHostID},
 		SelectHostDiscovery: all, SelectHostGroups: all, SelectItems: all, SelectParentTemplates: all, SelectTags: all})
 	if err != nil || len(hosts) != 1 {

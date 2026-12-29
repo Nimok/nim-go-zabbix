@@ -73,14 +73,14 @@ func TestSelectCount(t *testing.T) {
 	}{
 		{"Host", "host.get", map[string]any{"hostids": []string{serverHost, hostResp.HostIDs[0]}}, "hostid", "HostID",
 			[]count{{"DiscoveriesCount", "selectDiscoveries", "discoveries"}, {"DiscoveryRulesCount", "selectDiscoveryRules", "discoveryRules"},
-				{"GraphsCount", "selectGraphs", "graphs"}, {"HttpTestsCount", "selectHttpTests", "httpTests"},
+				{"GraphsCount", "selectGraphs", "graphs"}, {"HTTPTestsCount", "selectHttpTests", "httpTests"},
 				{"InterfacesCount", "selectInterfaces", "interfaces"}, {"ItemsCount", "selectItems", "items"},
 				{"ParentTemplatesCount", "selectParentTemplates", "parentTemplates"}, {"TriggersCount", "selectTriggers", "triggers"}},
 			func() (any, error) {
-				return client.HostGet(ctx, zabbix.HostGetParameters{
+				return client.HostGet(ctx, zabbix.HostGetParams{
 					HostIDs:           []string{serverHost, hostResp.HostIDs[0]},
 					SelectDiscoveries: zabbix.SelectCount, SelectDiscoveryRules: zabbix.SelectCount, SelectGraphs: zabbix.SelectCount,
-					SelectHttpTests: zabbix.SelectCount, SelectInterfaces: zabbix.SelectCount, SelectParentTemplates: zabbix.SelectCount,
+					SelectHTTPTests: zabbix.SelectCount, SelectInterfaces: zabbix.SelectCount, SelectParentTemplates: zabbix.SelectCount,
 					SelectItems: zabbix.SelectCount, SelectTriggers: zabbix.SelectCount,
 				})
 			}, map[string]int{serverHost + "/InterfacesCount": 1, hostResp.HostIDs[0] + "/ItemsCount": 0}},
@@ -102,7 +102,7 @@ func TestSelectCount(t *testing.T) {
 		{"HostGroup", "hostgroup.get", map[string]any{"groupids": groupIDs}, "groupid", "GroupID",
 			[]count{{"HostsCount", "selectHosts", "hosts"}},
 			func() (any, error) {
-				return client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{GroupIDs: groupIDs, SelectHosts: zabbix.SelectCount})
+				return client.HostGroupGet(ctx, zabbix.HostGroupGetParams{GroupIDs: groupIDs, SelectHosts: zabbix.SelectCount})
 			}, nil},
 		{"HostInterface", "hostinterface.get", map[string]any{"hostids": []string{serverHost}}, "interfaceid", "InterfaceID",
 			[]count{{"ItemsCount", "selectItems", "items"}},

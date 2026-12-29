@@ -35,7 +35,7 @@ func TestHostUpdateKeepsSecretMacro(t *testing.T) {
 
 	getMacros := func() (list []zabbix.Macro, byName map[string]*zabbix.Macro) {
 		t.Helper()
-		hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{GetParams: zabbix.GetParams{Output: []string{"hostid"}},
+		hosts, err := client.HostGet(ctx, zabbix.HostGetParams{GetParams: zabbix.GetParams{Output: []string{"hostid"}},
 			HostIDs: []string{hostID}, SelectMacros: zabbix.SelectExtendedOutput})
 		if err != nil || len(hosts) != 1 || len(hosts[0].Macros) != 3 {
 			t.Fatalf("HostGet() = %+v, error %v; want 1 host with 3 macros", hosts, err)
