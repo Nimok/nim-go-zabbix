@@ -33,8 +33,8 @@ func TestAuthenticateChecksAPIToken(t *testing.T) {
 func TestLogoutWithAPIToken(t *testing.T) {
 	fake, url := newFakeZabbix(t, "8.0.0", "")
 	client := authenticatedClient(t, url)
-	if ok, err := client.Logout(t.Context()); !ok || err != nil {
-		t.Errorf("Logout() = %v, %v, want true and no error", ok, err)
+	if err := client.Logout(t.Context()); err != nil {
+		t.Errorf("Logout() error: %v", err)
 	}
 	if _, sent := fake.header("user.logout"); sent {
 		t.Error("Logout() sent user.logout, want no request")

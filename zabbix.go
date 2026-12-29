@@ -143,11 +143,11 @@ type Client interface {
 
 	// Logout ends the client's session on the server. A running token refresher logs in again at
 	// its next tick, so stop it first. With an API token there is no session to end: Logout
-	// returns true without calling the server, and the client can still be used.
+	// returns nil without calling the server, and the client can still be used.
 	//
 	// It returns an error that matches ErrSessionTerminated if the session has already ended. If the
 	// user's role doesn't allow user.logout, it returns an error and the session stays open.
-	Logout(ctx context.Context) (LogoutSuccess, error)
+	Logout(ctx context.Context) error
 }
 
 var _ Client = (*zabbixClient)(nil)

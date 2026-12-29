@@ -59,7 +59,7 @@ func main() {
 	}
 
 	// End the session
-	_, err = client.Logout(ctx)
+	err = client.Logout(ctx)
 	if err != nil {
 		log.Println(err)
 	}

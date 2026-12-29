@@ -371,13 +371,8 @@ func TestHostCreateMonitoredByProxy(t *testing.T) {
 		t.Fail()
 	}
 
-	ok, err := client.Logout(ctx)
-	if err != nil {
+	if err := client.Logout(ctx); err != nil {
 		t.Fatal(err)
-	}
-
-	if ok != true {
-		t.Fatal("logout failed")
 	}
 }
 

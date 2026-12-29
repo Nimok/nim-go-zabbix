@@ -2,20 +2,11 @@ package zabbix
 
 import "context"
 
-type LogoutSuccess bool
-
-func (z *zabbixClient) Logout(ctx context.Context) (LogoutSuccess, error) {
+func (z *zabbixClient) Logout(ctx context.Context) error {
 	if z.apiToken != "" {
-		return true, nil
+		return nil
 	}
 
-	var result LogoutSuccess
-	params := []string{}
-
-	err := z.makeRequest(ctx, "user.logout", params, &result)
-	if err != nil {
-		return result, err
-	}
-
-	return result, nil
+	var ok bool // always true: the server reports a failure as an error
+	return z.makeRequest(ctx, "user.logout", []string{}, &ok)
 }

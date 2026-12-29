@@ -44,7 +44,7 @@ func TestAuthenticateReusesSession(t *testing.T) {
 	}
 
 	// Logout ends the client's only session.
-	if _, err := client.Logout(ctx); err != nil {
+	if err := client.Logout(ctx); err != nil {
 		t.Fatalf("Logout() error: %v", err)
 	}
 	if _, err := client.HostGet(ctx, zabbix.HostGetParameters{}); err == nil {
@@ -190,8 +190,8 @@ func TestLogoutKeepsAPIToken(t *testing.T) {
 	if err := client.Authenticate(t.Context()); err != nil {
 		t.Fatalf("Authenticate() error: %v", err)
 	}
-	if ok, err := client.Logout(t.Context()); !ok || err != nil {
-		t.Errorf("Logout() = %v, %v, want true and no error", ok, err)
+	if err := client.Logout(t.Context()); err != nil {
+		t.Errorf("Logout() error: %v", err)
 	}
 	if _, err := client.HostGet(t.Context(), zabbix.HostGetParameters{}); err != nil {
 		t.Errorf("HostGet() after Logout: %v", err)
