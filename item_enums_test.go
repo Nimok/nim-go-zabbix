@@ -181,8 +181,8 @@ func TestItemEnumValues(t *testing.T) {
 	t.Run("value map mapping type", func(t *testing.T) {
 		checkItemEnumValues(t, api.try("valuemap.create", map[string]any{"hostid": hostID, "name": "x",
 			"mappings": []any{map[string]any{"type": 99, "value": "1", "newvalue": "x"}}}, nil),
-			itemEnumValues(zabbix.ItemValueMapMappingEquals, zabbix.ItemValueMapMappingGreaterOrEqual, zabbix.ItemValueMapMappingLessOrEqual,
-				zabbix.ItemValueMapMappingInRange, zabbix.ItemValueMapMappingRegexp, zabbix.ItemValueMapMappingDefault))
+			itemEnumValues(zabbix.ValueMapMappingEquals, zabbix.ValueMapMappingGreaterOrEqual, zabbix.ValueMapMappingLessOrEqual,
+				zabbix.ValueMapMappingInRange, zabbix.ValueMapMappingRegexp, zabbix.ValueMapMappingDefault))
 	})
 }
 
@@ -207,13 +207,13 @@ func TestItemEnumsAreStored(t *testing.T) {
 	ctx := t.Context()
 	client, api := newClearClient(t)
 	hostID := clearTestHost(t, api, map[string]any{})
-	mappings := []zabbix.ItemValueMapMapping{
-		{Type: zabbix.ItemValueMapMappingEquals, Value: "1", NewValue: "equals"},
-		{Type: zabbix.ItemValueMapMappingGreaterOrEqual, Value: "100", NewValue: "at least"},
-		{Type: zabbix.ItemValueMapMappingLessOrEqual, Value: "0", NewValue: "at most"},
-		{Type: zabbix.ItemValueMapMappingInRange, Value: "2-10,20", NewValue: "in range"},
-		{Type: zabbix.ItemValueMapMappingRegexp, Value: "^3", NewValue: "regexp"},
-		{Type: zabbix.ItemValueMapMappingDefault, NewValue: "default"},
+	mappings := []zabbix.ValueMapMapping{
+		{Type: zabbix.ValueMapMappingEquals, Value: "1", NewValue: "equals"},
+		{Type: zabbix.ValueMapMappingGreaterOrEqual, Value: "100", NewValue: "at least"},
+		{Type: zabbix.ValueMapMappingLessOrEqual, Value: "0", NewValue: "at most"},
+		{Type: zabbix.ValueMapMappingInRange, Value: "2-10,20", NewValue: "in range"},
+		{Type: zabbix.ValueMapMappingRegexp, Value: "^3", NewValue: "regexp"},
+		{Type: zabbix.ValueMapMappingDefault, NewValue: "default"},
 	}
 	var valueMap struct{ ValueMapIDs []string }
 	api.call(t, "valuemap.create", map[string]any{"hostid": hostID, "name": "types", "mappings": mappings}, &valueMap)

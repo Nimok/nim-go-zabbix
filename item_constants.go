@@ -79,7 +79,7 @@ type ItemRetrieveMode int
 
 const (
 	ItemRetrieveModeBody    ItemRetrieveMode = 0
-	ItemRetrieveModeHeaders ItemRetrieveMode = 1 // the only mode for ItemRequestMethodHEAD
+	ItemRetrieveModeHeaders ItemRetrieveMode = 1 // required for ItemRequestMethodHEAD; set it explicitly, or ItemUpdate rejects the fetched item
 	ItemRetrieveModeBoth    ItemRetrieveMode = 2
 )
 
@@ -165,14 +165,14 @@ const (
 	ItemOptionOn  ItemOption = 1
 )
 
-// ItemValueMapMappingType is how a value map mapping compares a value (`type`).
-type ItemValueMapMappingType int
+// ValueMapMappingType is how a value map mapping compares a value (`type`).
+type ValueMapMappingType int
 
 const (
-	ItemValueMapMappingEquals         ItemValueMapMappingType = 0
-	ItemValueMapMappingGreaterOrEqual ItemValueMapMappingType = 1
-	ItemValueMapMappingLessOrEqual    ItemValueMapMappingType = 2
-	ItemValueMapMappingInRange        ItemValueMapMappingType = 3 // e.g. "1-10,20"
-	ItemValueMapMappingRegexp         ItemValueMapMappingType = 4
-	ItemValueMapMappingDefault        ItemValueMapMappingType = 5 // when no other mapping matches; has no Value
+	ValueMapMappingEquals         ValueMapMappingType = 0
+	ValueMapMappingGreaterOrEqual ValueMapMappingType = 1
+	ValueMapMappingLessOrEqual    ValueMapMappingType = 2
+	ValueMapMappingInRange        ValueMapMappingType = 3 // e.g. "1-10,20"
+	ValueMapMappingRegexp         ValueMapMappingType = 4
+	ValueMapMappingDefault        ValueMapMappingType = 5 // when no other mapping matches; has no Value
 )

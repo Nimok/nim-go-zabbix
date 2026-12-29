@@ -15,9 +15,14 @@ import (
 //
 // An item from ItemGet can be passed to ItemUpdate, and to ItemCreate to copy it. Both leave out the
 // read-only fields and the results of the Select parameters; ItemUpdate also leaves out HostID, because
-// an item can't move to another host. For a copy, clear ItemID and UUID. On another host, also set
-// HostID and that host's own InterfaceID, MasterItemID and ValueMapID. Item has no field for
-// logtimefmt and jmx_endpoint, so a copy gets the server's defaults for them.
+// an item can't move to another host.
+//
+// For a copy, fetch the item with Output, SelectTags and SelectPreprocessing set to
+// SelectExtendedOutput: what isn't fetched is missing from the copy. Clear ItemID and UUID. On the same
+// host, set a new Key and clear InventoryLink, and if the item is inherited from a template, clear
+// ValueMapID or set it to a value map of the host. On another host, set HostID and that host's own
+// InterfaceID, MasterItemID and ValueMapID. Item has no field for logtimefmt and jmx_endpoint, so a copy
+// gets the server's defaults for them.
 //
 // For an item inherited from a template (TemplateID isn't "0") or discovered by LLD (Flags is
 // ObjectOriginDiscovered), pass ItemUpdate only ItemID and the fields to change. The server rejects
@@ -99,7 +104,7 @@ type Item struct {
 	Hosts         []Host             `json:"hosts,omitempty"`         // SelectHosts: the host the item is on, or the template
 	Triggers      []Trigger          `json:"triggers,omitempty"`      // SelectTriggers
 	Interfaces    []HostInterface    `json:"interfaces,omitempty"`    // SelectInterfaces
-	ValueMap      *ItemValueMap      `json:"valuemap,omitempty"`      // SelectValueMap; nil if the item has no value map
+	ValueMap      *ValueMap          `json:"valuemap,omitempty"`      // SelectValueMap; nil if the item has no value map
 	DiscoveryRule *ItemDiscoveryRule `json:"discoveryRule,omitempty"` // SelectDiscoveryRule; nil if the item was not discovered
 	ItemDiscovery *ItemDiscovery     `json:"itemDiscovery,omitempty"` // SelectItemDiscovery (deprecated in 7.4); nil if the item was not discovered
 	DiscoveryData *ItemDiscovery     `json:"discoveryData,omitempty"` // SelectDiscoveryData (Zabbix 7.4+); nil if the item was not discovered
@@ -110,18 +115,18 @@ type Item struct {
 	TriggersCount int `json:"-" count:"triggers"` // SelectTriggers
 }
 
-// ItemValueMap is the value map used by an item.
-type ItemValueMap struct {
-	ValueMapID string                `json:"valuemapid,omitempty"`
-	Name       string                `json:"name,omitempty"`
-	Mappings   []ItemValueMapMapping `json:"mappings,omitempty"`
+// ValueMap is a value map. It belongs to a host or template, and items use it.
+type ValueMap struct {
+	ValueMapID string            `json:"valuemapid,omitempty"`
+	Name       string            `json:"name,omitempty"`
+	Mappings   []ValueMapMapping `json:"mappings,omitempty"`
 }
 
-// ItemValueMapMapping is a single value mapping in a value map.
-type ItemValueMapMapping struct {
-	Type     ItemValueMapMappingType `json:"type"` // e.g. ItemValueMapMappingEquals
-	Value    string                  `json:"value"`
-	NewValue string                  `json:"newvalue"`
+// ValueMapMapping is a single value mapping in a value map.
+type ValueMapMapping struct {
+	Type     ValueMapMappingType `json:"type"` // e.g. ValueMapMappingEquals
+	Value    string              `json:"value"`
+	NewValue string              `json:"newvalue"`
 }
 
 // ItemDiscoveryRule is an LLD rule: the one that created a discovered item, or one of the LLD rules
