@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"reflect"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -46,6 +47,8 @@ func (e *APIError) Error() string {
 // ErrSessionTerminated matches, with errors.Is, the APIError the server returns when the client's
 // session has ended, e.g. because it timed out or was logged out. Call Authenticate to log in again;
 // the client doesn't do that by itself, unless the token refresher is running.
+//
+// The server also returns it for an API token of the wrong length, which Authenticate rejects.
 var ErrSessionTerminated = errors.New("session terminated")
 
 // Is makes errors.Is recognise ErrSessionTerminated. The server uses the same code for other errors,
@@ -65,7 +68,7 @@ type Client interface {
 	//
 	// With a username and password, a client that still has a live session keeps it (and
 	// extends it) instead of logging in again, so repeated calls don't leave sessions open
-	// on the server. It logs in again only when there's no session or it has ended; if it
+	// on the server; concurrent calls run one at a time. It logs in again only when there's no session or it has ended; if it
 	// can't check the session, e.g. because of a timeout, it returns an error and keeps it.
 	// Cancelling ctx during a login can leave the new session open on the server.
 	Authenticate(ctx context.Context) error
@@ -141,6 +144,9 @@ type Client interface {
 	// Logout ends the client's session on the server. A running token refresher logs in again at
 	// its next tick, so stop it first. With an API token there is no session to end: Logout
 	// returns true without calling the server, and the client can still be used.
+	//
+	// It returns an error that matches ErrSessionTerminated if the session has already ended. If the
+	// user's role doesn't allow user.logout, it returns an error and the session stays open.
 	Logout(ctx context.Context) (LogoutSuccess, error)
 }
 
@@ -154,6 +160,8 @@ type zabbixClient struct {
 
 	bearerToken     string
 	bearerTokenLock sync.RWMutex
+
+	authenticating chan struct{} // holds a value while Authenticate runs
 
 	version     Version
 	versionLock sync.RWMutex
@@ -174,9 +182,11 @@ func WithUserPass(username, password string) ClientOption {
 	}
 }
 
+// WithAPIToken makes the client use an API token. Whitespace around it is ignored, e.g. the newline
+// at the end of a file it was read from.
 func WithAPIToken(apiToken string) ClientOption {
 	return func(c *zabbixClient) {
-		c.apiToken = apiToken
+		c.apiToken = strings.TrimSpace(apiToken)
 	}
 }
 
@@ -199,9 +209,10 @@ func WithHTTPClient(httpClient *http.Client) ClientOption {
 
 func NewClient(url string, opts ...ClientOption) (Client, error) {
 	client := &zabbixClient{
-		url:           url,
-		httpClient:    &http.Client{Timeout: DefaultTimeout},
-		errorCallback: func(err error) {},
+		url:            url,
+		authenticating: make(chan struct{}, 1),
+		httpClient:     &http.Client{Timeout: DefaultTimeout},
+		errorCallback:  func(err error) {},
 	}
 	for _, opt := range opts {
 		opt(client)

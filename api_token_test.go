@@ -47,19 +47,47 @@ func TestLogoutWithAPIToken(t *testing.T) {
 	}
 }
 
-// TestFailedTokenCheckKeepsToken checks that the client has its token after a check that got no answer.
-func TestFailedTokenCheckKeepsToken(t *testing.T) {
-	client, err := NewClient(hangingServer(t, map[string]string{"apiinfo.version": `"8.0.0"`}), WithAPIToken("t"))
+// TestUnansweredAuthenticateKeepsToken checks that the client has its token after Authenticate got no
+// answer to one of its requests.
+func TestUnansweredAuthenticateKeepsToken(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		answers map[string]string
+	}{
+		{"version detection", nil},
+		{"token check", map[string]string{"apiinfo.version": `"8.0.0"`}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			client, err := NewClient(hangingServer(t, tt.answers), WithAPIToken("t"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
+			defer cancel()
+			if err := client.Authenticate(ctx); !errors.Is(err, context.DeadlineExceeded) {
+				t.Errorf("Authenticate() error = %v, want context.DeadlineExceeded", err)
+			}
+			if got := SessionToken(client); got != "t" {
+				t.Errorf("token = %q, want %q", got, "t")
+			}
+		})
+	}
+}
+
+func TestAPITokenWhitespace(t *testing.T) {
+	fake, url := newFakeZabbix(t, "8.0.0", "")
+	client, err := NewClient(url, WithAPIToken(" secret-token\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
-	defer cancel()
-	if err := client.Authenticate(ctx); !errors.Is(err, context.DeadlineExceeded) {
-		t.Errorf("Authenticate() error = %v, want context.DeadlineExceeded", err)
+	if err := client.Authenticate(t.Context()); err != nil {
+		t.Fatalf("Authenticate() error: %v", err)
 	}
-	if got := SessionToken(client); got != "t" {
-		t.Errorf("token after a failed check = %q, want %q", got, "t")
+	if got := fake.sentParams(t, "user.checkAuthentication")["token"]; got != "secret-token" {
+		t.Errorf("checked token %q, want it without whitespace", got)
+	}
+	if _, err := client.HostGet(t.Context(), HostGetParameters{}); err != nil {
+		t.Errorf("HostGet() error: %v", err)
 	}
 }
 
@@ -105,6 +133,9 @@ func TestTokenRefresherReportsAPIToken(t *testing.T) {
 			synctest.Wait()
 			if got := reported.Load(); got != step.want {
 				t.Errorf("expired = %v: %d errors in 2 refreshes, want %d", step.expired, got, step.want)
+			}
+			if got := SessionToken(client); got != "t" {
+				t.Errorf("expired = %v: client has token %q, want it to keep %q", step.expired, got, "t")
 			}
 		}
 	})

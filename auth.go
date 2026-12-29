@@ -11,13 +11,25 @@ import (
 var ErrTokenRefresherRunning = errors.New("token refresher is already running")
 
 func (client *zabbixClient) Authenticate(ctx context.Context) error {
+	// One at a time: callers that find the session ended at the same time would each log in, and all
+	// but one of the new sessions would stay open on the server.
+	select {
+	case client.authenticating <- struct{}{}:
+		defer func() { <-client.authenticating }()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+
+	if client.apiToken != "" {
+		// Set before any request, so one that only timed out doesn't leave the client without its token.
+		client.setBearerToken(client.apiToken)
+	}
+
 	if err := client.detectVersion(ctx); err != nil {
 		return err
 	}
 
 	if client.apiToken != "" {
-		// Set before the check, so a check that only timed out doesn't leave the client without its token.
-		client.setBearerToken(client.apiToken)
 		if err := client.checkAuthentication(ctx, "token", client.apiToken); err != nil {
 			return fmt.Errorf("check api token: %w", err)
 		}
