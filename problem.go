@@ -55,7 +55,7 @@ type Problem struct {
 	CauseEventID  string      `json:"cause_eventid"` // ID of the cause event
 	CorrelationID string      `json:"correlationid"` // correlation rule ID (if recovered by rule)
 	UserID        string      `json:"userid"`        // user who manually closed the problem (if any)
-	Name          string      `json:"name"`          // resolved problem name (may be empty for unresolved)
+	Name          string      `json:"name"`          // problem name, with its macros replaced
 	Acknowledged  bool        `json:"acknowledged"`
 	Severity      Severity    `json:"severity"` // e.g. SeverityHigh
 	Suppressed    bool        `json:"suppressed"`
@@ -81,13 +81,12 @@ type ProblemMediaURL struct {
 type ProblemAcknowledge struct {
 	AcknowledgeID string            `json:"acknowledgeid"`  // ID
 	UserID        string            `json:"userid"`         // who updated
-	EventID       string            `json:"eventid"`        // event updated
 	Clock         int64             `json:"clock"`          // when, unix ts
 	Message       string            `json:"message"`        // update message
 	Action        EventUpdateAction `json:"action"`         // what the update did; bitmask, e.g. EventUpdateAcknowledge | EventUpdateMessage
 	OldSeverity   Severity          `json:"old_severity"`   // severity before the update; only set with EventUpdateSeverity
 	NewSeverity   Severity          `json:"new_severity"`   // severity after the update; only set with EventUpdateSeverity
-	SuppressUntil int64             `json:"suppress_until"` // suppression end time, unix ts
+	SuppressUntil int64             `json:"suppress_until"` // suppression end time, unix ts; 0 if it has no end, or if the update did not suppress the problem (see Action)
 	TaskID        string            `json:"taskid"`         // task id (rank change)
 }
 
@@ -95,7 +94,7 @@ type ProblemAcknowledge struct {
 type ProblemSuppressionRef struct {
 	MaintenanceID string `json:"maintenanceid"`  // active maintenance ID (if any)
 	UserID        string `json:"userid"`         // who suppressed the problem
-	SuppressUntil int64  `json:"suppress_until"` // suppression end time, unix ts
+	SuppressUntil int64  `json:"suppress_until"` // suppression end time, unix ts; 0 if it has no end
 }
 
 func (z *zabbixClient) ProblemGet(ctx context.Context, params ProblemGetParams) ([]Problem, error) {
@@ -110,8 +109,6 @@ func (z *zabbixClient) ProblemGet(ctx context.Context, params ProblemGetParams) 
 	return result, nil
 }
 
-// ProblemCount returns the number of problems ProblemGet would return for params
-// (problem.get with countOutput).
 func (z *zabbixClient) ProblemCount(ctx context.Context, params ProblemGetParams) (int, error) {
 	return z.count(ctx, "problem.get", params)
 }

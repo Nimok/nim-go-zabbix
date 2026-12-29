@@ -76,8 +76,11 @@ Your own implementations of `zabbix.Client`, such as mocks, need the new signatu
 
 ## 3. Change the field types
 
-**Pointers.** A field is a pointer if 0 or an empty text is a valid value. Set it with `new(...)`; it's `nil` if the
-server didn't return it.
+**Pointers.** A field is a pointer if 0 or an empty text is a valid value. Set it with `new(...)`, but leave it `nil` to
+keep the current value: `new("")` and `new(0)` [are sent](#changes-without-a-compile-error).
+
+A field is `nil` if the server didn't return it. Check for that before you read it with `*`, or your program can panic.
+Common cases are `Macro.Value` of a secret macro and `InterfaceDetails.SecurityName` of an SNMPv2c interface.
 
 | Type | Fields that are now pointers |
 |---|---|
@@ -97,8 +100,8 @@ server didn't return it.
 
 **Times.** These are now numbers instead of texts, like the other times in the library: `Clock`, `Ns` and `Timestamp` in
 `History`, `Clock` in `Trend`, `Clock`, `Ns`, `RClock` and `RNs` in `Problem`, `Clock` in `ProblemAcknowledge`, and
-`SuppressUntil` in `ProblemAcknowledge` and `ProblemSuppressionRef`. Remove your own parsing, e.g. use
-`time.Unix(history.Clock, 0)`.
+`SuppressUntil` in `ProblemAcknowledge` and `ProblemSuppressionRef`. The count `Num` in `Trend` is a number too. Remove
+your own parsing, e.g. use `time.Unix(history.Clock, 0)`.
 
 **Typed constants.** Fields with a fixed set of values have their own type instead of `int` or `string`, and so do the
 constants. Code that sets a field with its constants still compiles, apart from the pointers above. A number in a
@@ -135,6 +138,8 @@ because the types have list fields. Compare their IDs.
 | `SelectGroups` in `MaintenanceGetParams` | `SelectHostGroups` |
 | `HostGetParameters.SelectDiscoveryRule`, `HostGroupGetParameters.SelectHostPrototypes`, `ProxyGetParameters.SelectProxyGroup` | nothing; their results were never returned |
 | `HostGetParameters`: `ApplicationIDs`, `WithApplications`, `SelectApplications`, `SelectScreens`, `ProxyHosts` | nothing; Zabbix 7.0 doesn't have them |
+| `ProblemAcknowledge.EventID` | `Problem.EventID`; the server never returned this field |
+| `History.ID` | nothing; the server never returned it |
 | `AuthRequest`, `LogoutSuccess` | nothing |
 
 ## Changes without a compile error
@@ -142,6 +147,11 @@ because the types have list fields. Compare their IDs.
 - **The groups of a fetched host are in `Host.HostGroups`.** `Host.Groups` still exists, but only for create and update:
   `HostGet` leaves it empty. `Groups: append(host.Groups, group)` still compiles, but then **removes the host from all its
   other groups**. Use `append(host.HostGroups, group)`, or `HostMassAdd` to only add a group.
+- **Empty texts and zeros are sent.** An update used to leave them out, so the server kept its value. Now
+  `Description: new(text)` **clears the description if `text` is empty**, and `new(...)` of 0 sets the field to 0. Leave
+  the field `nil` to keep its value. This applies to every field in the pointer table.
+- **Reading a pointer that is `nil`** makes your program panic, e.g. `*macro.Value` of a secret macro. These fields used to
+  be an empty text or 0.
 - **Empty lists are sent.** An update with an empty list that isn't `nil` removes all entries: `HostUpdate` with
   `Interfaces: []zabbix.HostInterface{}` deletes every interface. It used to be ignored. Leave the list `nil` to keep it.
 - **Timeout:** a request that takes longer than 60 seconds fails. Set another timeout with `WithHTTPClient`.
@@ -164,8 +174,10 @@ because the types have list fields. Compare their IDs.
   8.0, which doesn't have these methods. The README describes what to use instead.
 - **Printing or logging a field that is now a pointer** gives its address, e.g. `log.Println(host.Description)`. Check
   where you print the fields in the pointer table. `Problem.Acknowledged` and `Suppressed` print `true` instead of `1`.
+- **`%s` with a field that is now a number or `bool`** prints e.g. `%!s(int64=1767000000)`. `go vet` finds these. Use `%v`.
 - **Encoding results to JSON yourself:** `History`, `Trend`, `Problem`, `ProblemAcknowledge` and `ProblemSuppressionRef`
-  have numbers and booleans where they had strings. The tags of a problem leave out an empty `value`.
+  have numbers and booleans where they had strings. The tags of a problem leave out an empty `value`,
+  and log entries leave out a `timestamp` or `severity` of 0.
   `InterfaceDetails.MaxRepetitions` has a string where it had a number. JSON of these types that you stored with v0.0.7
   can't be decoded any more.
 - **Templates** (`text/template`) that compare such a field with a text, e.g. `{{if eq .Severity "4"}}`, fail when they

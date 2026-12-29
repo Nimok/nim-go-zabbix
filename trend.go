@@ -8,7 +8,7 @@ import "context"
 type Trend struct {
 	ItemID   string `json:"itemid,omitempty"`
 	Clock    int64  `json:"clock,omitempty"` // start of the hour, unix ts
-	Num      string `json:"num,omitempty"`   // number of values aggregated in the hour
+	Num      int    `json:"num,omitempty"`   // number of values aggregated in the hour
 	ValueMin string `json:"value_min,omitempty"`
 	ValueAvg string `json:"value_avg,omitempty"`
 	ValueMax string `json:"value_max,omitempty"`
@@ -40,8 +40,6 @@ func (z *zabbixClient) TrendGet(ctx context.Context, params TrendGetParams) ([]T
 	return result, nil
 }
 
-// TrendCount returns the number of trends TrendGet would return for params
-// (trend.get with countOutput).
 func (z *zabbixClient) TrendCount(ctx context.Context, params TrendGetParams) (int, error) {
 	return z.count(ctx, "trend.get", params)
 }

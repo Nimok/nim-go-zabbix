@@ -214,7 +214,7 @@ on every supported version:
 Zabbix 8.0 also turns API access off by default for user roles other than Super admin: for all of them on a new install,
 and for roles created after the upgrade on an upgraded one. Such a user can log in, but every call fails with
 `No permissions to call "host.get"` (or whichever method was called). Turn on "Access to API" in the user's role
-(Users → User roles).
+(Users → User roles), and check that its API allow list isn't empty: from 8.0 on, an empty one denies every method.
 
 ## Upgrading
 

@@ -110,7 +110,7 @@ func TestGetTrend(t *testing.T) {
 	minValue, errMin := strconv.ParseFloat(first.ValueMin, 64)
 	avgValue, errAvg := strconv.ParseFloat(first.ValueAvg, 64)
 	maxValue, errMax := strconv.ParseFloat(first.ValueMax, 64)
-	if first.ItemID != itemID || first.Num != "2" || errMin != nil || errAvg != nil || errMax != nil ||
+	if first.ItemID != itemID || first.Num != 2 || errMin != nil || errAvg != nil || errMax != nil ||
 		minValue != 1 || avgValue != 2 || maxValue != 3 {
 		t.Logf("Trend not decoded: got=%+v", *first)
 		t.FailNow()
@@ -128,7 +128,7 @@ func TestGetTrend(t *testing.T) {
 		t.FailNow()
 	}
 
-	if len(filtered) != 1 || filtered[0].Clock != secondHour || filtered[0].Num != "1" {
+	if len(filtered) != 1 || filtered[0].Clock != secondHour || filtered[0].Num != 1 {
 		t.Logf("Unexpected filtered trends: %+v", filtered)
 		t.FailNow()
 	}

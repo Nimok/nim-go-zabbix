@@ -192,8 +192,6 @@ func (z *zabbixClient) HostInterfaceGet(ctx context.Context, params HostInterfac
 	return result, nil
 }
 
-// HostInterfaceCount returns the number of host interfaces HostInterfaceGet would return for params
-// (hostinterface.get with countOutput).
 func (z *zabbixClient) HostInterfaceCount(ctx context.Context, params HostInterfaceGetParams) (int, error) {
 	return z.count(ctx, "hostinterface.get", params)
 }

@@ -8,19 +8,18 @@ import (
 // History represents one value returned by history.get.
 //
 // The fields returned depend on the requested history type: all types return ItemID, Clock, Ns
-// and Value, log history (ItemValueTypeLog) also returns ID, Timestamp, Source, Severity and
+// and Value, log history (ItemValueTypeLog) also returns Timestamp, Source, Severity and
 // LogEventID. Binary history values are base64 encoded. JSON history (ItemValueTypeJSON, Zabbix
 // 8.0+) returns the document as a string, re-serialised by the server, so compare it as JSON
 // rather than byte for byte.
 type History struct {
 	ItemID string `json:"itemid,omitempty"`
-	Clock  int64  `json:"clock,omitempty"` // unix ts
-	Ns     int    `json:"ns,omitempty"`    // nanoseconds after Clock
+	Clock  int64  `json:"clock"` // unix ts
+	Ns     int    `json:"ns"`    // nanoseconds after Clock
 	Value  string `json:"value,omitempty"`
 
 	// Log history only
-	ID         string      `json:"id,omitempty"`
-	Timestamp  int64       `json:"timestamp,omitempty"` // log entry time, unix ts
+	Timestamp  int64       `json:"timestamp,omitempty"` // log entry time, unix ts; 0 if the entry has none
 	Source     string      `json:"source,omitempty"`
 	Severity   LogSeverity `json:"severity,omitempty"` // e.g. LogSeverityError
 	LogEventID string      `json:"logeventid,omitempty"`
@@ -116,8 +115,6 @@ func (z *zabbixClient) HistoryGet(ctx context.Context, params HistoryGetParams) 
 	return result, nil
 }
 
-// HistoryCount returns the number of history values HistoryGet would return for params
-// (history.get with countOutput).
 func (z *zabbixClient) HistoryCount(ctx context.Context, params HistoryGetParams) (int, error) {
 	params.MaxValueSize = nil // limits value size only; history.get rejects it for most history types
 	return z.count(ctx, "history.get", params)

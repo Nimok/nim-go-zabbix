@@ -300,8 +300,6 @@ func (z *zabbixClient) HostGet(ctx context.Context, params HostGetParams) ([]Hos
 	return result, nil
 }
 
-// HostCount returns the number of hosts HostGet would return for params
-// (host.get with countOutput).
 func (z *zabbixClient) HostCount(ctx context.Context, params HostGetParams) (int, error) {
 	return z.count(ctx, "host.get", params)
 }

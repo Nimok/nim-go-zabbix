@@ -234,8 +234,6 @@ func (z *zabbixClient) ItemGet(ctx context.Context, params ItemGetParams) ([]Ite
 	return result, nil
 }
 
-// ItemCount returns the number of items ItemGet would return for params
-// (item.get with countOutput).
 func (z *zabbixClient) ItemCount(ctx context.Context, params ItemGetParams) (int, error) {
 	return z.count(ctx, "item.get", params)
 }
@@ -284,7 +282,6 @@ func (z *zabbixClient) ItemUpdate(ctx context.Context, params []Item) (*ItemUpda
 	return &result, nil
 }
 
-// ItemDelete deletes the items with the given IDs.
 func (z *zabbixClient) ItemDelete(ctx context.Context, params []string) (*ItemDeleteResponse, error) {
 
 	var result ItemDeleteResponse
