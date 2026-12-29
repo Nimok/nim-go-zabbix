@@ -128,7 +128,7 @@ func newAPIToken(t *testing.T, params zabbix.Token) string {
 	client := newAuthenticatedClient(t)
 	params.Name = t.Name()
 	params.UserID = "1"
-	created, err := client.TokenCreate(t.Context(), params)
+	created, err := client.TokenCreate(t.Context(), []zabbix.Token{params})
 	if err != nil {
 		t.Fatalf("TokenCreate() error: %v", err)
 	}
@@ -145,7 +145,6 @@ func newAPIToken(t *testing.T, params zabbix.Token) string {
 }
 
 func TestAuthenticateWithAPIToken(t *testing.T) {
-	const disabled = 1
 	for _, tt := range []struct {
 		name    string
 		token   func(*testing.T) string
@@ -153,9 +152,11 @@ func TestAuthenticateWithAPIToken(t *testing.T) {
 	}{
 		{"working", func(t *testing.T) string { return newAPIToken(t, zabbix.Token{}) }, ""},
 		{"unknown", func(*testing.T) string { return strings.Repeat("deadbeef", 8) }, "Not authorized."},
-		{"disabled", func(t *testing.T) string { return newAPIToken(t, zabbix.Token{Status: disabled}) }, "Not authorized."},
+		{"disabled", func(t *testing.T) string {
+			return newAPIToken(t, zabbix.Token{Status: new(zabbix.TokenStatusDisabled)})
+		}, "Not authorized."},
 		{"expired", func(t *testing.T) string {
-			return newAPIToken(t, zabbix.Token{ExpiresAt: time.Now().Add(-time.Hour).Unix()})
+			return newAPIToken(t, zabbix.Token{ExpiresAt: new(time.Now().Add(-time.Hour).Unix())})
 		}, "API token expired."},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

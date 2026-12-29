@@ -109,22 +109,22 @@ type Client interface {
 	ProblemGet(ctx context.Context, params ProblemGetParams) ([]Problem, error)
 	ProblemCount(ctx context.Context, params ProblemGetParams) (int, error)
 
-	ProxyGet(ctx context.Context, params ProxyGetParameters) ([]Proxy, error)
-	ProxyCount(ctx context.Context, params ProxyGetParameters) (int, error)
-	ProxyCreate(ctx context.Context, params ProxyCreateParameters) (*ProxyCreateResponse, error)
+	ProxyGet(ctx context.Context, params ProxyGetParams) ([]Proxy, error)
+	ProxyCount(ctx context.Context, params ProxyGetParams) (int, error)
+	ProxyCreate(ctx context.Context, params []Proxy) (*ProxyCreateResponse, error)
 	ProxyDelete(ctx context.Context, params []string) (*ProxyDeleteResponse, error)
 
-	TemplateGet(ctx context.Context, params TemplateGetParameters) ([]Template, error)
-	TemplateCount(ctx context.Context, params TemplateGetParameters) (int, error)
+	TemplateGet(ctx context.Context, params TemplateGetParams) ([]Template, error)
+	TemplateCount(ctx context.Context, params TemplateGetParams) (int, error)
 
-	TokenCreate(ctx context.Context, params Token) (*TokenCreateResponse, error)
-	TokenGenerate(ctx context.Context, params TokenGenerateParameters) ([]TokenGenerateResponse, error)
-	TokenDelete(ctx context.Context, params TokenDeleteParameters) (*TokenDeleteResponse, error)
+	TokenCreate(ctx context.Context, params []Token) (*TokenCreateResponse, error)
+	TokenGenerate(ctx context.Context, params TokenGenerateParams) ([]TokenGenerateResponse, error)
+	TokenDelete(ctx context.Context, params TokenDeleteParams) (*TokenDeleteResponse, error)
 
 	MaintenanceGet(ctx context.Context, params MaintenanceGetParams) ([]Maintenance, error)
 	MaintenanceCount(ctx context.Context, params MaintenanceGetParams) (int, error)
-	MaintenanceCreate(ctx context.Context, params MaintenanceCreateParams) (*MaintenanceCreateResponse, error)
-	MaintenanceUpdate(ctx context.Context, params MaintenanceUpdateParams) (*MaintenanceUpdateResponse, error)
+	MaintenanceCreate(ctx context.Context, params []Maintenance) (*MaintenanceCreateResponse, error)
+	MaintenanceUpdate(ctx context.Context, params []Maintenance) (*MaintenanceUpdateResponse, error)
 	MaintenanceDelete(ctx context.Context, params MaintenanceDeleteParams) (*MaintenanceDeleteResponse, error)
 
 	ItemGet(ctx context.Context, params ItemGetParams) ([]Item, error)

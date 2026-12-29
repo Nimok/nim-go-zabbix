@@ -217,8 +217,10 @@ also be passed back, with these limits:
   from a template (`TemplateID` isn't `"0"`) or discovered by low-level discovery (`Flags` is
   `zabbix.ObjectOriginDiscovered`), pass only `ItemID` and the fields to change: the server rejects the fields that come
   from the template or the item prototype, even with an unchanged value.
-- `MaintenanceUpdate` rejects a maintenance fetched with `SelectHostGroups`, unless you set `ReturnedHostGroups` to
-  `nil`. Fetch time periods with `SelectTimeperiods: zabbix.SelectExtendedOutput` if you pass them back.
+- `MaintenanceGet` returns host groups in `HostGroups`, and with their names in `ReturnedHostGroups`. Change `HostGroups`:
+  `MaintenanceUpdate` and `MaintenanceCreate` ignore the other one.
+- Fetch the time periods, tags and event names of a maintenance with `zabbix.SelectExtendedOutput` if you pass them back.
+  The server fills in defaults for missing fields, e.g. a period without its type becomes a one-time one.
 
 To copy an item, fetch it with `Output`, `SelectTags` and `SelectPreprocessing` set to `zabbix.SelectExtendedOutput`:
 what isn't fetched is missing from the copy. Clear its `ItemID` and `UUID` and pass it to `ItemCreate`:

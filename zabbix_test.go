@@ -64,7 +64,7 @@ func setup() (tokenId string) {
 		UserID: "1",
 	}
 
-	tokenResp, err := client.TokenCreate(ctx, params)
+	tokenResp, err := client.TokenCreate(ctx, []zabbix.Token{params})
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)
@@ -78,7 +78,7 @@ func setup() (tokenId string) {
 
 	token = genResp[0].Token
 
-	return genResp[0].TokenId
+	return genResp[0].TokenID
 }
 
 func teardown(bootstrapTokenId string) {
@@ -97,7 +97,7 @@ func teardown(bootstrapTokenId string) {
 		os.Exit(1)
 	}
 
-	_, err = client.TokenDelete(ctx, zabbix.TokenDeleteParameters{
+	_, err = client.TokenDelete(ctx, zabbix.TokenDeleteParams{
 		bootstrapTokenId,
 	})
 	if err != nil {

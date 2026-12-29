@@ -15,6 +15,8 @@ func TestUpdateFieldsCanBeCleared(t *testing.T) {
 		noZero   = "0 is not a valid value"
 		noEmpty  = "the server rejects an empty value"
 		id       = "an ID; \"0\" unlinks it where that is allowed"
+
+		noTimeout = "the server clears it when CustomTimeouts is disabled, and rejects an empty value otherwise"
 	)
 	exempt := map[string]string{ // fields that may leave out their 0 or empty value
 		"Host.Flags": readOnly, "Host.MaintenanceFrom": readOnly, "Host.MaintenanceStatus": readOnly,
@@ -38,8 +40,25 @@ func TestUpdateFieldsCanBeCleared(t *testing.T) {
 		"Item.URL": noEmpty, "Item.TimeShift": noEmpty, "Item.LookbackLimit": noEmpty, "Item.Granularity": noEmpty,
 		"Item.Error": readOnly, "Item.TemplateID": readOnly, "Item.LastValue": readOnly, "Item.PrevValue": readOnly,
 		"Maintenance.MaintenanceID": id, "Maintenance.Name": noEmpty,
+
+		"Proxy.ProxyID": id, "Proxy.ProxyGroupID": id, "Proxy.Name": noEmpty, "Proxy.Address": noEmpty, "Proxy.Port": noEmpty,
+		"Proxy.LocalAddress": "the server clears it when the proxy leaves its group", "Proxy.LocalPort": noEmpty,
+		"Proxy.TLSConnect": noZero, "Proxy.TLSAccept": noZero, "Proxy.TLSPSKIdentity": noEmpty, "Proxy.TLSPSK": noEmpty,
+		"Proxy.TimeoutZabbixAgent": noTimeout, "Proxy.TimeoutSimpleCheck": noTimeout, "Proxy.TimeoutSNMPAgent": noTimeout,
+		"Proxy.TimeoutExternalCheck": noTimeout, "Proxy.TimeoutDBMonitor": noTimeout, "Proxy.TimeoutHTTPAgent": noTimeout,
+		"Proxy.TimeoutSSHAgent": noTimeout, "Proxy.TimeoutTelnetAgent": noTimeout, "Proxy.TimeoutScript": noTimeout,
+		"Proxy.TimeoutBrowser": noTimeout, "Proxy.TimeoutTelemetryQuery": noTimeout,
+		"Proxy.LastAccess": readOnly, "Proxy.Version": readOnly, "Proxy.Compatibility": readOnly, "Proxy.State": readOnly,
+		"Proxy.AssignedHosts": readOnly,
+		"Token.TokenID":       id, "Token.UserID": "can't be changed", "Token.Name": noEmpty, "Token.Token": readOnly, "Token.LastAccess": readOnly,
+		"Template.TemplateID": id, "Template.Host": noEmpty, "Template.Name": noEmpty, "Template.UUID": noEmpty,
+		"Template.InheritedTags": readOnly, "Template.TemplateGroups": readOnly, "Template.ParentTemplates": readOnly,
+		"Template.ChildTemplates": readOnly, "Template.Hosts": readOnly, "Template.Items": readOnly, "Template.Triggers": readOnly,
+		"Template.Graphs": readOnly, "Template.HTTPTests": readOnly, "Template.Dashboards": readOnly, "Template.ValueMaps": readOnly,
+		"Template.DiscoveryRules": readOnly, "Template.Discoveries": readOnly,
 	}
-	for _, v := range []any{Host{}, HostInterface{}, InterfaceDetails{}, Inventory{}, Item{}, Macro{}, Maintenance{}} {
+	for _, v := range []any{Host{}, HostInterface{}, InterfaceDetails{}, Inventory{}, Item{}, Macro{}, Maintenance{},
+		Proxy{}, ProxyAPM{}, Token{}, Template{}} {
 		typ := reflect.TypeOf(v)
 		for i := range typ.NumField() {
 			f := typ.Field(i)
@@ -71,8 +90,11 @@ func TestUpdateRequestFields(t *testing.T) {
 		want  string
 	}{
 		{"unset item", Item{ItemID: "1"}, `{"itemid":"1"}`},
-		{"unset maintenance", MaintenanceUpdateParams{Maintenance{MaintenanceID: "1"}}, `{"maintenanceid":"1"}`},
+		{"unset maintenance", maintenancesToSend([]Maintenance{{MaintenanceID: "1"}}), `[{"maintenanceid":"1"}]`},
 		{"unset host", Host{HostID: "1"}, `{"hostid":"1"}`},
+		{"unset proxy", Proxy{ProxyID: "1"}, `{"proxyid":"1"}`},
+		{"unset token", Token{TokenID: "1"}, `{"tokenid":"1"}`},
+		{"unset template", Template{TemplateID: "1"}, `{"templateid":"1"}`},
 		{"cleared item", Item{ItemID: "1", Tags: []Tag{}, Description: new(""), RequestMethod: new(ItemRequestMethodGET)},
 			`{"itemid":"1","description":"","request_method":0,"tags":[]}`},
 	} {

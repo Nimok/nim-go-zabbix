@@ -306,7 +306,7 @@ func TestMaintenanceUpdateClearsFields(t *testing.T) {
 			return got[0]
 		}, func(m zabbix.Maintenance) error {
 			m.MaintenanceID = id
-			_, err := client.MaintenanceUpdate(t.Context(), zabbix.MaintenanceUpdateParams{Maintenance: m})
+			_, err := client.MaintenanceUpdate(t.Context(), []zabbix.Maintenance{m})
 			return err
 		})
 	}

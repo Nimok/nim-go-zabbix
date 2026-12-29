@@ -88,7 +88,7 @@ func TestTagFilterRequests(t *testing.T) {
 	for _, params := range []any{
 		ProblemGetParams{EvalType: new(TagEvalTypeAndOr), Tags: tags},
 		ItemGetParams{EvalType: new(TagEvalTypeAndOr), Tags: tags},
-		TemplateGetParameters{EvalType: new(TagEvalTypeAndOr), Tags: tags},
+		TemplateGetParams{EvalType: new(TagEvalTypeAndOr), Tags: tags},
 	} {
 		got, err := json.Marshal(params)
 		if err != nil {
