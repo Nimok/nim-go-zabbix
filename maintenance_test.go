@@ -69,7 +69,7 @@ func TestGetMaintenance(t *testing.T) {
 		t.Fatalf("expected 1 maintenance id from create, got %v", resp.MaintenanceIDs)
 	}
 	t.Cleanup(func() {
-		if _, err := client.MaintenanceDelete(ctx, zabbix.MaintenanceDeleteParams{resp.MaintenanceIDs[0]}); err != nil {
+		if _, err := client.MaintenanceDelete(ctx, []string{resp.MaintenanceIDs[0]}); err != nil {
 			t.Log("Maintenance cleanup failed:", err)
 		}
 	})
@@ -155,7 +155,7 @@ func TestUpdateMaintenance(t *testing.T) {
 	}
 
 	defer func() {
-		_, cleanupErr := client.MaintenanceDelete(ctx, zabbix.MaintenanceDeleteParams{createResp.MaintenanceIDs[0]})
+		_, cleanupErr := client.MaintenanceDelete(ctx, []string{createResp.MaintenanceIDs[0]})
 		if cleanupErr != nil {
 			t.Log("Maintenance cleanup failed:", cleanupErr)
 		}
@@ -239,7 +239,7 @@ func TestDeleteMaintenance(t *testing.T) {
 		t.FailNow()
 	}
 
-	deleteResp, err := client.MaintenanceDelete(ctx, zabbix.MaintenanceDeleteParams{createResp.MaintenanceIDs[0]})
+	deleteResp, err := client.MaintenanceDelete(ctx, []string{createResp.MaintenanceIDs[0]})
 	if err != nil {
 		t.Log("Maintenance delete failed:", err)
 		t.FailNow()
@@ -337,7 +337,7 @@ func TestCreateMaintenance(t *testing.T) {
 	}
 
 	defer func() {
-		_, cleanupErr := client.MaintenanceDelete(ctx, zabbix.MaintenanceDeleteParams{resp.MaintenanceIDs[0]})
+		_, cleanupErr := client.MaintenanceDelete(ctx, []string{resp.MaintenanceIDs[0]})
 		if cleanupErr != nil {
 			t.Log("Maintenance cleanup failed:", cleanupErr)
 		}
@@ -419,7 +419,7 @@ func TestMaintenanceTriggersAndEventNames(t *testing.T) {
 	}
 	maintenanceID := resp.MaintenanceIDs[0]
 	t.Cleanup(func() {
-		if _, err := client.MaintenanceDelete(ctx, zabbix.MaintenanceDeleteParams{maintenanceID}); err != nil {
+		if _, err := client.MaintenanceDelete(ctx, []string{maintenanceID}); err != nil {
 			t.Log("maintenance cleanup failed:", err)
 		}
 	})

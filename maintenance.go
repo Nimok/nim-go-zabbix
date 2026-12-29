@@ -118,8 +118,6 @@ type MaintenanceGetParams struct {
 	SelectEventNames  any `json:"selectEventNames,omitempty"` // Zabbix 8.0+; result goes to Maintenance.EventNames
 }
 
-type MaintenanceDeleteParams []string
-
 type MaintenanceCreateResponse = MaintenanceIDsResult
 
 type MaintenanceUpdateResponse = MaintenanceIDsResult
@@ -244,7 +242,8 @@ func (z *zabbixClient) MaintenanceUpdate(ctx context.Context, params []Maintenan
 	return &result, nil
 }
 
-func (z *zabbixClient) MaintenanceDelete(ctx context.Context, params MaintenanceDeleteParams) (*MaintenanceDeleteResponse, error) {
+// MaintenanceDelete deletes the maintenances with the given IDs.
+func (z *zabbixClient) MaintenanceDelete(ctx context.Context, params []string) (*MaintenanceDeleteResponse, error) {
 
 	var result MaintenanceDeleteResponse
 
