@@ -14,8 +14,9 @@ import (
 // MaintenanceGet returns empty lists as non-nil. The server rejects Tags, Triggers and EventNames for
 // MaintenanceTypeNoData, even when empty. Create and update leave the empty ones out when
 // MaintenanceType is set; if you didn't fetch it, set those lists to nil before passing the
-// maintenance back. TimePeriods can be passed back if you fetched them with SelectExtendedOutput; with
-// fewer fields, a period can lose its type and be taken for a one-time one.
+// maintenance back. TimePeriods, Tags and EventNames can be passed back if you fetched them with
+// SelectExtendedOutput; with fewer fields, the server fills in defaults, e.g. a period without its type
+// becomes a one-time one and a tag without its operator matches with Contains.
 type Maintenance struct {
 	MaintenanceID string `json:"maintenanceid,omitempty"` // read-only; required for update
 	Name          string `json:"name,omitempty"`          // required for create
@@ -45,7 +46,8 @@ type Maintenance struct {
 
 	// ReturnedHostGroups holds the host groups returned by maintenance.get with
 	// SelectHostGroups (read-only). Zabbix returns them as "hostgroups", while
-	// create and update take them as "groups" (HostGroups).
+	// create and update take them as "groups" (HostGroups). Create and update leave
+	// them out, so to copy a maintenance with its groups, set HostGroups as well.
 	ReturnedHostGroups []HostGroup `json:"hostgroups,omitempty"`
 }
 
@@ -177,6 +179,7 @@ func maintenancesToSend(maintenances []Maintenance) []Maintenance {
 	toSend := make([]Maintenance, len(maintenances))
 	for i, m := range maintenances {
 		toSend[i] = m.withoutUnusedFilters().withoutUnusedEvery()
+		toSend[i].ReturnedHostGroups = nil
 	}
 	return toSend
 }

@@ -161,13 +161,15 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 			api.call(t, "maintenance.create", map[string]any{
 				"name": fmt.Sprintf("test-round-trip-%d-%s", typ, suffix), "maintenance_type": typ,
 				"active_since": now, "active_till": now + 3600, "hosts": []any{map[string]any{"hostid": hostID}},
+				"groups":      []any{map[string]any{"groupid": "2"}},
 				"timeperiods": periods,
 			}, &m)
 			t.Cleanup(func() { api.call(t, "maintenance.delete", m.MaintenanceIDs, nil) })
 			get := func() zabbix.Maintenance {
 				t.Helper()
 				params := zabbix.MaintenanceGetParams{GetParams: extend, MaintenanceIDs: m.MaintenanceIDs,
-					SelectHosts: []string{"hostid"}, SelectTags: zabbix.SelectExtendedOutput, SelectTimeperiods: zabbix.SelectExtendedOutput}
+					SelectHosts: []string{"hostid"}, SelectHostGroups: zabbix.SelectExtendedOutput,
+					SelectTags: zabbix.SelectExtendedOutput, SelectTimeperiods: zabbix.SelectExtendedOutput}
 				if client.ServerVersion().AtLeast(8, 0) {
 					params.SelectTriggers, params.SelectEventNames = []string{"triggerid"}, zabbix.SelectExtendedOutput
 				}
@@ -178,8 +180,9 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 				return got[0]
 			}
 			before := get()
-			if len(before.TimePeriods) != len(periods) {
-				t.Fatalf("MaintenanceGet() returned %d time periods, want %d", len(before.TimePeriods), len(periods))
+			if len(before.TimePeriods) != len(periods) || len(before.ReturnedHostGroups) != 1 {
+				t.Fatalf("MaintenanceGet() returned %d time periods and %d host groups, want %d and 1",
+					len(before.TimePeriods), len(before.ReturnedHostGroups), len(periods))
 			}
 			update := before
 			if _, err := client.MaintenanceUpdate(ctx, []zabbix.Maintenance{update}); err != nil {

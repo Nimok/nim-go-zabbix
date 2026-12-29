@@ -49,7 +49,8 @@ func TestMaintenanceListCleanup(t *testing.T) {
 		return Maintenance{
 			MaintenanceID: "1", MaintenanceType: new(MaintenanceTypeNoData), TagsEvalType: new(MaintenanceTagsEvalTypeAndOr),
 			Tags: []MaintenanceProblemTag{}, Triggers: []TriggerRef{}, EventNames: []MaintenanceEventName{},
-			TimePeriods: []MaintenanceTimePeriod{{StartDate: 60, Period: 3600, Every: 1}},
+			TimePeriods:        []MaintenanceTimePeriod{{StartDate: 60, Period: 3600, Every: 1}},
+			ReturnedHostGroups: []HostGroup{{GroupID: "2", Name: "Linux servers"}},
 		}
 	}
 	withData := fetched()
