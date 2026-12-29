@@ -46,7 +46,7 @@ func TestHostGroupGet(t *testing.T) {
 
 }
 
-// TestHostGroupGetSorted checks that GetParams.Sortfield reaches the server. It sorts
+// TestHostGroupGetSorted checks that GetParams.SortField reaches the server. It sorts
 // descending, because the server returns host groups by ascending name when no sort is given.
 func TestHostGroupGetSorted(t *testing.T) {
 	client, err := zabbix.NewClient(url, zabbix.WithAPIToken(token))
@@ -63,8 +63,8 @@ func TestHostGroupGetSorted(t *testing.T) {
 		GetParams: zabbix.GetParams{
 			Output:    []string{"groupid", "name"},
 			Filter:    map[string]any{"name": want},
-			Sortfield: []string{"name"},
-			Sortorder: zabbix.SortOrderDESC,
+			SortField: []string{"name"},
+			SortOrder: zabbix.SortOrderDESC,
 		},
 	})
 	if err != nil {

@@ -185,7 +185,8 @@ n, err := client.ItemCount(ctx, zabbix.ItemGetParams{HostIDs: []string{"10084"}}
 ```
 
 A select parameter set to `zabbix.SelectCount` returns the number of related objects in the result's count
-field instead, e.g. `SelectInterfaces: zabbix.SelectCount` fills `Host.InterfacesCount`.
+field instead, e.g. `SelectInterfaces: zabbix.SelectCount` fills `Host.InterfacesCount`. The server only supports it for
+relations that have such a field.
 
 ## Setting and updating fields
 
@@ -194,6 +195,9 @@ Optional fields where the zero value is meaningful (e.g. `Item.Type`) are pointe
 
 Many fields with a fixed set of values have their own type and constants, e.g. `zabbix.SeverityHigh` for
 `Problem.Severity`. Combine the constants of a bitmask with `|`, e.g. `TLSAccept: zabbix.TLSPSK | zabbix.TLSCert`.
+
+Create and update methods take a list and send it in one request. If the server rejects one object, it creates or changes
+none of them. The returned IDs are in the order of the list.
 
 Update methods leave unset fields unchanged. To clear a text field, set it to `new("")`; to clear a list, set it to an
 empty list (a `nil` list is unset). The server rejects an empty list where at least one entry is required, e.g.
@@ -285,6 +289,10 @@ after the upgrade. A user with such a role can still log in, but every call then
 `No permissions to call "host.get"` (or whichever method was called). Turn on "Access to API" in the user's role
 (Users → User roles), or set the role's `rules.api.access` to 1 through `role.update`. Also new in 8.0: an API
 "Allow list" with no methods denies every method; before 8.0 it allowed all of them.
+
+## Upgrading
+
+[CHANGELOG.md](CHANGELOG.md) lists the changes in each release and how to migrate from v0.0.7.
 
 ## Contributing
 

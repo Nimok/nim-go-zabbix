@@ -23,8 +23,8 @@ type GetParams struct {
 	Search                 map[string]string `json:"search,omitempty"`
 	SearchByAny            bool              `json:"searchByAny,omitempty"`
 	SearchWildcardsEnabled bool              `json:"searchWildcardsEnabled,omitempty"`
-	Sortfield              []string          `json:"sortfield,omitempty"`
-	Sortorder              any               `json:"sortorder,omitempty"`
+	SortField              []string          `json:"sortfield,omitempty"`
+	SortOrder              any               `json:"sortorder,omitempty"`
 	StartSearch            bool              `json:"startSearch,omitempty"`
 }
 

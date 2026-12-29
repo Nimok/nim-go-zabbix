@@ -5,11 +5,11 @@ import "context"
 type ProblemGetParams struct {
 	GetParams
 
-	EventIDs   []string `json:"eventids,omitempty"`
-	GroupIDs   []string `json:"groupids,omitempty"`
-	HostIDs    []string `json:"hostids,omitempty"`
-	ObjectIDs  []string `json:"objectids,omitempty"`
-	ActionUser []string `json:"action_userids,omitempty"`
+	EventIDs      []string `json:"eventids,omitempty"`
+	GroupIDs      []string `json:"groupids,omitempty"`
+	HostIDs       []string `json:"hostids,omitempty"`
+	ObjectIDs     []string `json:"objectids,omitempty"`
+	ActionUserIDs []string `json:"action_userids,omitempty"`
 
 	// Basic filters
 	Source       *EventSource      `json:"source,omitempty"`       // default EventSourceTrigger

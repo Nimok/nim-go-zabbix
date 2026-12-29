@@ -1,0 +1,156 @@
+# Changelog
+
+## v0.1.0
+
+What the library already covered now works correctly on Zabbix 7.0 to 8.0, and the known breaking changes are done.
+Upgrading from v0.0.7 needs code changes: see [Migrating from v0.0.7](#migrating-from-v007).
+
+### New
+
+- **Zabbix 8.0**, including its new fields, telemetry query items and the JSON value type. CI tests 7.0, 7.2, 7.4 and
+  8.0.
+- **Lists:** create and update methods take a list and send it in one request. If the server rejects one object, it
+  creates or changes none of them.
+- **Typed constants** for fields with a fixed set of values, e.g. `zabbix.SeverityHigh`.
+- **Clearing fields:** an update can set a field back to 0, clear a text and empty a list.
+- **Passing objects back:** items, hosts and maintenances from a Get method can be passed to update and create. The
+  README lists the limits.
+- **Count methods** next to every Get method, and `zabbix.SelectCount` for related objects.
+- **Select results:** every select parameter has a field for its result, e.g. `Host.ParentTemplates` and `Template.Items`.
+- **Errors:** server errors are `*zabbix.APIError`. `zabbix.ErrSessionTerminated` matches a session that has ended.
+- **Client:** `Authenticate` takes a context, `WithHTTPClient` sets your own HTTP client, and `ServerVersion` returns the
+  version of the server.
+- **Token refresher:** can be stopped and started again, and keeps the session instead of opening a new one each time.
+
+### Fixed
+
+- Updates left out fields set to 0 and empty lists, without an error.
+- `HostUpdate` with a host from `HostGet` erased the values of secret macros.
+- `Authenticate` accepted an API token that doesn't exist, and `Logout` returned an error for clients with an API token.
+- `Authenticate` had no timeout.
+- `HostCreate` and `HostUpdate` sent read-only fields, which Zabbix can store. A copy of a discovered host was marked as
+  discovered itself.
+
+### Migrating from v0.0.7
+
+Requires Go 1.26. Most changes give a compile error. Read
+[Changes without a compile error](#changes-without-a-compile-error) for the others.
+
+#### 1. Rename
+
+These commands do most of the renames (GNU sed; on macOS use `gsed`). Commit first, and check the diff: they also change
+your own names that are spelled the same.
+
+```
+gofmt -r 'zabbix.Ptr(a) -> new(a)' -w .
+find . -name '*.go' -exec sed -i -E \
+  -e 's/\b(Get|HostGet|HostGroupGet|ProxyGet|TemplateGet|TokenGenerate)Parameters\b/\1Params/g' \
+  -e 's/\bGetParametersSortOrder(ASC|DESC)\b/SortOrder\1/g' \
+  -e 's/\bSortfield\b/SortField/g; s/\bSortorder\b/SortOrder/g' \
+  -e 's/\bHostgroupGet\b/HostGroupGet/g' \
+  -e 's/\bTls(Connect|Accept|Issuer|Subject|PSK|PSKIdentity)\b/TLS\1/g' \
+  -e 's/\bTLSPsk(Identity)?\b/TLSPSK\1/g' \
+  -e 's/\bTimeoutHttpAgent\b/TimeoutHTTPAgent/g; s/\bTimeoutSnmpAgent\b/TimeoutSNMPAgent/g' \
+  -e 's/\bTimeoutSshAgent\b/TimeoutSSHAgent/g; s/\bTimeoutDbMonitor\b/TimeoutDBMonitor/g' \
+  -e 's/\b(Select|With|WithMonitored)HttpTests\b/\1HTTPTests/g; s/\bHttpTestIDs\b/HTTPTestIDs/g' \
+  -e 's/\bIPMIAuthtype\b/IPMIAuthType/g; s/\bMacAddress(A|B)\b/MACAddress\1/g' \
+  -e 's/\bSelectTimeperiods\b/SelectTimePeriods/g; s/\bActionUser\b/ActionUserIDs/g' \
+  -e 's/\b(Problem|Item)GetTag\b/TagFilter/g; s/\bItemValueMap(Mapping)?\b/ValueMap\1/g' \
+  -e 's/\bMaintenance(WithData|NoData)\b/MaintenanceType\1/g' \
+  -e 's/\bMaintenance(None|Active)\b/HostMaintenanceStatus\1/g' \
+  -e 's/\bSNMPSecurity(NoAuthNoPriv|AuthNoPriv|AuthPriv)\b/SecurityLevel\1/g' \
+  {} +
+```
+
+Two changes are left to do by hand: `TokenGenerateResponse.TokenId` is now `TokenID`, and calls with an explicit type,
+such as `zabbix.Ptr[int](5)`, become `new(5)`.
+
+#### 2. Change the method calls
+
+| v0.0.7 | v0.1.0 |
+|---|---|
+| `client.Authenticate()` | `client.Authenticate(ctx)` |
+| `ok, err := client.Logout(ctx)` | `err := client.Logout(ctx)` |
+| `HostUpdate(ctx, host)` | `HostUpdate(ctx, []zabbix.Host{host})` |
+| `ItemCreate(ctx, zabbix.ItemCreateParams{Item: item})`, and `ItemUpdate` in the same way | `ItemCreate(ctx, []zabbix.Item{item})` |
+| `MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{Maintenance: m})`, and `MaintenanceUpdate` in the same way | `MaintenanceCreate(ctx, []zabbix.Maintenance{m})` |
+| `ProxyCreate(ctx, zabbix.ProxyCreateParameters{Proxy: proxy, Hosts: hosts})` | `ProxyCreate(ctx, []zabbix.Proxy{proxy})`, with the hosts in `proxy.Hosts` |
+| `TokenCreate(ctx, token)` | `TokenCreate(ctx, []zabbix.Token{token})` |
+| `ItemDelete(ctx, zabbix.ItemDeleteParams{id})`, `MaintenanceDelete` and `TokenDelete` in the same way | `ItemDelete(ctx, []string{id})` |
+| `ProblemGet` and `MaintenanceGet` return `*[]T` | they return `[]T`: remove the `*` |
+
+Your own implementations of `zabbix.Client`, such as mocks, need the new signatures and methods.
+
+#### 3. Change the field types
+
+**Pointers.** A field is a pointer if 0 or an empty text is a valid value. Set it with `new(...)`; it's `nil` if the
+server didn't return it.
+
+| Type | Fields that are now pointers |
+|---|---|
+| `Host` | `Description`, `InventoryMode`, `IPMIAuthType`, `IPMIUsername`, `IPMIPassword`, `TLSIssuer`, `TLSSubject` |
+| `Inventory` | `MACAddressA`, `MACAddressB` |
+| `InterfaceDetails` | `Bulk`, `SecurityName`, `SecurityLevel`, `AuthProtocol`, `AuthPassphrase`, `PrivProtocol`, `PrivPassphrase`, `ContextName` |
+| `Item` | `AuthType`, `Description`, `HTTPProxy`, `InventoryLink`, `IPMISensor`, `OutputFormat`, `Password`, `PostType`, `Posts`, `RequestMethod`, `RetrieveMode`, `SSLCertFile`, `SSLKeyFile`, `SSLKeyPassword`, `StatusCodes`, `Timeout`, `TrapperHosts`, `Units`, `Username` |
+| `Macro` | `Value`, `Description` |
+| `Maintenance` | `Description`, `MaintenanceType`, `TagsEvalType` |
+| `MaintenanceProblemTag` | `Operator` |
+| `Proxy` | `AllowedAddresses`, `CustomTimeouts`, `Description`, `OperatingMode`, `TLSIssuer`, `TLSSubject` |
+| `Template` | `Description`, `VendorName`, `VendorVersion` |
+| `TemplateGetParams` | `EvalType` |
+| `Token` | `ExpiresAt`, `Status` |
+
+`ProblemGetParams.Action` is no longer a pointer.
+
+**Typed constants.** Fields with a fixed set of values have their own type instead of `int` or `string`, and so do the
+constants. Code that sets a field with its constants still compiles, apart from the pointers above. A plain number in a
+variable needs a conversion, e.g. `zabbix.HostStatus(n)`. These need another change:
+
+| v0.0.7 | v0.1.0 |
+|---|---|
+| `problem.Severity == "4"`; also `Source`, `Object` and the fields of `ProblemAcknowledge` | `problem.Severity == zabbix.SeverityHigh` |
+| `problem.Acknowledged == "1"`, `problem.Suppressed == "1"` | `problem.Acknowledged`, `problem.Suppressed` (`bool`) |
+| `history.Severity == "4"` | `history.Severity == zabbix.LogSeverityError` |
+| `Item.AllowTraps`, `FollowRedirects`, `VerifyHost`, `VerifyPeer`: `zabbix.Ptr(1)` | `new(zabbix.ItemOptionOn)` |
+| `HostInterface.Available == zabbix.AvailabilityAvailable` | `== zabbix.InterfaceStateAvailable` |
+| `TemplateGetParameters.Tags: []map[string]string{{"tag": "a"}}` | `Tags: []zabbix.TagFilter{{Tag: "a"}}` |
+| `InterfaceDetails.MaxRepetitions: 10` | `MaxRepetitions: "10"` |
+
+`HostInterface` values can't be compared with `==` any more, because the type has list fields.
+
+#### 4. Replace what was removed
+
+| Removed | Use instead |
+|---|---|
+| `GetParameters.CountOutput` | the Count methods, e.g. `HostCount` |
+| `GetParameters.PreserveKeys` | nothing; it never returned usable results |
+| `SelectHosts`, `SelectItems` and `SelectTriggers` in `GetParameters` | the same field in the parameters of the method, if the method supports it |
+| `SortField` in `HostGroupGetParameters`, `ProxyGetParameters` and `TemplateGetParameters` | `GetParams.SortField` |
+| `SelectGroups` in `HostGetParameters` and `MaintenanceGetParams` | `SelectHostGroups` |
+| `HostGetParameters.SelectDiscoveryRule`, `HostGroupGetParameters.SelectHostPrototypes`, `ProxyGetParameters.SelectProxyGroup` | nothing; their results were never returned |
+| `HostGetParameters`: `ApplicationIDs`, `WithApplications`, `SelectApplications`, `SelectScreens`, `ProxyHosts` | nothing; Zabbix 7.0 doesn't have them |
+| `AuthRequest`, `LogoutSuccess` | nothing |
+
+#### Changes without a compile error
+
+- **Empty lists are sent.** An update with an empty list that isn't `nil` removes all entries: `HostUpdate` with
+  `Interfaces: []zabbix.HostInterface{}` deletes every interface. It used to be ignored. Leave the list `nil` to keep it.
+- **Timeout:** a request that takes longer than 60 seconds fails. Set another timeout with `WithHTTPClient`.
+- **`Authenticate` with an API token** returns an error if the token doesn't exist, is disabled or has expired. A session
+  ID passed as an API token is rejected.
+- **`Authenticate` with a password** keeps a session that is still alive. It returns an error if it can't check the
+  session.
+- **Login errors** have another text: `auth failed: API error: <code> - <message> <details>`. Use `errors.As` with
+  `*zabbix.APIError` instead of comparing texts.
+- **Macros** from `HostGet` are updated in place. A `HostMacroID` is only valid on its own host, so clear it to copy a
+  macro to another existing host. Creating a macro without a `Value` fails; use `new("")` for an empty one.
+- **`HostUpdate`** returns an error if an interface belongs to another host. The server would delete the host's own
+  interfaces.
+- **`HostCreate`, `HostUpdate` and `HostMassAdd`** send only the ID of the groups and templates you pass. Other
+  fields are left out, where the server used to return an error. Read-only fields of the host are left out too.
+- **`ProxyCreate`** fails without an `OperatingMode`. It used to create an active proxy.
+- **`HostInterfaceCreate`, `HostInterfaceUpdate` and `HostInterfaceDelete`** return `zabbix.ErrMethodRemoved` on Zabbix
+  8.0, which doesn't have these methods. The README describes what to use instead.
+- **Encoding results to JSON yourself:** `Problem`, `ProblemAcknowledge` and `History.Severity` have numbers and booleans
+  where they had strings.
+- **Comparing `Macro` values with `==`** compares pointers, so two fetches of the same macro are never equal.

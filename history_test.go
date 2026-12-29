@@ -76,7 +76,7 @@ func waitForHistory(t *testing.T, ctx context.Context, client zabbix.Client, ite
 		history, err := client.HistoryGet(ctx, zabbix.HistoryGetParams{
 			GetParams: zabbix.GetParams{
 				Output:    "extend",
-				Sortfield: []string{"clock"},
+				SortField: []string{"clock"},
 			},
 			History: new(valueType),
 			ItemIDs: []string{itemID},
@@ -149,8 +149,8 @@ func TestGetHistory(t *testing.T) {
 	history, err := client.HistoryGet(ctx, zabbix.HistoryGetParams{
 		GetParams: zabbix.GetParams{
 			Output:    "extend",
-			Sortfield: []string{"clock"},
-			Sortorder: "DESC",
+			SortField: []string{"clock"},
+			SortOrder: "DESC",
 		},
 		History:  new(zabbix.ItemValueTypeFloat),
 		HostIDs:  []string{"10084"},

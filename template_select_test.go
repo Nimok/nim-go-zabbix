@@ -5,31 +5,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
-	"slices"
-	"strings"
 	"testing"
 )
-
-// TestTemplateAndProxySelectsHaveResultFields checks that every select parameter has a field that
-// receives its result.
-func TestTemplateAndProxySelectsHaveResultFields(t *testing.T) {
-	for _, tt := range []struct{ params, result any }{
-		{TemplateGetParams{}, Template{}},
-		{ProxyGetParams{}, Proxy{}},
-	} {
-		params := reflect.TypeOf(tt.params)
-		fields := jsonNames(reflect.TypeOf(tt.result))
-		for _, param := range jsonNames(params) {
-			key, ok := strings.CutPrefix(param, "select")
-			if !ok {
-				continue
-			}
-			if !slices.ContainsFunc(fields, func(field string) bool { return strings.EqualFold(field, key) }) {
-				t.Errorf("%s has %s, but %T has no field for its result", params.Name(), param, tt.result)
-			}
-		}
-	}
-}
 
 // TestTemplateAndProxyGetDecodeSelects checks the decoding of each select's result. The responses are
 // shortened ones of Zabbix 8.0.

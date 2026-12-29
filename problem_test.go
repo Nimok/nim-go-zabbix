@@ -30,8 +30,8 @@ func TestGetProblems(t *testing.T) {
 		GetParams: zabbix.GetParams{
 			Output:    "extend",
 			Limit:     10,
-			Sortfield: []string{"eventid"},
-			Sortorder: "DESC",
+			SortField: []string{"eventid"},
+			SortOrder: "DESC",
 		},
 		Recent: &recent,
 		HostIDs: []string{
