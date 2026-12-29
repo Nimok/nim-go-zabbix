@@ -2,7 +2,14 @@
 
 ## Running the tests
 
-The tests are integration tests and need a running Zabbix. With Docker running:
+The unit tests don't need a Zabbix:
+
+```
+go test ./...
+```
+
+The integration tests need a running Zabbix, so they are only built with the `integration` build tag. With Docker
+running, this runs both:
 
 ```
 make test-integration                     # fresh Zabbix 7.2, run all tests, tear down
@@ -13,9 +20,16 @@ To iterate on a single test, keep the stack up:
 
 ```
 make zabbix-up ZABBIX_VERSION=7.4   # fresh, empty DB; waits until the API accepts logins
-go test -run TestHostGet ./...      # or run from your IDE
+go test -tags integration -run TestHostGet ./...
 make zabbix-down
 ```
+
+Without the tag, `go test` doesn't find the integration tests; it prints "no tests to run" and still passes. To run them
+from VS Code, set `"go.buildTags": "integration"`. In other editors, pass `-tags=integration` both to the command that
+runs the tests and to gopls (`"buildFlags": ["-tags=integration"]`).
+
+Start a new test file that uses the live Zabbix with `//go:build integration`. Without it, the file doesn't compile in
+`go test ./...`, because the connection settings are defined in `zabbix_test.go`, which has the tag.
 
 The stack's database is on tmpfs, so `zabbix-up` always starts clean and switching versions
 (downgrades included) just works. The frontend is on http://localhost:8282 (Admin / zabbix).
