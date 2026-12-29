@@ -215,8 +215,10 @@ also be passed back, with these limits:
   `nil`.
 - `ItemUpdate` rejects an item as `ItemGet` returns it, because it contains read-only fields such as `HostID` and
   `LastValue` ([#93](https://github.com/Nimok/nim-go-zabbix/issues/93)). Build a new `Item` instead.
-- `MaintenanceUpdate` rejects a maintenance fetched with `SelectHostGroups`, unless you set `ReturnedHostGroups` to
-  `nil`. Fetch time periods with `SelectTimeperiods: zabbix.SelectExtendedOutput` if you pass them back.
+- `MaintenanceGet` returns host groups in `HostGroups`, and with their names in `ReturnedHostGroups`. Change `HostGroups`:
+  `MaintenanceUpdate` and `MaintenanceCreate` ignore the other one.
+- Fetch the time periods, tags and event names of a maintenance with `zabbix.SelectExtendedOutput` if you pass them back.
+  The server fills in defaults for missing fields, e.g. a period without its type becomes a one-time one.
 
 To change one macro of a host, get the host with `SelectMacros: zabbix.SelectExtendedOutput`, change that macro and pass the
 full list to `HostUpdate`; macros left out are deleted. The server never returns the value of a secret macro, so its

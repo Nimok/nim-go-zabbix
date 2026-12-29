@@ -161,13 +161,15 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 			api.call(t, "maintenance.create", map[string]any{
 				"name": fmt.Sprintf("test-round-trip-%d-%s", typ, suffix), "maintenance_type": typ,
 				"active_since": now, "active_till": now + 3600, "hosts": []any{map[string]any{"hostid": hostID}},
+				"groups":      []any{map[string]any{"groupid": "2"}},
 				"timeperiods": periods,
 			}, &m)
 			t.Cleanup(func() { api.call(t, "maintenance.delete", m.MaintenanceIDs, nil) })
-			get := func() zabbix.Maintenance {
+			get := func(ids []string) zabbix.Maintenance {
 				t.Helper()
-				params := zabbix.MaintenanceGetParams{GetParams: extend, MaintenanceIDs: m.MaintenanceIDs,
-					SelectHosts: []string{"hostid"}, SelectTags: zabbix.SelectExtendedOutput, SelectTimeperiods: zabbix.SelectExtendedOutput}
+				params := zabbix.MaintenanceGetParams{GetParams: extend, MaintenanceIDs: ids,
+					SelectHosts: []string{"hostid"}, SelectHostGroups: zabbix.SelectExtendedOutput,
+					SelectTags: zabbix.SelectExtendedOutput, SelectTimePeriods: zabbix.SelectExtendedOutput}
 				if client.ServerVersion().AtLeast(8, 0) {
 					params.SelectTriggers, params.SelectEventNames = []string{"triggerid"}, zabbix.SelectExtendedOutput
 				}
@@ -177,23 +179,27 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 				}
 				return got[0]
 			}
-			before := get()
-			if len(before.TimePeriods) != len(periods) {
-				t.Fatalf("MaintenanceGet() returned %d time periods, want %d", len(before.TimePeriods), len(periods))
+			before := get(m.MaintenanceIDs)
+			if len(before.TimePeriods) != len(periods) || len(before.HostGroups) != 1 {
+				t.Fatalf("MaintenanceGet() returned %d time periods and %d host groups, want %d and 1",
+					len(before.TimePeriods), len(before.HostGroups), len(periods))
 			}
 			update := before
-			if _, err := client.MaintenanceUpdate(ctx, zabbix.MaintenanceUpdateParams{Maintenance: update}); err != nil {
+			if _, err := client.MaintenanceUpdate(ctx, []zabbix.Maintenance{update}); err != nil {
 				t.Fatalf("MaintenanceUpdate() with the maintenance from MaintenanceGet: %v", err)
 			}
-			checkUnchanged(t, before, get())
+			checkUnchanged(t, before, get(m.MaintenanceIDs))
 
 			clone := update
 			clone.MaintenanceID, clone.Name = "", before.Name+" copy"
-			created, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{clone})
+			created, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{clone})
 			if err != nil {
 				t.Fatalf("MaintenanceCreate() with the maintenance from MaintenanceGet: %v", err)
 			}
 			t.Cleanup(func() { api.call(t, "maintenance.delete", created.MaintenanceIDs, nil) })
+			copied := get(created.MaintenanceIDs)
+			copied.MaintenanceID, copied.Name = before.MaintenanceID, before.Name
+			checkUnchanged(t, before, copied)
 		})
 	}
 }
