@@ -65,7 +65,7 @@ func TestItemGetInheritedTags(t *testing.T) {
 		}
 	})
 
-	itemResp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{Item: zabbix.Item{
+	itemResp, err := client.ItemCreate(ctx, []zabbix.Item{{
 		HostID:    hostID,
 		Name:      "inherited tags",
 		Key:       "test.inherited.tags",

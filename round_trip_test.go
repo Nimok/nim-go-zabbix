@@ -130,7 +130,7 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 			before := get()
 			update := before
 			update.HostID, update.TemplateID, update.LastValue, update.PrevValue = "", "", "", "" // item.update rejects them
-			if _, err := client.ItemUpdate(ctx, zabbix.ItemUpdateParams{Item: update}); err != nil {
+			if _, err := client.ItemUpdate(ctx, []zabbix.Item{update}); err != nil {
 				t.Fatalf("ItemUpdate() with the item from ItemGet: %v", err)
 			}
 			checkUnchanged(t, before, get())
@@ -138,7 +138,7 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 			clone := update
 			clone.ItemID, clone.HostID = "", cloneHostID
 			clone.InterfaceID = cloneInterfaceIDs[interfaceTypes[before.InterfaceID]]
-			if _, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{clone}); err != nil {
+			if _, err := client.ItemCreate(ctx, []zabbix.Item{clone}); err != nil {
 				t.Errorf("ItemCreate() with the item from ItemGet: %v", err)
 			}
 		})

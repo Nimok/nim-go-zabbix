@@ -47,7 +47,7 @@ func TestCreateTelemetryQueryItem(t *testing.T) {
 	}
 
 	suffix := time.Now().Format("20060102150405.000000")
-	resp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{Item: zabbix.Item{
+	resp, err := client.ItemCreate(ctx, []zabbix.Item{{
 		HostID:        "10084",
 		Name:          "Test telemetry query " + suffix,
 		Key:           "test.telemetry[" + suffix + "]",
@@ -122,7 +122,7 @@ func TestCreateTelemetryQueryItem(t *testing.T) {
 	}
 
 	// Columns and Conditions left nil must still be accepted (sent as []).
-	if _, err := client.ItemUpdate(ctx, zabbix.ItemUpdateParams{Item: zabbix.Item{
+	if _, err := client.ItemUpdate(ctx, []zabbix.Item{{
 		ItemID: itemID,
 		Query: &zabbix.ItemTelemetryQuery{
 			SignalType:        zabbix.ItemTelemetrySignalLogs,

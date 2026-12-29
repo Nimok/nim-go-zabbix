@@ -133,7 +133,7 @@ func TestItemUpdateClearsFields(t *testing.T) {
 				return got[0]
 			}, func(i zabbix.Item) error {
 				i.ItemID = created.ItemIDs[0]
-				_, err := client.ItemUpdate(t.Context(), zabbix.ItemUpdateParams{Item: i})
+				_, err := client.ItemUpdate(t.Context(), []zabbix.Item{i})
 				return err
 			})
 		})

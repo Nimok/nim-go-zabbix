@@ -200,7 +200,7 @@ empty list (a `nil` list is unset). The server rejects an empty list where at le
 `Host.Groups` and `Maintenance.TimePeriods`.
 
 ```go
-_, err := client.ItemUpdate(ctx, zabbix.ItemUpdateParams{Item: zabbix.Item{
+_, err := client.ItemUpdate(ctx, []zabbix.Item{{
     ItemID:        "51066",
     Description:   new(""),                          // clear
     RequestMethod: new(zabbix.ItemRequestMethodGET), // set back to 0

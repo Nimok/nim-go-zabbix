@@ -199,14 +199,6 @@ type ItemGetParams struct {
 	SelectInheritedTags any `json:"selectInheritedTags,omitempty"` // Zabbix 8.0+; older servers ignore it
 }
 
-type ItemCreateParams struct {
-	Item
-}
-
-type ItemUpdateParams struct {
-	Item
-}
-
 type ItemDeleteParams []string
 
 type ItemCreateResponse = ItemIDsResult
@@ -233,7 +225,9 @@ func (z *zabbixClient) ItemCount(ctx context.Context, params ItemGetParams) (int
 	return z.count(ctx, "item.get", params)
 }
 
-func (z *zabbixClient) ItemCreate(ctx context.Context, params ItemCreateParams) (*ItemCreateResponse, error) {
+// ItemCreate creates the items in one request and returns their IDs in the same order. If the server
+// rejects one item, it creates none of them.
+func (z *zabbixClient) ItemCreate(ctx context.Context, params []Item) (*ItemCreateResponse, error) {
 
 	var result ItemCreateResponse
 
@@ -245,7 +239,9 @@ func (z *zabbixClient) ItemCreate(ctx context.Context, params ItemCreateParams) 
 	return &result, nil
 }
 
-func (z *zabbixClient) ItemUpdate(ctx context.Context, params ItemUpdateParams) (*ItemUpdateResponse, error) {
+// ItemUpdate updates the items in one request and returns their IDs in the same order. If the server
+// rejects one item, it changes none of them.
+func (z *zabbixClient) ItemUpdate(ctx context.Context, params []Item) (*ItemUpdateResponse, error) {
 
 	var result ItemUpdateResponse
 

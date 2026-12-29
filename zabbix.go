@@ -129,8 +129,8 @@ type Client interface {
 
 	ItemGet(ctx context.Context, params ItemGetParams) ([]Item, error)
 	ItemCount(ctx context.Context, params ItemGetParams) (int, error)
-	ItemCreate(ctx context.Context, params ItemCreateParams) (*ItemCreateResponse, error)
-	ItemUpdate(ctx context.Context, params ItemUpdateParams) (*ItemUpdateResponse, error)
+	ItemCreate(ctx context.Context, params []Item) (*ItemCreateResponse, error)
+	ItemUpdate(ctx context.Context, params []Item) (*ItemUpdateResponse, error)
 	ItemDelete(ctx context.Context, params ItemDeleteParams) (*ItemDeleteResponse, error)
 
 	HistoryGet(ctx context.Context, params HistoryGetParams) ([]History, error)
