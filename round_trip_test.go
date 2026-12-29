@@ -182,14 +182,14 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 				t.Fatalf("MaintenanceGet() returned %d time periods, want %d", len(before.TimePeriods), len(periods))
 			}
 			update := before
-			if _, err := client.MaintenanceUpdate(ctx, zabbix.MaintenanceUpdateParams{Maintenance: update}); err != nil {
+			if _, err := client.MaintenanceUpdate(ctx, []zabbix.Maintenance{update}); err != nil {
 				t.Fatalf("MaintenanceUpdate() with the maintenance from MaintenanceGet: %v", err)
 			}
 			checkUnchanged(t, before, get())
 
 			clone := update
 			clone.MaintenanceID, clone.Name = "", before.Name+" copy"
-			created, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{clone})
+			created, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{clone})
 			if err != nil {
 				t.Fatalf("MaintenanceCreate() with the maintenance from MaintenanceGet: %v", err)
 			}

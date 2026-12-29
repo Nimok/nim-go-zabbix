@@ -42,8 +42,8 @@ func TestGetMaintenance(t *testing.T) {
 	// A fresh Zabbix has no maintenances, so create one with a host, a group and a tag
 	// for the select parameters to return.
 	now := time.Now().Unix()
-	resp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{
-		zabbix.Maintenance{
+	resp, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{
+		{
 			Name:            "Test Maintenance Get " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
@@ -120,8 +120,8 @@ func TestUpdateMaintenance(t *testing.T) {
 	}
 
 	now := time.Now().Unix()
-	createResp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{
-		zabbix.Maintenance{
+	createResp, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{
+		{
 			Name:            "Test Maintenance Update " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
@@ -159,8 +159,8 @@ func TestUpdateMaintenance(t *testing.T) {
 	}()
 
 	updatedDescription := "after update"
-	_, err = client.MaintenanceUpdate(ctx, zabbix.MaintenanceUpdateParams{
-		zabbix.Maintenance{
+	_, err = client.MaintenanceUpdate(ctx, []zabbix.Maintenance{
+		{
 			MaintenanceID: createResp.MaintenanceIDs[0],
 			Description:   new(updatedDescription),
 		},
@@ -205,8 +205,8 @@ func TestDeleteMaintenance(t *testing.T) {
 	}
 
 	now := time.Now().Unix()
-	createResp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{
-		zabbix.Maintenance{
+	createResp, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{
+		{
 			Name:            "Test Maintenance Delete " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
@@ -297,8 +297,8 @@ func TestCreateMaintenance(t *testing.T) {
 	groupID := groups[0].GroupID
 
 	now := time.Now().Unix()
-	resp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{
-		zabbix.Maintenance{
+	resp, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{
+		{
 			Name:            "Test Maintenance Create " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
@@ -384,8 +384,8 @@ func TestMaintenanceTriggersAndEventNames(t *testing.T) {
 	targetID, otherID, unusedID := triggerIDs[0], triggerIDs[1], triggerIDs[2]
 
 	now := time.Now().Unix()
-	resp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{
-		zabbix.Maintenance{
+	resp, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{
+		{
 			Name:            "Test Maintenance Triggers " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
@@ -451,8 +451,8 @@ func TestMaintenanceTriggersAndEventNames(t *testing.T) {
 	}
 
 	// Update replaces the trigger list.
-	if _, err := client.MaintenanceUpdate(ctx, zabbix.MaintenanceUpdateParams{
-		zabbix.Maintenance{
+	if _, err := client.MaintenanceUpdate(ctx, []zabbix.Maintenance{
+		{
 			MaintenanceID: maintenanceID,
 			Triggers:      []zabbix.TriggerRef{{TriggerID: otherID}},
 		},

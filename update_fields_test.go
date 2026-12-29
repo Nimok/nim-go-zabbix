@@ -71,7 +71,7 @@ func TestUpdateRequestFields(t *testing.T) {
 		want  string
 	}{
 		{"unset item", ItemUpdateParams{Item{ItemID: "1"}}, `{"itemid":"1"}`},
-		{"unset maintenance", MaintenanceUpdateParams{Maintenance{MaintenanceID: "1"}}, `{"maintenanceid":"1"}`},
+		{"unset maintenance", maintenancesToSend([]Maintenance{{MaintenanceID: "1"}}), `[{"maintenanceid":"1"}]`},
 		{"unset host", Host{HostID: "1"}, `{"hostid":"1"}`},
 		{"cleared item", ItemUpdateParams{Item{ItemID: "1", Tags: []Tag{}, Description: new(""), RequestMethod: new(ItemRequestMethodGET)}},
 			`{"itemid":"1","description":"","request_method":0,"tags":[]}`},

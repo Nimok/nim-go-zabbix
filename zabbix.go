@@ -123,8 +123,8 @@ type Client interface {
 
 	MaintenanceGet(ctx context.Context, params MaintenanceGetParams) ([]Maintenance, error)
 	MaintenanceCount(ctx context.Context, params MaintenanceGetParams) (int, error)
-	MaintenanceCreate(ctx context.Context, params MaintenanceCreateParams) (*MaintenanceCreateResponse, error)
-	MaintenanceUpdate(ctx context.Context, params MaintenanceUpdateParams) (*MaintenanceUpdateResponse, error)
+	MaintenanceCreate(ctx context.Context, params []Maintenance) (*MaintenanceCreateResponse, error)
+	MaintenanceUpdate(ctx context.Context, params []Maintenance) (*MaintenanceUpdateResponse, error)
 	MaintenanceDelete(ctx context.Context, params MaintenanceDeleteParams) (*MaintenanceDeleteResponse, error)
 
 	ItemGet(ctx context.Context, params ItemGetParams) ([]Item, error)

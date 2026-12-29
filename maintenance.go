@@ -110,14 +110,6 @@ type MaintenanceGetParams struct {
 	SelectEventNames  any `json:"selectEventNames,omitempty"` // Zabbix 8.0+; result goes to Maintenance.EventNames
 }
 
-type MaintenanceCreateParams struct {
-	Maintenance
-}
-
-type MaintenanceUpdateParams struct {
-	Maintenance
-}
-
 type MaintenanceDeleteParams []string
 
 type MaintenanceCreateResponse = MaintenanceIDsResult
@@ -179,12 +171,23 @@ func (m Maintenance) withoutUnusedEvery() Maintenance {
 	return m
 }
 
-func (z *zabbixClient) MaintenanceCreate(ctx context.Context, params MaintenanceCreateParams) (*MaintenanceCreateResponse, error) {
+// maintenancesToSend returns copies of maintenances without the values that MaintenanceGet returns but
+// the server rejects.
+func maintenancesToSend(maintenances []Maintenance) []Maintenance {
+	toSend := make([]Maintenance, len(maintenances))
+	for i, m := range maintenances {
+		toSend[i] = m.withoutUnusedFilters().withoutUnusedEvery()
+	}
+	return toSend
+}
 
-	params.Maintenance = params.withoutUnusedFilters().withoutUnusedEvery()
+// MaintenanceCreate creates the maintenances and returns their IDs in the same order. If one of them is
+// invalid, none is created.
+func (z *zabbixClient) MaintenanceCreate(ctx context.Context, params []Maintenance) (*MaintenanceCreateResponse, error) {
+
 	var result MaintenanceCreateResponse
 
-	err := z.makeRequest(ctx, "maintenance.create", params, &result)
+	err := z.makeRequest(ctx, "maintenance.create", maintenancesToSend(params), &result)
 	if err != nil {
 		return nil, err
 	}
@@ -192,12 +195,13 @@ func (z *zabbixClient) MaintenanceCreate(ctx context.Context, params Maintenance
 	return &result, nil
 }
 
-func (z *zabbixClient) MaintenanceUpdate(ctx context.Context, params MaintenanceUpdateParams) (*MaintenanceUpdateResponse, error) {
+// MaintenanceUpdate updates the maintenances and returns their IDs in the same order. If one of them is
+// invalid, none is changed.
+func (z *zabbixClient) MaintenanceUpdate(ctx context.Context, params []Maintenance) (*MaintenanceUpdateResponse, error) {
 
-	params.Maintenance = params.withoutUnusedFilters().withoutUnusedEvery()
 	var result MaintenanceUpdateResponse
 
-	err := z.makeRequest(ctx, "maintenance.update", params, &result)
+	err := z.makeRequest(ctx, "maintenance.update", maintenancesToSend(params), &result)
 	if err != nil {
 		return nil, err
 	}

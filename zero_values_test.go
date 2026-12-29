@@ -113,7 +113,7 @@ func TestMaintenanceTagOperatorEqualsIsStored(t *testing.T) {
 	}
 
 	now := time.Now().Unix()
-	resp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{zabbix.Maintenance{
+	resp, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{{
 		Name:        "Test Maintenance Tag Equals " + time.Now().Format("20060102150405.000000"),
 		ActiveSince: now + 60,
 		ActiveTill:  now + 3600,
