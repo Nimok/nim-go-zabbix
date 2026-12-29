@@ -52,7 +52,7 @@ func TestHostUpdateKeepsSecretMacro(t *testing.T) {
 		t.Errorf("HostGet() secret macro has value %v and type %v, want no value and type %d", deref(secret.Value), deref(secret.Type), zabbix.MacroTypeSecret)
 	}
 	before["{$PLAIN}"].Value, before["{$PLAIN}"].Description = new("new"), new("")
-	if _, err := client.HostUpdate(ctx, zabbix.Host{HostID: hostID, Macros: macros}); err != nil {
+	if _, err := client.HostUpdate(ctx, []zabbix.Host{{HostID: hostID, Macros: macros}}); err != nil {
 		t.Fatalf("HostUpdate() with the macros from HostGet: %v", err)
 	}
 	_, after := getMacros()
@@ -71,7 +71,7 @@ func TestHostUpdateKeepsSecretMacro(t *testing.T) {
 
 	// Without its ID the secret would be replaced, so the server must refuse instead of storing "".
 	after["{$SECRET}"].HostMacroID = ""
-	if _, err := client.HostUpdate(ctx, zabbix.Host{HostID: hostID, Macros: []zabbix.Macro{*after["{$SECRET}"]}}); err == nil {
+	if _, err := client.HostUpdate(ctx, []zabbix.Host{{HostID: hostID, Macros: []zabbix.Macro{*after["{$SECRET}"]}}}); err == nil {
 		t.Error("HostUpdate() with a secret macro without ID and value: no error, want the server's")
 	}
 
@@ -94,7 +94,7 @@ func TestHostUpdateKeepsSecretMacro(t *testing.T) {
 	if copied[0].HostMacroID == "" {
 		t.Error("HostCreate() changed the caller's macros")
 	}
-	if _, err := client.HostUpdate(ctx, zabbix.Host{HostID: cloned.HostIDs[0], Macros: []zabbix.Macro{}}); err != nil {
+	if _, err := client.HostUpdate(ctx, []zabbix.Host{{HostID: cloned.HostIDs[0], Macros: []zabbix.Macro{}}}); err != nil {
 		t.Fatalf("HostUpdate() removing the macros: %v", err)
 	}
 	if _, err := client.HostMassAdd(ctx, zabbix.HostMassAddParams{Hosts: []zabbix.Host{{HostID: cloned.HostIDs[0]}}, Macros: copied}); err != nil {

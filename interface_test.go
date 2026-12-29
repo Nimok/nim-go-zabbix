@@ -178,7 +178,7 @@ func TestHostInterfacesManagedThroughHost(t *testing.T) {
 	// Update: host.update replaces the host's interfaces with the given list. Interfaces
 	// passed with their interfaceid are updated in place and keep their ID.
 	agent.Port = "10051"
-	_, err = client.HostUpdate(ctx, zabbix.Host{HostID: hostID, Interfaces: []zabbix.HostInterface{*agent, *snmp}})
+	_, err = client.HostUpdate(ctx, []zabbix.Host{{HostID: hostID, Interfaces: []zabbix.HostInterface{*agent, *snmp}}})
 	if err != nil {
 		t.Fatal("host update (change port) failed:", err)
 	}
@@ -193,7 +193,7 @@ func TestHostInterfacesManagedThroughHost(t *testing.T) {
 	}
 
 	// Remove: interfaces left out of host.update are deleted.
-	_, err = client.HostUpdate(ctx, zabbix.Host{HostID: hostID, Interfaces: []zabbix.HostInterface{*updated}})
+	_, err = client.HostUpdate(ctx, []zabbix.Host{{HostID: hostID, Interfaces: []zabbix.HostInterface{*updated}}})
 	if err != nil {
 		t.Fatal("host update (remove SNMP) failed:", err)
 	}
@@ -242,7 +242,7 @@ func TestInterfaceStatusIsNotSent(t *testing.T) {
 	update := polled(zabbix.InterfaceTypeAgent, "10051")
 	update.InterfaceID, update.HostID = agent.InterfaceID, hostID
 	list := []zabbix.HostInterface{update}
-	if _, err := client.HostUpdate(ctx, zabbix.Host{HostID: hostID, Interfaces: list}); err != nil {
+	if _, err := client.HostUpdate(ctx, []zabbix.Host{{HostID: hostID, Interfaces: list}}); err != nil {
 		t.Fatalf("HostUpdate() error: %v", err)
 	}
 	if got := checkPort(t, hostID, zabbix.InterfaceTypeAgent, "10051"); got.InterfaceID != agent.InterfaceID {

@@ -144,7 +144,7 @@ func TestHostCreateAndUpdate(t *testing.T) {
 		Status:      &updatedStatus,
 	}
 
-	_, err = client.HostUpdate(ctx, updatedHost)
+	_, err = client.HostUpdate(ctx, []zabbix.Host{updatedHost})
 	if err != nil {
 		t.Log(err)
 		t.Fail()

@@ -170,7 +170,7 @@ func TestHostUpdateClearsFields(t *testing.T) {
 		return got[0]
 	}, func(h zabbix.Host) error {
 		h.HostID = hostID
-		_, err := client.HostUpdate(t.Context(), h)
+		_, err := client.HostUpdate(t.Context(), []zabbix.Host{h})
 		return err
 	})
 }
@@ -188,7 +188,7 @@ func TestHostUpdateClearsInventory(t *testing.T) {
 		api.call(t, "host.get", map[string]any{"hostids": hostID, "selectInventory": "extend"}, &got)
 		return got[0].Inventory
 	}, func(i zabbix.Inventory) error {
-		_, err := client.HostUpdate(t.Context(), zabbix.Host{HostID: hostID, Inventory: &i})
+		_, err := client.HostUpdate(t.Context(), []zabbix.Host{{HostID: hostID, Inventory: &i}})
 		return err
 	})
 }
@@ -213,7 +213,7 @@ func TestDisableInventoryOfFetchedHost(t *testing.T) {
 		t.Fatal("HostGet() returned no inventory; the test needs one")
 	}
 	host.InventoryMode = new(zabbix.InventoryDisabled)
-	if _, err := client.HostUpdate(t.Context(), host); err != nil {
+	if _, err := client.HostUpdate(t.Context(), []zabbix.Host{host}); err != nil {
 		t.Fatalf("HostUpdate() disabling the inventory: %v", err)
 	}
 	if mode := get().InventoryMode; mode == nil || *mode != zabbix.InventoryDisabled {
@@ -233,7 +233,7 @@ func TestDisableInventoryOfFetchedHost(t *testing.T) {
 
 	// A property with a value is a mistake the server should report.
 	host.HostID, host.Inventory = hostID, &zabbix.Inventory{MacAddressA: new("a")}
-	if _, err := client.HostUpdate(t.Context(), host); err == nil {
+	if _, err := client.HostUpdate(t.Context(), []zabbix.Host{host}); err == nil {
 		t.Error("HostUpdate() with a disabled inventory and a property set: no error, want the server's")
 	}
 }
@@ -268,7 +268,7 @@ func TestHostUpdateDowngradesSNMPv3(t *testing.T) {
 			return err
 		}
 		change(&interfaces[0].Details)
-		_, err = client.HostUpdate(t.Context(), zabbix.Host{HostID: hostID, Interfaces: interfaces})
+		_, err = client.HostUpdate(t.Context(), []zabbix.Host{{HostID: hostID, Interfaces: interfaces}})
 		return err
 	})
 }

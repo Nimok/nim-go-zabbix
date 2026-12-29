@@ -59,7 +59,7 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 		if len(before.Macros) != 2 {
 			t.Fatalf("HostGet() returned %d macros, want 2", len(before.Macros))
 		}
-		if _, err := client.HostUpdate(ctx, before); err != nil {
+		if _, err := client.HostUpdate(ctx, []zabbix.Host{before}); err != nil {
 			t.Fatalf("HostUpdate() with the host from HostGet: %v", err)
 		}
 		checkUnchanged(t, before, getHost(t, hostID))

@@ -93,7 +93,7 @@ type Client interface {
 	HostGet(ctx context.Context, params HostGetParameters) ([]Host, error)
 	HostCount(ctx context.Context, params HostGetParameters) (int, error)
 	HostCreate(ctx context.Context, params []Host) (*HostCreateResponse, error)
-	HostUpdate(ctx context.Context, params Host) (*HostUpdateResponse, error)
+	HostUpdate(ctx context.Context, params []Host) (*HostUpdateResponse, error)
 	HostDelete(ctx context.Context, params []string) (*HostDeleteResponse, error)
 	HostMassAdd(ctx context.Context, params HostMassAddParams) (*HostMassAddResponse, error)
 

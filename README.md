@@ -141,7 +141,7 @@ client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
 Returns errors from the Zabbix API as `*zabbix.APIError`, with the code, message and details:
 
 ```go
-_, err := client.HostUpdate(ctx, zabbix.Host{HostID: "10084", Name: "New name"})
+_, err := client.HostUpdate(ctx, []zabbix.Host{{HostID: "10084", Name: "New name"}})
 var apiErr *zabbix.APIError
 if errors.As(err, &apiErr) {
     log.Println(apiErr.Code, apiErr.Data)

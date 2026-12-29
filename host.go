@@ -134,7 +134,7 @@ type HostMassAddParams struct {
 }
 
 type HostCreateResponse struct {
-	HostIDs []string `json:"hostids"` // IDs of the created hosts
+	HostIDs []string `json:"hostids"` // IDs of the created hosts, in the order given
 }
 
 type HostDeleteResponse struct {
@@ -142,7 +142,7 @@ type HostDeleteResponse struct {
 }
 
 type HostUpdateResponse struct {
-	HostIDs []string `json:"hostids"` // IDs of the updated host
+	HostIDs []string `json:"hostids"` // IDs of the updated hosts, in the order given
 }
 
 type HostMassAddResponse struct {
@@ -159,11 +159,19 @@ func (h Host) withoutUnusedInventory() Host {
 	return h
 }
 
+// forWrite returns the host as HostCreate and HostUpdate send it. The caller's host stays as it is.
+func (h Host) forWrite() Host {
+	h = h.withoutUnusedInventory()
+	h.Interfaces = interfacesWithoutStatus(h.Interfaces)
+	return h
+}
+
+// HostCreate creates the hosts in one request and returns their IDs in the order given. If one of
+// them is rejected, none is created.
 func (z *zabbixClient) HostCreate(ctx context.Context, params []Host) (*HostCreateResponse, error) {
 	hosts := make([]Host, len(params))
 	for i, h := range params {
-		h = h.withoutUnusedInventory()
-		h.Interfaces = interfacesWithoutStatus(h.Interfaces)
+		h = h.forWrite()
 		h.Macros = macrosWithoutIDs(h.Macros)
 		hosts[i] = h
 	}
@@ -190,13 +198,17 @@ func (z *zabbixClient) HostDelete(ctx context.Context, params []string) (*HostDe
 	return &result, nil
 }
 
-func (z *zabbixClient) HostUpdate(ctx context.Context, params Host) (*HostUpdateResponse, error) {
-	params = params.withoutUnusedInventory()
-	params.Interfaces = interfacesWithoutStatus(params.Interfaces)
+// HostUpdate changes the hosts in one request and returns their IDs in the order given. If one of
+// them is rejected, none is changed.
+func (z *zabbixClient) HostUpdate(ctx context.Context, params []Host) (*HostUpdateResponse, error) {
+	hosts := make([]Host, len(params))
+	for i, h := range params {
+		hosts[i] = h.forWrite()
+	}
 
 	var result HostUpdateResponse
 
-	err := z.makeRequest(ctx, "host.update", params, &result)
+	err := z.makeRequest(ctx, "host.update", hosts, &result)
 	if err != nil {
 		return nil, err
 	}
