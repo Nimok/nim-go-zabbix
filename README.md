@@ -44,7 +44,7 @@ func main() {
 
 	// Get hosts with a filter
 	hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Filter: map[string]any{"host": "Zabbix server"},
 			Output: zabbix.SelectExtendedOutput,
 		},
@@ -178,7 +178,10 @@ field instead, e.g. `SelectInterfaces: zabbix.SelectCount` fills `Host.Interface
 ## Setting and updating fields
 
 Optional fields where the zero value is meaningful (e.g. `Item.Type`) are pointers. Set them with the built-in
-`new`, e.g. `zabbix.Item{Type: new(zabbix.ItemTypeZabbixAgent)}`. The older `zabbix.Ptr` helper is deprecated.
+`new`, e.g. `zabbix.Item{Type: new(zabbix.ItemTypeZabbixAgent)}`.
+
+Many fields with a fixed set of values have their own type and constants, e.g. `zabbix.SeverityHigh` for
+`Problem.Severity`. Combine the constants of a bitmask with `|`, e.g. `TlsAccept: zabbix.TLSPSK | zabbix.TLSCert`.
 
 Update methods leave unset fields unchanged. To clear a text field, set it to `new("")`; to clear a list, set it to an
 empty list (a `nil` list is unset). The server rejects an empty list where at least one entry is required, e.g.

@@ -40,7 +40,7 @@ func TestProxyGet(t *testing.T) {
 	filter["name"] = proxyName
 
 	proxies, err := client.ProxyGet(ctx, zabbix.ProxyGetParameters{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Filter: filter,
 			Output: "extend",
 		},
@@ -183,9 +183,9 @@ func TestProxyAPMAndTelemetryTimeout(t *testing.T) {
 	get := func(selectApm any) zabbix.Proxy {
 		t.Helper()
 		proxies, err := client.ProxyGet(ctx, zabbix.ProxyGetParameters{
-			GetParameters: zabbix.GetParameters{Output: "extend"},
-			ProxyIDs:      createResp.ProxyIDs,
-			SelectApm:     selectApm,
+			GetParams: zabbix.GetParams{Output: "extend"},
+			ProxyIDs:  createResp.ProxyIDs,
+			SelectApm: selectApm,
 		})
 		if err != nil {
 			t.Fatal(err)

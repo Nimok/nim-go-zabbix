@@ -74,7 +74,7 @@ func waitForHistory(t *testing.T, ctx context.Context, client zabbix.Client, ite
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		history, err := client.HistoryGet(ctx, zabbix.HistoryGetParams{
-			GetParameters: zabbix.GetParameters{
+			GetParams: zabbix.GetParams{
 				Output:    "extend",
 				Sortfield: []string{"clock"},
 			},
@@ -147,7 +147,7 @@ func TestGetHistory(t *testing.T) {
 
 	// Only the newest value is within the time range.
 	history, err := client.HistoryGet(ctx, zabbix.HistoryGetParams{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Output:    "extend",
 			Sortfield: []string{"clock"},
 			Sortorder: "DESC",
@@ -218,10 +218,10 @@ func TestGetHistoryMaxValueSize(t *testing.T) {
 	get := func(size *zabbix.HistoryValueSize) string {
 		t.Helper()
 		history, err := client.HistoryGet(ctx, zabbix.HistoryGetParams{
-			GetParameters: zabbix.GetParameters{Output: "extend"},
-			History:       new(jsonType),
-			ItemIDs:       []string{itemID},
-			MaxValueSize:  size,
+			GetParams:    zabbix.GetParams{Output: "extend"},
+			History:      new(jsonType),
+			ItemIDs:      []string{itemID},
+			MaxValueSize: size,
 		})
 		if err != nil {
 			t.Fatal("History get failed:", err)
@@ -279,7 +279,7 @@ func TestPushHistory(t *testing.T) {
 	}()
 
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Output: []string{"key_"},
 		},
 		ItemIDs: []string{itemID},
@@ -350,7 +350,7 @@ func TestClearHistory(t *testing.T) {
 	}
 
 	history, err := client.HistoryGet(ctx, zabbix.HistoryGetParams{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Output: "extend",
 		},
 		History: new(zabbix.ItemValueTypeText),
@@ -406,8 +406,8 @@ func TestJSONHistory(t *testing.T) {
 	})
 
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
-		GetParameters: zabbix.GetParameters{Output: []string{"value_type"}},
-		ItemIDs:       []string{itemID},
+		GetParams: zabbix.GetParams{Output: []string{"value_type"}},
+		ItemIDs:   []string{itemID},
 	})
 	if err != nil || len(items) != 1 {
 		t.Fatal("Item get failed:", err)

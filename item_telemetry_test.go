@@ -152,8 +152,8 @@ func TestCreateTelemetryQueryItem(t *testing.T) {
 func getItem(t *testing.T, ctx context.Context, client zabbix.Client, itemID string) zabbix.Item {
 	t.Helper()
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
-		GetParameters: zabbix.GetParameters{Output: "extend"},
-		ItemIDs:       []string{itemID},
+		GetParams: zabbix.GetParams{Output: "extend"},
+		ItemIDs:   []string{itemID},
 	})
 	if err != nil {
 		t.Fatal("Item get failed:", err)

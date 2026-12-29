@@ -31,7 +31,7 @@ type HostGroupDiscovery struct {
 }
 
 type HostGroupGetParameters struct {
-	GetParameters
+	GetParams
 
 	GraphIDs                      []string `json:"graphids,omitempty"`
 	GroupIDs                      []string `json:"groupids,omitempty"`

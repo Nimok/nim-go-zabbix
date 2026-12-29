@@ -151,7 +151,7 @@ func interfacesWithoutStatus(interfaces []HostInterface) []HostInterface {
 }
 
 type HostInterfaceGetParams struct {
-	GetParameters
+	GetParams
 
 	HostIDs      []string `json:"hostids,omitempty"`      // string or []string
 	InterfaceIDs []string `json:"interfaceids,omitempty"` // string or []string

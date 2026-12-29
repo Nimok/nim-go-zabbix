@@ -60,7 +60,7 @@ func TestGetItem(t *testing.T) {
 	}
 
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Output: "extend",
 		},
 		HostIDs:             []string{"10084"},
@@ -120,7 +120,7 @@ func TestGetItemSelects(t *testing.T) {
 	// Zabbix returns [] instead of an object for an empty valuemap/discoveryRule/itemDiscovery,
 	// so this also checks that those decode to nil.
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Output: "extend",
 		},
 		HostIDs:             []string{"10084"},
@@ -195,7 +195,7 @@ func TestCreateItem(t *testing.T) {
 	}()
 
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Output: "extend",
 		},
 		ItemIDs:             []string{itemID},
@@ -282,7 +282,7 @@ func TestCreateDependentItem(t *testing.T) {
 	}
 
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Output: "extend",
 		},
 		ItemIDs: resp.ItemIDs,
@@ -336,7 +336,7 @@ func TestCreateItemPreprocessingDefaultErrorHandler(t *testing.T) {
 	defer client.ItemDelete(ctx, zabbix.ItemDeleteParams(resp.ItemIDs))
 
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
-		GetParameters:       zabbix.GetParameters{Output: []string{"itemid"}},
+		GetParams:           zabbix.GetParams{Output: []string{"itemid"}},
 		ItemIDs:             resp.ItemIDs,
 		SelectPreprocessing: "extend",
 	})
@@ -390,7 +390,7 @@ func TestUpdateItem(t *testing.T) {
 	}
 
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Output: "extend",
 		},
 		ItemIDs: []string{itemID},
@@ -504,7 +504,7 @@ func TestCreateSSHItemPublicKey(t *testing.T) {
 	}()
 
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Output: "extend",
 		},
 		ItemIDs: resp.ItemIDs,
@@ -591,7 +591,7 @@ func TestCreateIPMIItem(t *testing.T) {
 	}
 
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Output: "extend",
 		},
 		ItemIDs: resp.ItemIDs,

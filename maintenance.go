@@ -23,9 +23,9 @@ type Maintenance struct {
 	ActiveSince int64 `json:"active_since,omitempty"` // required for create; unix ts
 	ActiveTill  int64 `json:"active_till,omitempty"`  // required for create; unix ts
 
-	Description     *string `json:"description,omitempty"`
-	MaintenanceType *int    `json:"maintenance_type,omitempty"` // e.g. MaintenanceTypeWithData or MaintenanceTypeNoData
-	TagsEvalType    *int    `json:"tags_evaltype,omitempty"`    // e.g. MaintenanceTagsEvalTypeAndOr or MaintenanceTagsEvalTypeOr
+	Description     *string          `json:"description,omitempty"`
+	MaintenanceType *MaintenanceType `json:"maintenance_type,omitempty"` // e.g. MaintenanceTypeWithData or MaintenanceTypeNoData
+	TagsEvalType    *int             `json:"tags_evaltype,omitempty"`    // e.g. MaintenanceTagsEvalTypeAndOr or MaintenanceTagsEvalTypeOr
 
 	HostGroups  []HostGroupRef          `json:"groups,omitzero"`      // required if hosts not set
 	Hosts       []HostRef               `json:"hosts,omitzero"`       // required if groups not set
@@ -95,7 +95,7 @@ type MaintenanceIDsResult struct {
 }
 
 type MaintenanceGetParams struct {
-	GetParameters
+	GetParams
 
 	GroupIDs       []string `json:"groupids,omitempty"`
 	HostIDs        []string `json:"hostids,omitempty"`

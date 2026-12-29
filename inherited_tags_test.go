@@ -39,7 +39,7 @@ func TestItemGetInheritedTags(t *testing.T) {
 	}
 
 	templates, err := client.TemplateGet(ctx, zabbix.TemplateGetParameters{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Filter: map[string]any{"host": "Zabbix server health"},
 		},
 	})
@@ -95,7 +95,7 @@ func TestItemGetInheritedTags(t *testing.T) {
 
 	t.Run("select on template item", func(t *testing.T) {
 		items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
-			GetParameters:       zabbix.GetParameters{Limit: 1},
+			GetParams:           zabbix.GetParams{Limit: 1},
 			HostIDs:             []string{hostID},
 			Inherited:           new(true),
 			SelectInheritedTags: "extend",
@@ -119,7 +119,7 @@ func TestItemGetInheritedTags(t *testing.T) {
 			t.Helper()
 			items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
 				ItemIDs:       []string{itemID},
-				Tags:          []zabbix.ItemGetTag{{Tag: hostTag.Tag}},
+				Tags:          []zabbix.TagFilter{{Tag: hostTag.Tag}},
 				InheritedTags: inherited,
 			})
 			if err != nil {
@@ -181,7 +181,7 @@ func TestTemplateGetInheritedTags(t *testing.T) {
 			t.Helper()
 			templates, err := client.TemplateGet(ctx, zabbix.TemplateGetParameters{
 				TemplateIDs:   []string{parentID, childID},
-				Tags:          []map[string]string{{"tag": parentTag.Tag}},
+				Tags:          []zabbix.TagFilter{{Tag: parentTag.Tag}},
 				InheritedTags: inherited,
 			})
 			if err != nil {

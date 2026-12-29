@@ -27,7 +27,7 @@ func TestGetMaintenance(t *testing.T) {
 	}
 
 	groups, err := client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Filter: map[string]any{"name": "Zabbix servers"},
 		},
 	})
@@ -75,7 +75,7 @@ func TestGetMaintenance(t *testing.T) {
 	})
 
 	maintenances, err := client.MaintenanceGet(ctx, zabbix.MaintenanceGetParams{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Output: "extend",
 		},
 		MaintenanceIDs:   resp.MaintenanceIDs,
@@ -282,7 +282,7 @@ func TestCreateMaintenance(t *testing.T) {
 		t.FailNow()
 	}
 	groups, err := client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Filter: map[string]any{"name": "Zabbix servers"},
 		},
 	})

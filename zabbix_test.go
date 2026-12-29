@@ -166,7 +166,7 @@ func TestClientWithUserPass(t *testing.T) {
 	filter["host"] = "Zabbix server"
 
 	hosts, err := client.HostGet(context.TODO(), zabbix.HostGetParameters{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Filter: filter,
 			Output: "extend",
 		},
@@ -202,7 +202,7 @@ func TestClientWithAPIToken(t *testing.T) {
 	filter["host"] = "Zabbix server"
 
 	hosts, err := client.HostGet(context.TODO(), zabbix.HostGetParameters{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Filter: filter,
 			Output: "extend",
 		},

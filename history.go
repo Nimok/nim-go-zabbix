@@ -27,7 +27,7 @@ type History struct {
 }
 
 type HistoryGetParams struct {
-	GetParameters
+	GetParams
 
 	History *ItemValueType `json:"history,omitempty"` // value type to return; Zabbix default is ItemValueTypeUnsigned
 	HostIDs []string       `json:"hostids,omitempty"`

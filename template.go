@@ -33,37 +33,37 @@ type Template struct {
 }
 
 type TemplateGetParameters struct {
-	GetParameters
+	GetParams
 
-	TemplateIDs           []string            `json:"templateids,omitempty"`
-	GroupIDs              []string            `json:"groupids,omitempty"`
-	ParentTemplateIDs     []string            `json:"parentTemplateids,omitempty"`
-	HostIDs               []string            `json:"hostids,omitempty"`
-	GraphIDs              []string            `json:"graphids,omitempty"`
-	ItemIDs               []string            `json:"itemids,omitempty"`
-	TriggerIDs            []string            `json:"triggerids,omitempty"`
-	WithItems             bool                `json:"with_items,omitempty"`
-	WithTriggers          bool                `json:"with_triggers,omitempty"`
-	WithGraphs            bool                `json:"with_graphs,omitempty"`
-	WithHTTPTests         bool                `json:"with_httptests,omitempty"`
-	EvalType              int                 `json:"evaltype,omitempty"`
-	Tags                  []map[string]string `json:"tags,omitempty"`
-	SelectTags            any                 `json:"selectTags,omitempty"`
-	SelectHosts           any                 `json:"selectHosts,omitempty"`
-	SelectTemplateGroups  any                 `json:"selectTemplateGroups,omitempty"`
-	SelectTemplates       any                 `json:"selectTemplates,omitempty"`
-	SelectParentTemplates any                 `json:"selectParentTemplates,omitempty"`
-	SelectHttpTests       any                 `json:"selectHttpTests,omitempty"`
-	SelectItems           any                 `json:"selectItems,omitempty"`
-	SelectDiscoveryRules  any                 `json:"selectDiscoveryRules,omitempty"` // Zabbix 7.4+; result goes to Template.DiscoveryRules. 7.0 ignores it.
-	SelectTriggers        any                 `json:"selectTriggers,omitempty"`
-	SelectGraphs          any                 `json:"selectGraphs,omitempty"`
-	SelectMacros          any                 `json:"selectMacros,omitempty"`
-	SelectDashboards      any                 `json:"selectDashboards,omitempty"`
-	SelectValueMaps       any                 `json:"selectValueMaps,omitempty"`
-	SelectInheritedTags   any                 `json:"selectInheritedTags,omitempty"` // Zabbix 8.0+; older servers ignore it
-	InheritedTags         bool                `json:"inheritedTags,omitempty"`       // Tags also match the tags of linked templates (Zabbix 8.0+; older servers ignore it)
-	LimitSelects          int                 `json:"limitSelects,omitempty"`
+	TemplateIDs           []string     `json:"templateids,omitempty"`
+	GroupIDs              []string     `json:"groupids,omitempty"`
+	ParentTemplateIDs     []string     `json:"parentTemplateids,omitempty"`
+	HostIDs               []string     `json:"hostids,omitempty"`
+	GraphIDs              []string     `json:"graphids,omitempty"`
+	ItemIDs               []string     `json:"itemids,omitempty"`
+	TriggerIDs            []string     `json:"triggerids,omitempty"`
+	WithItems             bool         `json:"with_items,omitempty"`
+	WithTriggers          bool         `json:"with_triggers,omitempty"`
+	WithGraphs            bool         `json:"with_graphs,omitempty"`
+	WithHTTPTests         bool         `json:"with_httptests,omitempty"`
+	EvalType              *TagEvalType `json:"evaltype,omitempty"` // TagEvalTypeAndOr (default) or TagEvalTypeOr
+	Tags                  []TagFilter  `json:"tags,omitempty"`
+	SelectTags            any          `json:"selectTags,omitempty"`
+	SelectHosts           any          `json:"selectHosts,omitempty"`
+	SelectTemplateGroups  any          `json:"selectTemplateGroups,omitempty"`
+	SelectTemplates       any          `json:"selectTemplates,omitempty"`
+	SelectParentTemplates any          `json:"selectParentTemplates,omitempty"`
+	SelectHttpTests       any          `json:"selectHttpTests,omitempty"`
+	SelectItems           any          `json:"selectItems,omitempty"`
+	SelectDiscoveryRules  any          `json:"selectDiscoveryRules,omitempty"` // Zabbix 7.4+; result goes to Template.DiscoveryRules. 7.0 ignores it.
+	SelectTriggers        any          `json:"selectTriggers,omitempty"`
+	SelectGraphs          any          `json:"selectGraphs,omitempty"`
+	SelectMacros          any          `json:"selectMacros,omitempty"`
+	SelectDashboards      any          `json:"selectDashboards,omitempty"`
+	SelectValueMaps       any          `json:"selectValueMaps,omitempty"`
+	SelectInheritedTags   any          `json:"selectInheritedTags,omitempty"` // Zabbix 8.0+; older servers ignore it
+	InheritedTags         bool         `json:"inheritedTags,omitempty"`       // Tags also match the tags of linked templates (Zabbix 8.0+; older servers ignore it)
+	LimitSelects          int          `json:"limitSelects,omitempty"`
 
 	// Result goes to Template.Discoveries.
 	//

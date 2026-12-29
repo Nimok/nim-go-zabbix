@@ -27,7 +27,7 @@ func TestHostgroupGet(t *testing.T) {
 	filter["name"] = "Zabbix servers"
 
 	hostgroups, err := client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Filter: filter,
 			Output: "extend",
 		},
@@ -46,7 +46,7 @@ func TestHostgroupGet(t *testing.T) {
 
 }
 
-// TestHostgroupGetSorted checks that GetParameters.Sortfield reaches the server. It sorts
+// TestHostgroupGetSorted checks that GetParams.Sortfield reaches the server. It sorts
 // descending, because the server returns host groups by ascending name when no sort is given.
 func TestHostgroupGetSorted(t *testing.T) {
 	client, err := zabbix.NewClient(url, zabbix.WithAPIToken(token))
@@ -60,11 +60,11 @@ func TestHostgroupGetSorted(t *testing.T) {
 	// Groups every Zabbix install has.
 	want := []string{"Zabbix servers", "Virtual machines", "Linux servers", "Hypervisors", "Discovered hosts"}
 	groups, err := client.HostgroupGet(t.Context(), zabbix.HostGroupGetParameters{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Output:    []string{"groupid", "name"},
 			Filter:    map[string]any{"name": want},
 			Sortfield: []string{"name"},
-			Sortorder: zabbix.GetParametersSortOrderDESC,
+			Sortorder: zabbix.SortOrderDESC,
 		},
 	})
 	if err != nil {

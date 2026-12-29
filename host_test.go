@@ -245,7 +245,7 @@ func TestHostGet(t *testing.T) {
 	filter["host"] = "Zabbix server"
 
 	hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Filter: filter,
 			Output: "extend",
 		},

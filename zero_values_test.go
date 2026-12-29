@@ -55,7 +55,7 @@ func TestHostZeroEnumValuesAreStored(t *testing.T) {
 	get := func() zabbix.Host {
 		t.Helper()
 		hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{
-			GetParameters:    zabbix.GetParameters{Output: "extend"},
+			GetParams:        zabbix.GetParams{Output: "extend"},
 			HostIDs:          []string{hostID},
 			SelectInterfaces: "extend",
 		})

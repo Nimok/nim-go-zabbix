@@ -3,18 +3,8 @@ package zabbix
 import "testing"
 
 func TestMaintenanceConstants(t *testing.T) {
-	if MaintenanceTypeWithData != MaintenanceWithData {
-		t.Fatalf("MaintenanceTypeWithData alias mismatch: got %d want %d", MaintenanceTypeWithData, MaintenanceWithData)
-	}
-	if MaintenanceTypeWithData != 0 {
-		t.Fatalf("MaintenanceTypeWithData value mismatch: got %d", MaintenanceTypeWithData)
-	}
-
-	if MaintenanceTypeNoData != MaintenanceNoData {
-		t.Fatalf("MaintenanceTypeNoData alias mismatch: got %d want %d", MaintenanceTypeNoData, MaintenanceNoData)
-	}
-	if MaintenanceTypeNoData != 1 {
-		t.Fatalf("MaintenanceTypeNoData value mismatch: got %d", MaintenanceTypeNoData)
+	if MaintenanceTypeWithData != 0 || MaintenanceTypeNoData != 1 {
+		t.Fatalf("MaintenanceType constants mismatch: got with_data=%d no_data=%d", MaintenanceTypeWithData, MaintenanceTypeNoData)
 	}
 
 	if MaintenanceTagsEvalTypeAndOr != 0 {

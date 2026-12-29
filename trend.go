@@ -15,7 +15,7 @@ type Trend struct {
 }
 
 // TrendGetParams are the parameters for trend.get. Of the common get parameters trend.get only
-// supports output, countOutput and limit, so they are listed here instead of embedding GetParameters.
+// supports output, countOutput and limit, so they are listed here instead of embedding GetParams.
 // countOutput is left out because it makes trend.get return a scalar count instead of []Trend;
 // use TrendCount for that.
 type TrendGetParams struct {
