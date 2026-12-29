@@ -2,7 +2,7 @@ package zabbix
 
 import "context"
 
-// Hostgroup represents a host group in Zabbix.
+// HostGroup represents a host group in Zabbix.
 type HostGroup struct {
 	GroupID string `json:"groupid,omitempty"` // ID of the host group; read-only, required for update operations
 	Name    string `json:"name,omitempty"`    // Name of the host group; required for create operations
@@ -10,6 +10,7 @@ type HostGroup struct {
 	UUID    string `json:"uuid,omitempty"`    // Universal unique identifier; auto-generated if not provided
 
 	// Returned by hostgroup.get when the matching Select* parameter is set (read-only)
+	Hosts            []Host               `json:"hosts,omitempty"`            // SelectHosts
 	DiscoveryRules   []ItemDiscoveryRule  `json:"discoveryRules,omitempty"`   // SelectDiscoveryRules: the LLD rules that discovered the group
 	DiscoveryData    []HostGroupDiscovery `json:"discoveryData,omitempty"`    // SelectDiscoveryData (Zabbix 7.4+)
 	GroupDiscoveries []HostGroupDiscovery `json:"groupDiscoveries,omitempty"` // SelectGroupDiscoveries (deprecated in 7.4; always empty from 7.4 on)
@@ -53,7 +54,6 @@ type HostGroupGetParameters struct {
 	WithTriggers                  bool     `json:"with_triggers,omitempty"`
 	SelectDiscoveryRules          any      `json:"selectDiscoveryRules,omitempty"` // Result goes to HostGroup.DiscoveryRules
 	SelectDiscoveryData           any      `json:"selectDiscoveryData,omitempty"`  // Zabbix 7.4+; result goes to HostGroup.DiscoveryData. 7.0 rejects it.
-	SelectHostPrototypes          any      `json:"selectHostPrototypes,omitempty"`
 	SelectHosts                   any      `json:"selectHosts,omitempty"`
 	LimitSelects                  int      `json:"limitSelects,omitempty"`
 

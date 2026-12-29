@@ -19,7 +19,9 @@ func TestUpdateFieldsCanBeCleared(t *testing.T) {
 	exempt := map[string]string{ // fields that may leave out their 0 or empty value
 		"Host.Flags": readOnly, "Host.MaintenanceFrom": readOnly, "Host.MaintenanceStatus": readOnly,
 		"Host.MaintenanceType": readOnly, "Host.ActiveAvailable": readOnly, "Host.HostGroups": readOnly,
-		"Host.DiscoveryRules": readOnly, "Host.Discoveries": readOnly,
+		"Host.DiscoveryRules": readOnly, "Host.Discoveries": readOnly, "Host.ParentTemplates": readOnly,
+		"Host.Items": readOnly, "Host.Triggers": readOnly, "Host.Graphs": readOnly, "Host.HttpTests": readOnly,
+		"HostInterface.Hosts": readOnly, "HostInterface.Items": readOnly,
 		"Host.IPMIPrivilege": noZero, "Host.TlsConnect": noZero, "Host.TlsAccept": noZero,
 		"Item.Flags": readOnly, "Item.State": readOnly, "Item.LastClock": readOnly, "Item.LastNs": readOnly,
 		"Item.Interfaces": readOnly, "Item.InheritedTags": readOnly,

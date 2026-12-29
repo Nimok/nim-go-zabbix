@@ -1,6 +1,9 @@
 package zabbix
 
-import "context"
+import (
+	"context"
+	"slices"
+)
 
 // Host represents a Zabbix host object.
 //
@@ -8,6 +11,16 @@ import "context"
 // Description: new("") clears the description. An empty, non-nil list clears the list: Tags: []Tag{}
 // removes every tag, and Interfaces: []HostInterface{} every interface. Groups can't be cleared: the
 // server rejects an empty list.
+//
+// The fields marked read-only are never sent, so a host from HostGet can be passed back. HostGet
+// returns the linked templates in ParentTemplates and the host groups in HostGroups, while create and
+// update take them in Templates and Groups. An update of a fetched host therefore leaves both as they
+// are. To copy a host with its templates and groups, set Templates to ParentTemplates and Groups to
+// HostGroups; only their IDs are sent.
+//
+// Of a host that low-level discovery created (Flags is 4), the server only lets HostUpdate change
+// Status, Description, Tags, Macros, Inventory and Templates. It rejects any other field, even when the
+// value is the same, so don't pass such a host back as a whole.
 type Host struct {
 	HostID            string          `json:"hostid,omitempty"`             // ID of the host (read-only; required for update operations)
 	Host              string          `json:"host,omitempty"`               // Technical name of the host (required for create operations)
@@ -36,18 +49,23 @@ type Host struct {
 	ActiveAvailable   int             `json:"active_available,omitempty"`   // Host active interface availability status (0 - unknown; 1 - available; 2 - not available) (read-only)
 	AssignedProxyID   string          `json:"assigned_proxyid,omitempty"`   // ID of the proxy assigned by Zabbix server if monitored by a proxy group (read-only)
 	Interfaces        []HostInterface `json:"interfaces,omitzero"`          // Interfaces associated with the host
-	Groups            []HostGroup     `json:"groups,omitzero"`              // Host groups to set on create or update (write-only; required for create operations)
+	Groups            []HostGroup     `json:"groups,omitzero"`              // Host groups to set on create or update; only GroupID is sent (write-only: HostGet fills HostGroups; required for create operations)
 	HostGroups        []HostGroup     `json:"hostgroups,omitempty"`         // Host groups the host belongs to, as returned by host.get with SelectHostGroups (read-only)
-	Tags              []Tag           `json:"tags,omitzero"`                // Tags associated with the host
-	Templates         []Template      `json:"templates,omitzero"`           // Templates linked to the host
+	Tags              []Tag           `json:"tags,omitzero"`                // Tags associated with the host; HostGet fills them with SelectTags
+	Templates         []Template      `json:"templates,omitzero"`           // Templates to link on create or update; only TemplateID is sent (write-only: HostGet fills ParentTemplates)
 	Macros            []Macro         `json:"macros,omitzero"`              // User macros created for the host
 	Inventory         *Inventory      `json:"inventory,omitempty"`          // Inventory properties of the host
 
 	// Returned by host.get when the matching Select* parameter is set (read-only)
-	DiscoveryData  *HostDiscovery      `json:"discoveryData,omitempty"`  // SelectDiscoveryData (Zabbix 7.4+); nil if the host was not discovered
-	HostDiscovery  *HostDiscovery      `json:"hostDiscovery,omitempty"`  // SelectHostDiscovery (deprecated in 7.4); nil if the host was not discovered
-	DiscoveryRules []ItemDiscoveryRule `json:"discoveryRules,omitempty"` // SelectDiscoveryRules (Zabbix 7.4+): the host's LLD rules
-	Discoveries    []ItemDiscoveryRule `json:"discoveries,omitempty"`    // SelectDiscoveries (deprecated in 7.4): the host's LLD rules
+	ParentTemplates []Template          `json:"parentTemplates,omitempty"` // SelectParentTemplates: the templates linked to the host
+	Items           []Item              `json:"items,omitempty"`           // SelectItems
+	Triggers        []Trigger           `json:"triggers,omitempty"`        // SelectTriggers
+	Graphs          []Graph             `json:"graphs,omitempty"`          // SelectGraphs
+	HttpTests       []HTTPTest          `json:"httpTests,omitempty"`       // SelectHttpTests
+	DiscoveryData   *HostDiscovery      `json:"discoveryData,omitempty"`   // SelectDiscoveryData (Zabbix 7.4+); nil if the host was not discovered
+	HostDiscovery   *HostDiscovery      `json:"hostDiscovery,omitempty"`   // SelectHostDiscovery (deprecated in 7.4); nil if the host was not discovered
+	DiscoveryRules  []ItemDiscoveryRule `json:"discoveryRules,omitempty"`  // SelectDiscoveryRules (Zabbix 7.4+): the host's LLD rules
+	Discoveries     []ItemDiscoveryRule `json:"discoveries,omitempty"`     // SelectDiscoveries (deprecated in 7.4): the host's LLD rules
 
 	// Counts of related objects, filled when the select parameter named in the comment is
 	// SelectCount ("count"). Read-only: never sent.
@@ -99,9 +117,8 @@ type HostGetParameters struct {
 	WithMonitoredTriggers  bool              `json:"with_monitored_triggers,omitempty"`
 	WithSimpleGraphItems   bool              `json:"with_simple_graph_items,omitempty"`
 	WithTriggers           bool              `json:"with_triggers,omitempty"`
-	SelectHostGroups       any               `json:"selectHostGroups,omitempty"`    // Result goes to Host.HostGroups
-	SelectDiscoveryData    any               `json:"selectDiscoveryData,omitempty"` // Zabbix 7.4+; result goes to Host.DiscoveryData. 7.0 ignores it.
-	SelectDiscoveryRule    any               `json:"selectDiscoveryRule,omitempty"`
+	SelectHostGroups       any               `json:"selectHostGroups,omitempty"`     // Result goes to Host.HostGroups
+	SelectDiscoveryData    any               `json:"selectDiscoveryData,omitempty"`  // Zabbix 7.4+; result goes to Host.DiscoveryData. 7.0 ignores it.
 	SelectDiscoveryRules   any               `json:"selectDiscoveryRules,omitempty"` // Zabbix 7.4+; result goes to Host.DiscoveryRules. 7.0 ignores it.
 	SelectGraphs           any               `json:"selectGraphs,omitempty"`
 	SelectHttpTests        any               `json:"selectHttpTests,omitempty"`
@@ -109,7 +126,8 @@ type HostGetParameters struct {
 	SelectInventory        any               `json:"selectInventory,omitempty"`
 	SelectItems            any               `json:"selectItems,omitempty"`
 	SelectMacros           any               `json:"selectMacros,omitempty"`
-	SelectParentTemplates  any               `json:"selectParentTemplates,omitempty"`
+	SelectParentTemplates  any               `json:"selectParentTemplates,omitempty"` // Result goes to Host.ParentTemplates
+	SelectTags             any               `json:"selectTags,omitempty"`
 	SelectTriggers         any               `json:"selectTriggers,omitempty"`
 	LimitSelects           int               `json:"limitSelects,omitempty"`
 	SearchInventory        map[string]string `json:"searchInventory,omitempty"`
@@ -126,11 +144,11 @@ type HostGetParameters struct {
 }
 
 type HostMassAddParams struct {
-	Hosts      []Host          `json:"hosts"`
-	Groups     []HostGroup     `json:"groups,omitempty"`
+	Hosts      []Host          `json:"hosts"`            // set only HostID: the server rejects the other settable fields
+	Groups     []HostGroup     `json:"groups,omitempty"` // only GroupID is sent
 	Interfaces []HostInterface `json:"interfaces,omitempty"`
 	Macros     []Macro         `json:"macros,omitempty"`
-	Templates  []Template      `json:"templates,omitempty"`
+	Templates  []Template      `json:"templates,omitempty"` // only TemplateID is sent
 }
 
 type HostCreateResponse struct {
@@ -149,6 +167,38 @@ type HostMassAddResponse struct {
 	HostIDs []string `json:"hostids"` // IDs of the created hosts
 }
 
+// withoutReadOnly clears the fields only HostGet fills. The server doesn't ignore them all: it stores,
+// for example, the flags and maintenance status it is sent, and HostMassAdd rejects every one.
+func (h Host) withoutReadOnly() Host {
+	h.Flags, h.ActiveAvailable, h.AssignedProxyID = 0, 0, ""
+	h.MaintenanceID, h.MaintenanceStatus, h.MaintenanceType, h.MaintenanceFrom = "", 0, 0, 0
+	h.HostGroups, h.ParentTemplates = nil, nil
+	h.Items, h.Triggers, h.Graphs, h.HttpTests = nil, nil, nil, nil
+	h.DiscoveryData, h.HostDiscovery, h.DiscoveryRules, h.Discoveries = nil, nil, nil, nil
+	return h
+}
+
+// groupIDsOnly returns groups with only their GroupID, the one property the server accepts for a
+// host's groups. A nil list stays nil and an empty one stays empty.
+func groupIDsOnly(groups []HostGroup) []HostGroup {
+	groups = slices.Clone(groups)
+	for i, g := range groups {
+		groups[i] = HostGroup{GroupID: g.GroupID}
+	}
+	return groups
+}
+
+// templateIDsOnly returns templates with only their TemplateID, the one property the server accepts
+// for a host's templates. A nil list stays nil ("unchanged" in HostUpdate) and an empty one stays
+// empty ("unlink all").
+func templateIDsOnly(templates []Template) []Template {
+	templates = slices.Clone(templates)
+	for i, t := range templates {
+		templates[i] = Template{TemplateID: t.TemplateID}
+	}
+	return templates
+}
+
 // withoutUnusedInventory leaves out an Inventory with nothing set when the inventory is disabled.
 // HostGet returns one with empty properties, but the server rejects any property for that mode. An
 // Inventory with a value is still sent, so the server reports it.
@@ -161,8 +211,10 @@ func (h Host) withoutUnusedInventory() Host {
 
 // forWrite returns the host as HostCreate and HostUpdate send it. The caller's host stays as it is.
 func (h Host) forWrite() Host {
-	h = h.withoutUnusedInventory()
-	h.Interfaces = interfacesWithoutStatus(h.Interfaces)
+	h = h.withoutReadOnly().withoutUnusedInventory()
+	h.Interfaces = interfacesWithoutReadOnly(h.Interfaces)
+	h.Groups = groupIDsOnly(h.Groups)
+	h.Templates = templateIDsOnly(h.Templates)
 	return h
 }
 
@@ -235,7 +287,13 @@ func (z *zabbixClient) HostCount(ctx context.Context, params HostGetParameters) 
 }
 
 func (z *zabbixClient) HostMassAdd(ctx context.Context, params HostMassAddParams) (*HostMassAddResponse, error) {
-	params.Interfaces = interfacesWithoutStatus(params.Interfaces)
+	params.Hosts = slices.Clone(params.Hosts)
+	for i, h := range params.Hosts {
+		params.Hosts[i] = h.withoutReadOnly()
+	}
+	params.Groups = groupIDsOnly(params.Groups)
+	params.Templates = templateIDsOnly(params.Templates)
+	params.Interfaces = interfacesWithoutReadOnly(params.Interfaces)
 	params.Macros = macrosWithoutIDs(params.Macros)
 
 	var result HostMassAddResponse

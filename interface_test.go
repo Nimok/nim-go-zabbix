@@ -4,6 +4,7 @@ package zabbix_test
 
 import (
 	"context"
+	"reflect"
 	"testing"
 	"time"
 
@@ -248,7 +249,7 @@ func TestInterfaceStatusIsNotSent(t *testing.T) {
 	if got := checkPort(t, hostID, zabbix.InterfaceTypeAgent, "10051"); got.InterfaceID != agent.InterfaceID {
 		t.Errorf("HostUpdate() replaced interface %s with %s, want it updated in place", agent.InterfaceID, got.InterfaceID)
 	}
-	if list[0] != update {
+	if !reflect.DeepEqual(list[0], update) {
 		t.Error("HostUpdate() changed the caller's interface")
 	}
 

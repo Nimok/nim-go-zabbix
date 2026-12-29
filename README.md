@@ -213,6 +213,11 @@ also be passed back, with these limits:
 
 - Get methods return empty lists as non-nil, so an update sends them too. Set the lists you don't mean to change to
   `nil`.
+- `HostUpdate` leaves the linked templates and host groups of a fetched host alone: `HostGet` returns them in
+  `ParentTemplates` and `HostGroups`, while create and update take them in `Templates` and `Groups`. To copy a host with
+  both, set `Templates` to `ParentTemplates` and `Groups` to `HostGroups` before calling `HostCreate`.
+- Of a host created by low-level discovery, the server only lets `HostUpdate` change `Status`, `Description`, `Tags`,
+  `Macros`, `Inventory` and `Templates`. It rejects any other field, even an unchanged one.
 - `ItemUpdate` rejects an item as `ItemGet` returns it, because it contains read-only fields such as `HostID` and
   `LastValue` ([#93](https://github.com/Nimok/nim-go-zabbix/issues/93)). Build a new `Item` instead.
 - `MaintenanceUpdate` rejects a maintenance fetched with `SelectHostGroups`, unless you set `ReturnedHostGroups` to

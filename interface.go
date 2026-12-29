@@ -92,8 +92,8 @@ const (
 
 // HostInterface represents a host interface in Zabbix.
 //
-// Available, DisableUntil, Error and ErrorsFrom are the server's polling status. The server rejects
-// them in every write, so they're never sent and an interface from HostInterfaceGet can be passed back.
+// The fields marked read-only are never sent, so an interface from HostInterfaceGet can be passed back.
+// Available, DisableUntil, Error and ErrorsFrom are the server's polling status.
 type HostInterface struct {
 	InterfaceID  string           `json:"interfaceid,omitempty"`   // Read-only; required for update operations
 	HostID       string           `json:"hostid"`                  // Required for create operations
@@ -108,6 +108,10 @@ type HostInterface struct {
 	Error        string           `json:"error,omitempty"`         // Read-only
 	ErrorsFrom   int64            `json:"errors_from,omitempty"`   // Read-only; timestamp
 	Details      InterfaceDetails `json:"details,omitempty"`       // Required if Type is SNMP
+
+	// Returned by hostinterface.get when the matching Select* parameter is set (read-only)
+	Hosts []Host `json:"hosts,omitempty"` // SelectHosts: the host the interface belongs to
+	Items []Item `json:"items,omitempty"` // SelectItems
 
 	// Counts of related objects, filled when the select parameter named in the comment is
 	// SelectCount ("count"). Read-only: never sent.
@@ -134,18 +138,19 @@ type InterfaceDetails struct {
 	ContextName    *string        `json:"contextname,omitempty"`     // SNMPv3 only
 }
 
-// withoutStatus clears the read-only polling status, which the server rejects.
-func (i HostInterface) withoutStatus() HostInterface {
+// withoutReadOnly clears the fields only HostInterfaceGet fills, because the server rejects most of them.
+func (i HostInterface) withoutReadOnly() HostInterface {
 	i.Available, i.DisableUntil, i.Error, i.ErrorsFrom = 0, 0, "", 0
+	i.Hosts, i.Items = nil, nil
 	return i
 }
 
-// interfacesWithoutStatus returns interfaces without their polling status. A nil list stays nil and
+// interfacesWithoutReadOnly returns interfaces without their read-only fields. A nil list stays nil and
 // an empty one stays empty: in HostUpdate they mean "unchanged" and "delete all".
-func interfacesWithoutStatus(interfaces []HostInterface) []HostInterface {
+func interfacesWithoutReadOnly(interfaces []HostInterface) []HostInterface {
 	interfaces = slices.Clone(interfaces)
 	for i := range interfaces {
-		interfaces[i] = interfaces[i].withoutStatus()
+		interfaces[i] = interfaces[i].withoutReadOnly()
 	}
 	return interfaces
 }
@@ -203,7 +208,7 @@ func (z *zabbixClient) HostInterfaceCreate(ctx context.Context, params HostInter
 
 	var result HostInterfaceCreateResponse
 
-	err := z.makeRequest(ctx, "hostinterface.create", params.withoutStatus(), &result)
+	err := z.makeRequest(ctx, "hostinterface.create", params.withoutReadOnly(), &result)
 	if err != nil {
 		return nil, err
 	}
@@ -224,7 +229,7 @@ func (z *zabbixClient) HostInterfaceUpdate(ctx context.Context, params HostInter
 
 	var result HostInterfaceUpdateResponse
 
-	err := z.makeRequest(ctx, "hostinterface.update", params.withoutStatus(), &result)
+	err := z.makeRequest(ctx, "hostinterface.update", params.withoutReadOnly(), &result)
 	if err != nil {
 		return nil, err
 	}
