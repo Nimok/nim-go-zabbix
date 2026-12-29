@@ -44,7 +44,7 @@ func TestCount(t *testing.T) {
 
 	var itemIDs []string
 	for i := range 3 {
-		resp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{zabbix.Item{
+		resp, err := client.ItemCreate(ctx, []zabbix.Item{{
 			HostID:    hostID,
 			Name:      fmt.Sprintf("Test Count %d", i),
 			Key:       fmt.Sprintf("test.count[%d]", i),

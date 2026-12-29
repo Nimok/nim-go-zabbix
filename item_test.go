@@ -15,8 +15,8 @@ func createTestItem(t *testing.T, ctx context.Context, client zabbix.Client, nam
 	t.Helper()
 
 	suffix := time.Now().Format("20060102150405.000000")
-	resp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{
-		zabbix.Item{
+	resp, err := client.ItemCreate(ctx, []zabbix.Item{
+		{
 			HostID:      "10084",
 			Name:        name + " " + suffix,
 			Key:         "test.item[" + suffix + "]",
@@ -153,7 +153,7 @@ func TestGetItemSelects(t *testing.T) {
 			withValueMap = true
 		}
 
-		if item.Flags != 4 && // 4 = discovered item
+		if item.Flags != zabbix.ObjectOriginDiscovered &&
 			(item.DiscoveryRule != nil || item.ItemDiscovery != nil) {
 			t.Logf("Item %s is not discovered but has discovery data: rule=%+v discovery=%+v", item.ItemID, item.DiscoveryRule, item.ItemDiscovery)
 			t.FailNow()
@@ -253,8 +253,8 @@ func TestCreateDependentItem(t *testing.T) {
 	}()
 
 	suffix := time.Now().Format("20060102150405.000000")
-	resp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{
-		zabbix.Item{
+	resp, err := client.ItemCreate(ctx, []zabbix.Item{
+		{
 			HostID:       "10084",
 			Name:         "Test Item Dependent " + suffix,
 			Key:          "test.dependent[" + suffix + "]",
@@ -314,8 +314,8 @@ func TestCreateItemPreprocessingDefaultErrorHandler(t *testing.T) {
 	defer client.Logout(ctx)
 
 	suffix := time.Now().Format("20060102150405.000000")
-	resp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{
-		zabbix.Item{
+	resp, err := client.ItemCreate(ctx, []zabbix.Item{
+		{
 			HostID:    "10084",
 			Name:      "Test Item Default Error Handler " + suffix,
 			Key:       "test.default_error_handler[" + suffix + "]",
@@ -377,8 +377,8 @@ func TestUpdateItem(t *testing.T) {
 	}()
 
 	updatedDescription := "after update"
-	_, err = client.ItemUpdate(ctx, zabbix.ItemUpdateParams{
-		zabbix.Item{
+	_, err = client.ItemUpdate(ctx, []zabbix.Item{
+		{
 			ItemID:      itemID,
 			Description: new(updatedDescription),
 			Status:      new(zabbix.ItemStatusDisabled),
@@ -474,8 +474,8 @@ func TestCreateSSHItemPublicKey(t *testing.T) {
 	}
 
 	suffix := time.Now().Format("20060102150405.000000")
-	resp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{
-		zabbix.Item{
+	resp, err := client.ItemCreate(ctx, []zabbix.Item{
+		{
 			HostID:      "10084",
 			InterfaceID: "1",
 			Name:        "Test Item SSH " + suffix,
@@ -573,8 +573,8 @@ func TestCreateIPMIItem(t *testing.T) {
 		t.FailNow()
 	}
 
-	resp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{
-		zabbix.Item{
+	resp, err := client.ItemCreate(ctx, []zabbix.Item{
+		{
 			HostID:      hostResp.HostIDs[0],
 			InterfaceID: interfaces[0].InterfaceID,
 			Name:        "Test Item IPMI",

@@ -129,7 +129,7 @@ func TestTemplateGetSelects(t *testing.T) {
 		{"SelectGraphs", got.Graphs, []zabbix.Graph{{GraphID: graphID, Name: "g"}}},
 		{"SelectHTTPTests", got.HTTPTests, []zabbix.HTTPTest{{HTTPTestID: webID, HostID: id, Name: "w", Delay: "1m", Status: new(zabbix.HTTPTestStatusEnabled)}}},
 		{"SelectDashboards", got.Dashboards, []zabbix.TemplateDashboard{{DashboardID: dashboardID, TemplateID: id, Name: "d", DisplayPeriod: 60, AutoStart: new(zabbix.TemplateDashboardAutoStartDisabled)}}},
-		{"SelectValueMaps", got.ValueMaps, []zabbix.ItemValueMap{{ValueMapID: valueMapID, Name: "vm", Mappings: []zabbix.ItemValueMapMapping{{Value: "1", NewValue: "up"}}}}},
+		{"SelectValueMaps", got.ValueMaps, []zabbix.ValueMap{{ValueMapID: valueMapID, Name: "vm", Mappings: []zabbix.ValueMapMapping{{Value: "1", NewValue: "up"}}}}},
 	} {
 		if !reflect.DeepEqual(tt.got, tt.want) {
 			t.Errorf("%s: got %+v, want %+v", tt.sel, tt.got, tt.want)

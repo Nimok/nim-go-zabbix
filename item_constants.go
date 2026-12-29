@@ -47,53 +47,67 @@ const (
 	ItemStatusDisabled ItemStatus = 1
 )
 
-// Item state values (`state`, read-only).
+// ItemState is whether the item can be collected (`state`, read-only).
+type ItemState int
+
 const (
-	ItemStateNormal       = 0
-	ItemStateNotSupported = 1
+	ItemStateNormal       ItemState = 0
+	ItemStateNotSupported ItemState = 1
 )
 
-// HTTP agent request method values (`request_method`).
+// ItemRequestMethod is the request method of an HTTP agent item (`request_method`).
+type ItemRequestMethod int
+
 const (
-	ItemRequestMethodGET  = 0
-	ItemRequestMethodPOST = 1
-	ItemRequestMethodPUT  = 2
-	ItemRequestMethodHEAD = 3
+	ItemRequestMethodGET  ItemRequestMethod = 0
+	ItemRequestMethodPOST ItemRequestMethod = 1
+	ItemRequestMethodPUT  ItemRequestMethod = 2
+	ItemRequestMethodHEAD ItemRequestMethod = 3
 )
 
-// HTTP agent post body type values (`post_type`).
+// ItemPostType is the type of the request body of an HTTP agent item (`post_type`).
+type ItemPostType int
+
 const (
-	ItemPostTypeRaw  = 0
-	ItemPostTypeJSON = 2
-	ItemPostTypeXML  = 3
+	ItemPostTypeRaw  ItemPostType = 0
+	ItemPostTypeJSON ItemPostType = 2
+	ItemPostTypeXML  ItemPostType = 3
 )
 
-// HTTP agent retrieve mode values (`retrieve_mode`).
+// ItemRetrieveMode is which part of the response an HTTP agent item stores (`retrieve_mode`).
+type ItemRetrieveMode int
+
 const (
-	ItemRetrieveModeBody    = 0
-	ItemRetrieveModeHeaders = 1
-	ItemRetrieveModeBoth    = 2
+	ItemRetrieveModeBody    ItemRetrieveMode = 0
+	ItemRetrieveModeHeaders ItemRetrieveMode = 1 // required for ItemRequestMethodHEAD; set it explicitly, or ItemUpdate rejects the fetched item
+	ItemRetrieveModeBoth    ItemRetrieveMode = 2
 )
 
-// HTTP agent output format values (`output_format`).
+// ItemOutputFormat is how an HTTP agent item stores the response (`output_format`).
+type ItemOutputFormat int
+
 const (
-	ItemOutputFormatRaw  = 0
-	ItemOutputFormatJSON = 1
+	ItemOutputFormatRaw  ItemOutputFormat = 0
+	ItemOutputFormatJSON ItemOutputFormat = 1 // converted to JSON
 )
 
-// HTTP agent authentication method values (`authtype`).
+// ItemAuthType is the authentication method of an item (`authtype`). The values depend on the item type:
+// use the ItemHTTPAuth constants for ItemTypeHTTPAgent and the ItemSSHAuth ones for ItemTypeSSHAgent.
+type ItemAuthType int
+
+// Authentication methods of HTTP agent items.
 const (
-	ItemHTTPAuthNone     = 0
-	ItemHTTPAuthBasic    = 1
-	ItemHTTPAuthNTLM     = 2
-	ItemHTTPAuthKerberos = 3
-	ItemHTTPAuthDigest   = 4
+	ItemHTTPAuthNone     ItemAuthType = 0
+	ItemHTTPAuthBasic    ItemAuthType = 1
+	ItemHTTPAuthNTLM     ItemAuthType = 2
+	ItemHTTPAuthKerberos ItemAuthType = 3
+	ItemHTTPAuthDigest   ItemAuthType = 4
 )
 
-// SSH agent authentication method values (`authtype`).
+// Authentication methods of SSH agent items.
 const (
-	ItemSSHAuthPassword  = 0
-	ItemSSHAuthPublicKey = 1
+	ItemSSHAuthPassword  ItemAuthType = 0
+	ItemSSHAuthPublicKey ItemAuthType = 1
 )
 
 // ItemPreprocessingType represents the preprocessing step type (`type`).
@@ -140,4 +154,25 @@ const (
 	ItemPreprocessingErrorDiscard  ItemPreprocessingErrorHandler = 1
 	ItemPreprocessingErrorSetValue ItemPreprocessingErrorHandler = 2
 	ItemPreprocessingErrorSetError ItemPreprocessingErrorHandler = 3
+)
+
+// ItemOption turns an option of an HTTP agent item on or off (`allow_traps`, `follow_redirects`,
+// `verify_host`, `verify_peer`).
+type ItemOption int
+
+const (
+	ItemOptionOff ItemOption = 0
+	ItemOptionOn  ItemOption = 1
+)
+
+// ValueMapMappingType is how a value map mapping compares a value (`type`).
+type ValueMapMappingType int
+
+const (
+	ValueMapMappingEquals         ValueMapMappingType = 0
+	ValueMapMappingGreaterOrEqual ValueMapMappingType = 1
+	ValueMapMappingLessOrEqual    ValueMapMappingType = 2
+	ValueMapMappingInRange        ValueMapMappingType = 3 // e.g. "1-10,20"
+	ValueMapMappingRegexp         ValueMapMappingType = 4
+	ValueMapMappingDefault        ValueMapMappingType = 5 // when no other mapping matches; has no Value
 )

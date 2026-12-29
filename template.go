@@ -27,7 +27,7 @@ type Template struct {
 	Graphs          []Graph             `json:"graphs,omitempty"`          // SelectGraphs
 	HTTPTests       []HTTPTest          `json:"httpTests,omitempty"`       // SelectHTTPTests: web scenarios
 	Dashboards      []TemplateDashboard `json:"dashboards,omitempty"`      // SelectDashboards
-	ValueMaps       []ItemValueMap      `json:"valuemaps,omitempty"`       // SelectValueMaps
+	ValueMaps       []ValueMap          `json:"valuemaps,omitempty"`       // SelectValueMaps
 	DiscoveryRules  []ItemDiscoveryRule `json:"discoveryRules,omitempty"`  // SelectDiscoveryRules (Zabbix 7.4+): the template's LLD rules
 	Discoveries     []ItemDiscoveryRule `json:"discoveries,omitempty"`     // SelectDiscoveries (deprecated in 7.4): the template's LLD rules
 

@@ -24,7 +24,7 @@ func TestUpdateFieldsCanBeCleared(t *testing.T) {
 		"Host.DiscoveryRules": readOnly, "Host.Discoveries": readOnly,
 		"Host.IPMIPrivilege": noZero, "Host.TlsConnect": noZero, "Host.TlsAccept": noZero,
 		"Item.Flags": readOnly, "Item.State": readOnly, "Item.LastClock": readOnly, "Item.LastNs": readOnly,
-		"Item.Interfaces": readOnly, "Item.InheritedTags": readOnly,
+		"Item.Interfaces": readOnly, "Item.InheritedTags": readOnly, "Item.Hosts": readOnly, "Item.Triggers": readOnly,
 		"Maintenance.ActiveSince": "0 is valid, but means a start in 1970", "Maintenance.ActiveTill": noZero,
 		"Maintenance.ReturnedHostGroups": readOnly,
 
@@ -36,7 +36,7 @@ func TestUpdateFieldsCanBeCleared(t *testing.T) {
 		"InterfaceDetails.Community": noEmpty, "InterfaceDetails.MaxRepetitions": noEmpty, "InterfaceDetails.Retries": noEmpty,
 		"Item.ItemID": id, "Item.HostID": id, "Item.InterfaceID": id, "Item.ValueMapID": id, "Item.MasterItemID": id,
 		"Item.Name": noEmpty, "Item.Key": noEmpty, "Item.Delay": noEmpty, "Item.History": noEmpty, "Item.Trends": noEmpty,
-		"Item.UUID": noEmpty, "Item.Params": noEmpty, "Item.SNMPOID": noEmpty, "Item.PublicKey": noEmpty, "Item.PrivateKey": noEmpty,
+		"Item.UUID": noEmpty, "Item.Params": noEmpty, "Item.SNMPOID": noEmpty, "Item.JMXEndpoint": noEmpty, "Item.PublicKey": noEmpty, "Item.PrivateKey": noEmpty,
 		"Item.URL": noEmpty, "Item.TimeShift": noEmpty, "Item.LookbackLimit": noEmpty, "Item.Granularity": noEmpty,
 		"Item.Error": readOnly, "Item.TemplateID": readOnly, "Item.LastValue": readOnly, "Item.PrevValue": readOnly,
 		"Maintenance.MaintenanceID": id, "Maintenance.Name": noEmpty,
@@ -89,13 +89,13 @@ func TestUpdateRequestFields(t *testing.T) {
 		value any
 		want  string
 	}{
-		{"unset item", ItemUpdateParams{Item{ItemID: "1"}}, `{"itemid":"1"}`},
+		{"unset item", Item{ItemID: "1"}, `{"itemid":"1"}`},
 		{"unset maintenance", maintenancesToSend([]Maintenance{{MaintenanceID: "1"}}), `[{"maintenanceid":"1"}]`},
 		{"unset host", Host{HostID: "1"}, `{"hostid":"1"}`},
 		{"unset proxy", Proxy{ProxyID: "1"}, `{"proxyid":"1"}`},
 		{"unset token", Token{TokenID: "1"}, `{"tokenid":"1"}`},
 		{"unset template", Template{TemplateID: "1"}, `{"templateid":"1"}`},
-		{"cleared item", ItemUpdateParams{Item{ItemID: "1", Tags: []Tag{}, Description: new(""), RequestMethod: new(ItemRequestMethodGET)}},
+		{"cleared item", Item{ItemID: "1", Tags: []Tag{}, Description: new(""), RequestMethod: new(ItemRequestMethodGET)},
 			`{"itemid":"1","description":"","request_method":0,"tags":[]}`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

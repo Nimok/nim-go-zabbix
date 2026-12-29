@@ -71,7 +71,7 @@ func TestTemplateAndProxyGetDecodeSelects(t *testing.T) {
 		Graphs:          []Graph{{GraphID: "8", Name: "g"}},
 		HTTPTests:       []HTTPTest{{HTTPTestID: "9", Name: "w", Status: new(HTTPTestStatusDisabled)}},
 		Dashboards:      []TemplateDashboard{{DashboardID: "10", TemplateID: "1", Name: "d", DisplayPeriod: 30, AutoStart: new(TemplateDashboardAutoStartEnabled), UUID: "de"}},
-		ValueMaps:       []ItemValueMap{{ValueMapID: "11", Name: "vm", Mappings: []ItemValueMapMapping{{Type: 5, NewValue: "x"}}}},
+		ValueMaps:       []ValueMap{{ValueMapID: "11", Name: "vm", Mappings: []ValueMapMapping{{Type: ValueMapMappingDefault, NewValue: "x"}}}},
 	}
 	if got := templates[0]; !reflect.DeepEqual(got, want) {
 		gotJSON, _ := json.Marshal(got)

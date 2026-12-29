@@ -116,8 +116,8 @@ func TestGetHistory(t *testing.T) {
 	// Push our own float values instead of relying on data collected by the server,
 	// which a freshly started instance may not have yet.
 	suffix := time.Now().Format("20060102150405.000000")
-	itemResp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{
-		zabbix.Item{
+	itemResp, err := client.ItemCreate(ctx, []zabbix.Item{
+		{
 			HostID:    "10084",
 			Name:      "Test History Get " + suffix,
 			Key:       "test.history.float[" + suffix + "]",
@@ -192,8 +192,8 @@ func TestGetHistoryMaxValueSize(t *testing.T) {
 	// Binary items can't be trapper items, so a JSON item (value type 6) receives the large value.
 	jsonType := zabbix.ItemValueTypeJSON
 	suffix := time.Now().Format("20060102150405.000000")
-	itemResp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{
-		zabbix.Item{
+	itemResp, err := client.ItemCreate(ctx, []zabbix.Item{
+		{
 			HostID:    "10084",
 			Name:      "Test History MaxValueSize " + suffix,
 			Key:       "test.history.json[" + suffix + "]",
@@ -385,8 +385,8 @@ func TestJSONHistory(t *testing.T) {
 	}
 
 	suffix := time.Now().Format("20060102150405.000000")
-	itemResp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{
-		zabbix.Item{
+	itemResp, err := client.ItemCreate(ctx, []zabbix.Item{
+		{
 			HostID:    "10084",
 			Name:      "Test JSON History " + suffix,
 			Key:       "test.history.json[" + suffix + "]",

@@ -82,9 +82,13 @@ func TestItemUpdateClearsFields(t *testing.T) {
 				{"description", zabbix.Item{Description: new("")}, `""`},
 				{"units", zabbix.Item{Units: new("")}, `""`},
 				{"trapper_hosts", zabbix.Item{TrapperHosts: new("")}, `""`},
-				{"inventory_link", zabbix.Item{InventoryLink: new(0)}, `"0"`},
+				{"inventory_link", zabbix.Item{InventoryLink: new(zabbix.ItemInventoryLinkNone)}, `"0"`},
 				{"tags", zabbix.Item{Tags: []zabbix.Tag{}}, `[]`},
 				{"preprocessing", zabbix.Item{Preprocessing: []zabbix.ItemPreprocessing{}}, `[]`},
+			}},
+		{"log", map[string]any{"type": 2, "value_type": 2, "logtimefmt": "yyyy"},
+			[]clearTest[zabbix.Item]{
+				{"logtimefmt", zabbix.Item{LogTimeFmt: new("")}, `""`},
 			}},
 		{"HTTP agent", map[string]any{"type": 19, "value_type": 4, "delay": "1h", "url": "http://127.0.0.1", "timeout": "5s",
 			"query_fields": nameValue, "headers": nameValue, "posts": "{}", "post_type": 2, "request_method": 1, "retrieve_mode": 2,
@@ -133,7 +137,7 @@ func TestItemUpdateClearsFields(t *testing.T) {
 				return got[0]
 			}, func(i zabbix.Item) error {
 				i.ItemID = created.ItemIDs[0]
-				_, err := client.ItemUpdate(t.Context(), zabbix.ItemUpdateParams{Item: i})
+				_, err := client.ItemUpdate(t.Context(), []zabbix.Item{i})
 				return err
 			})
 		})

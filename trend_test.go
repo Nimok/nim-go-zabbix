@@ -55,8 +55,8 @@ func TestGetTrend(t *testing.T) {
 	}
 
 	suffix := time.Now().Format("20060102150405.000000")
-	itemResp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{
-		zabbix.Item{
+	itemResp, err := client.ItemCreate(ctx, []zabbix.Item{
+		{
 			HostID:    "10084",
 			Name:      "Test Trend Get " + suffix,
 			Key:       "test.trend.float[" + suffix + "]",
