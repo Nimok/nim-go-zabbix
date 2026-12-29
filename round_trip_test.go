@@ -83,6 +83,9 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 			map[string]any{"type": 5, "params": "(.*)\n\\1", "error_handler": 3, "error_handler_params": "no match"},
 			map[string]any{"type": 20, "params": "10"}, // takes no error handler
 		}}},
+		{"Prometheus to JSON", "round.prometheus", map[string]any{"type": 2, "value_type": 4, "preprocessing": []any{
+			map[string]any{"type": 23, "params": "", "error_handler": 0}, // no pattern: all metrics
+		}}},
 		{"simple check", "net.tcp.service[ssh]", map[string]any{"type": 3, "value_type": 3, "delay": "1h", "interfaceid": interfaceIDs[1]}},
 		{"calculated", "round.calculated", map[string]any{"type": 15, "value_type": 0, "delay": "1h", "params": "1+1"}},
 		{"HTTP agent", "round.http", map[string]any{"type": 19, "value_type": 4, "delay": "1h", "url": "http://127.0.0.1"}},
@@ -193,12 +196,21 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 	}
 }
 
-// checkUnchanged compares two library objects and reports them as JSON when they differ.
+// checkUnchanged compares two library structs and reports the fields that differ, as JSON, or in Go
+// syntax if the JSON is the same because a MarshalJSON method leaves the difference out.
 func checkUnchanged(t *testing.T, before, after any) {
 	t.Helper()
-	if !reflect.DeepEqual(before, after) {
-		b, _ := json.Marshal(before)
-		a, _ := json.Marshal(after)
-		t.Errorf("object changed\nbefore: %s\nafter:  %s", b, a)
+	b, a := reflect.ValueOf(before), reflect.ValueOf(after)
+	for i := range b.NumField() {
+		if reflect.DeepEqual(b.Field(i).Interface(), a.Field(i).Interface()) {
+			continue
+		}
+		bText, _ := json.Marshal(b.Field(i).Interface())
+		aText, _ := json.Marshal(a.Field(i).Interface())
+		if string(bText) == string(aText) {
+			bText = fmt.Appendf(nil, "%+v", reflect.Indirect(b.Field(i)))
+			aText = fmt.Appendf(nil, "%+v", reflect.Indirect(a.Field(i)))
+		}
+		t.Errorf("%s changed\nbefore: %s\nafter:  %s", b.Type().Field(i).Name, bText, aText)
 	}
 }

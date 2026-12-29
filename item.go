@@ -145,7 +145,7 @@ type ItemNameValue struct {
 // ItemPreprocessing represents an item preprocessing step.
 type ItemPreprocessing struct {
 	Type               ItemPreprocessingType         `json:"type"`                 // required
-	Params             string                        `json:"params,omitempty"`     // multiple params separated by "\n"
+	Params             string                        `json:"params"`               // multiple params separated by "\n"; always sent: ItemPreprocessingPrometheusToJSON requires it but accepts it empty
 	ErrorHandler       ItemPreprocessingErrorHandler `json:"error_handler"`        // always sent: most step types require it, and 0 is ItemPreprocessingErrorDefault
 	ErrorHandlerParams string                        `json:"error_handler_params"` // for SetValue (may be empty) and SetError; always sent: both require it, and the other handlers accept it empty
 }

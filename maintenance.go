@@ -14,7 +14,8 @@ import (
 // MaintenanceGet returns empty lists as non-nil. The server rejects Tags, Triggers and EventNames for
 // MaintenanceTypeNoData, even when empty. Create and update leave the empty ones out when
 // MaintenanceType is set; if you didn't fetch it, set those lists to nil before passing the
-// maintenance back. The periods in TimePeriods can be passed back as they are.
+// maintenance back. TimePeriods can be passed back if you fetched them with SelectExtendedOutput; with
+// fewer fields, a period can lose its type and be taken for a one-time one.
 type Maintenance struct {
 	MaintenanceID string `json:"maintenanceid,omitempty"` // read-only; required for update
 	Name          string `json:"name,omitempty"`          // required for create
@@ -165,12 +166,13 @@ func (m Maintenance) withoutUnusedFilters() Maintenance {
 	return m
 }
 
-// withoutUnusedEvery leaves Every out of one-time periods. MaintenanceGet returns 1 for them, but the
-// server rejects every for that type. Any other value is still sent, so the server reports it.
+// withoutUnusedEvery leaves Every out of the one-time periods MaintenanceGet returns: it is 1 there, but
+// the server rejects every for that type. Those periods always have a StartDate. Without one, the type
+// may have been forgotten, e.g. for "every day", so Every is still sent and the server reports it.
 func (m Maintenance) withoutUnusedEvery() Maintenance {
 	m.TimePeriods = slices.Clone(m.TimePeriods) // the caller's periods stay as they are
 	for i := range m.TimePeriods {
-		if p := &m.TimePeriods[i]; p.TimePeriodType == MaintenanceTimePeriodOneTime && p.Every == 1 {
+		if p := &m.TimePeriods[i]; p.TimePeriodType == MaintenanceTimePeriodOneTime && p.StartDate != 0 && p.Every == 1 {
 			p.Every = 0
 		}
 	}

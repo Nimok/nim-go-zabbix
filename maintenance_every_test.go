@@ -12,11 +12,12 @@ func TestOneTimePeriodEvery(t *testing.T) {
 	client := authenticatedClient(t, url)
 
 	periods := []MaintenanceTimePeriod{
-		{TimePeriodType: MaintenanceTimePeriodOneTime, Every: 1},
-		{TimePeriodType: MaintenanceTimePeriodOneTime, Every: 2}, // a mistake: the server must see it
+		{TimePeriodType: MaintenanceTimePeriodOneTime, StartDate: 1, Every: 1},
+		{TimePeriodType: MaintenanceTimePeriodOneTime, StartDate: 1, Every: 2}, // a mistake: the server must see it
+		{Every: 1}, // the type was forgotten: the server must see it
 		{TimePeriodType: MaintenanceTimePeriodDaily, Every: 1},
 	}
-	want := []any{nil, 2.0, 1.0}
+	want := []any{nil, 2.0, 1.0, 1.0}
 
 	for method, call := range map[string]func() error{
 		"maintenance.create": func() error {

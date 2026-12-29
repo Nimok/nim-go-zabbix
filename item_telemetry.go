@@ -11,7 +11,8 @@ import (
 //
 // Zabbix requires the whole object on create and update, including the arrays when they are
 // empty; nil Columns and Filter.Conditions are sent as empty arrays. A query from ItemGet can be passed
-// back as it is: what the server generated in its filter isn't sent.
+// back as it is, except for items inherited from a template: what the server generated in its filter
+// isn't sent.
 type ItemTelemetryQuery struct {
 	SignalType        ItemTelemetrySignalType         `json:"signal_type"`        // e.g. ItemTelemetrySignalMetrics
 	MetricPointType   ItemTelemetryMetricPointType    `json:"metric_point_type"`  // used for ItemTelemetrySignalMetrics
