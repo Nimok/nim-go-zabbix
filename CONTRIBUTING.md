@@ -24,8 +24,9 @@ go test -tags integration -run TestHostGet ./...
 make zabbix-down
 ```
 
-Without the tag, `go test` doesn't find the integration tests. To run them from your IDE, add `-tags=integration` to its
-Go build flags (gopls: `"buildFlags": ["-tags=integration"]`).
+Without the tag, `go test` doesn't find the integration tests; it prints "no tests to run" and still passes. To run them
+from VS Code, set `"go.buildTags": "integration"`. In other editors, pass `-tags=integration` both to the command that
+runs the tests and to gopls (`"buildFlags": ["-tags=integration"]`).
 
 Start a new test file that uses the live Zabbix with `//go:build integration`. Without it, the file doesn't compile in
 `go test ./...`, because the connection settings are defined in `zabbix_test.go`, which has the tag.
