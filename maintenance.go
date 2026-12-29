@@ -28,7 +28,7 @@ type Maintenance struct {
 	MaintenanceType *MaintenanceType         `json:"maintenance_type,omitempty"` // e.g. MaintenanceTypeWithData or MaintenanceTypeNoData
 	TagsEvalType    *MaintenanceTagsEvalType `json:"tags_evaltype,omitempty"`    // e.g. MaintenanceTagsEvalTypeAndOr or MaintenanceTagsEvalTypeOr
 
-	HostGroups  []HostGroupRef          `json:"groups,omitzero"`      // required if hosts not set
+	HostGroups  []HostGroupRef          `json:"groups,omitzero"`      // required if hosts not set; MaintenanceGet fills it with SelectHostGroups
 	Hosts       []HostRef               `json:"hosts,omitzero"`       // required if groups not set
 	TimePeriods []MaintenanceTimePeriod `json:"timeperiods,omitzero"` // required for create
 	Tags        []MaintenanceProblemTag `json:"tags,omitzero"`        // only for MaintenanceTypeWithData
@@ -45,9 +45,8 @@ type Maintenance struct {
 	EventNames []MaintenanceEventName `json:"event_names,omitzero"`
 
 	// ReturnedHostGroups holds the host groups returned by maintenance.get with
-	// SelectHostGroups (read-only). Zabbix returns them as "hostgroups", while
-	// create and update take them as "groups" (HostGroups). Create and update leave
-	// them out, so to copy a maintenance with its groups, set HostGroups as well.
+	// SelectHostGroups, with their names (read-only). MaintenanceGet also puts their IDs in
+	// HostGroups. To change the groups, change HostGroups: create and update ignore this field.
 	ReturnedHostGroups []HostGroup `json:"hostgroups,omitempty"`
 }
 
@@ -111,7 +110,7 @@ type MaintenanceGetParams struct {
 	MaintenanceIDs []string `json:"maintenanceids,omitempty"`
 	TriggerIDs     []string `json:"triggerids,omitempty"` // maintenances that target these triggers; Zabbix 8.0+
 
-	SelectHostGroups  any `json:"selectHostGroups,omitempty"` // result goes to Maintenance.ReturnedHostGroups
+	SelectHostGroups  any `json:"selectHostGroups,omitempty"` // result goes to Maintenance.ReturnedHostGroups, and the group IDs to Maintenance.HostGroups
 	SelectHosts       any `json:"selectHosts,omitempty"`      // result goes to Maintenance.Hosts, which only keeps the host ID
 	SelectTags        any `json:"selectTags,omitempty"`
 	SelectTimePeriods any `json:"selectTimeperiods,omitempty"`
@@ -127,6 +126,27 @@ type MaintenanceUpdateResponse = MaintenanceIDsResult
 
 type MaintenanceDeleteResponse = MaintenanceIDsResult
 
+// hostGroupRefs returns the IDs of groups. It returns nil if groups is nil, or if an ID is missing
+// because the select didn't ask for it.
+func hostGroupRefs(groups []HostGroup) []HostGroupRef {
+	if groups == nil {
+		return nil
+	}
+	refs := make([]HostGroupRef, len(groups))
+	for i, g := range groups {
+		if g.GroupID == "" {
+			return nil
+		}
+		refs[i].GroupID = g.GroupID
+	}
+	return refs
+}
+
+// MaintenanceGet returns the maintenances that match params.
+//
+// A maintenance can be passed to MaintenanceUpdate, and to MaintenanceCreate to copy it: clear its
+// MaintenanceID and change Name. The copy only has what was fetched, so set SelectHostGroups,
+// SelectHosts, SelectTags and SelectTimePeriods, and on Zabbix 8.0+ SelectTriggers and SelectEventNames.
 func (z *zabbixClient) MaintenanceGet(ctx context.Context, params MaintenanceGetParams) ([]Maintenance, error) {
 
 	var result []Maintenance
@@ -134,6 +154,11 @@ func (z *zabbixClient) MaintenanceGet(ctx context.Context, params MaintenanceGet
 	err := z.makeRequest(ctx, "maintenance.get", params, &result)
 	if err != nil {
 		return nil, err
+	}
+
+	// Zabbix returns the groups as "hostgroups", while create and update take them as "groups".
+	for i := range result {
+		result[i].HostGroups = hostGroupRefs(result[i].ReturnedHostGroups)
 	}
 
 	return result, nil

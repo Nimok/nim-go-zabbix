@@ -99,6 +99,9 @@ func TestGetMaintenance(t *testing.T) {
 	if len(m.ReturnedHostGroups) != 1 || m.ReturnedHostGroups[0].GroupID != groupID {
 		t.Errorf("SelectHostGroups: hostgroups = %+v, want group %s", m.ReturnedHostGroups, groupID)
 	}
+	if len(m.HostGroups) != 1 || m.HostGroups[0].GroupID != groupID {
+		t.Errorf("SelectHostGroups: HostGroups = %+v, want group %s", m.HostGroups, groupID)
+	}
 	if len(m.Tags) != 1 || !hasTag(m.Tags, "service", zabbix.MaintenanceTagOperatorContains, "db") {
 		t.Errorf("SelectTags: tags = %+v, want [{Tag:service Operator:%d Value:db}]", m.Tags, zabbix.MaintenanceTagOperatorContains)
 	}

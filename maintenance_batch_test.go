@@ -4,11 +4,15 @@ package zabbix_test
 
 import (
 	"slices"
+	"strconv"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	zabbix "github.com/nimok/nim-go-zabbix"
 )
+
+var testMaintenances atomic.Int64 // makes the names unique: two can be created within a microsecond
 
 // newTestMaintenance returns a valid maintenance of the host "Zabbix server" with a unique name.
 func newTestMaintenance(name string, periods ...zabbix.MaintenanceTimePeriod) zabbix.Maintenance {
@@ -17,7 +21,7 @@ func newTestMaintenance(name string, periods ...zabbix.MaintenanceTimePeriod) za
 		periods = []zabbix.MaintenanceTimePeriod{{StartDate: now, Period: zabbix.MaintenanceDefaultPeriodSeconds}}
 	}
 	return zabbix.Maintenance{
-		Name:        "test-" + name + "-" + time.Now().Format("20060102150405.000000"),
+		Name:        "test-" + name + "-" + time.Now().Format("20060102150405.000000") + "-" + strconv.FormatInt(testMaintenances.Add(1), 10),
 		ActiveSince: now, ActiveTill: now + 7200,
 		Hosts:       []zabbix.HostRef{{HostID: "10084"}},
 		TimePeriods: periods,

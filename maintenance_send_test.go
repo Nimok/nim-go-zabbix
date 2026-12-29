@@ -2,6 +2,8 @@ package zabbix
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
 )
@@ -76,4 +78,36 @@ func TestMaintenanceListCleanup(t *testing.T) {
 // clearer than for null.
 func TestMaintenanceEmptyList(t *testing.T) {
 	sendMaintenances(t, nil, func(*testing.T, []map[string]any) {})
+}
+
+// TestMaintenanceGetFillsHostGroups checks that the groups MaintenanceGet returns are also in the field
+// that create and update send, unless the response has no IDs for them.
+func TestMaintenanceGetFillsHostGroups(t *testing.T) {
+	for name, tt := range map[string]struct {
+		response string
+		want     []HostGroupRef
+	}{
+		"not selected": {`{}`, nil},
+		"no groups":    {`{"hostgroups":[]}`, []HostGroupRef{}},
+		"groups":       {`{"hostgroups":[{"groupid":"2","name":"a"},{"groupid":"4","name":"b"}]}`, []HostGroupRef{{GroupID: "2"}, {GroupID: "4"}}},
+		"names only":   {`{"hostgroups":[{"name":"a"}]}`, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":[` + tt.response + `]}`))
+			}))
+			defer srv.Close()
+			client, err := NewClient(srv.URL, WithAPIToken("token"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := client.MaintenanceGet(t.Context(), MaintenanceGetParams{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got[0].HostGroups, tt.want) {
+				t.Errorf("HostGroups = %#v, want %#v", got[0].HostGroups, tt.want)
+			}
+		})
+	}
 }

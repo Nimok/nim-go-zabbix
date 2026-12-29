@@ -165,9 +165,9 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 				"timeperiods": periods,
 			}, &m)
 			t.Cleanup(func() { api.call(t, "maintenance.delete", m.MaintenanceIDs, nil) })
-			get := func() zabbix.Maintenance {
+			get := func(ids []string) zabbix.Maintenance {
 				t.Helper()
-				params := zabbix.MaintenanceGetParams{GetParams: extend, MaintenanceIDs: m.MaintenanceIDs,
+				params := zabbix.MaintenanceGetParams{GetParams: extend, MaintenanceIDs: ids,
 					SelectHosts: []string{"hostid"}, SelectHostGroups: zabbix.SelectExtendedOutput,
 					SelectTags: zabbix.SelectExtendedOutput, SelectTimePeriods: zabbix.SelectExtendedOutput}
 				if client.ServerVersion().AtLeast(8, 0) {
@@ -179,16 +179,16 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 				}
 				return got[0]
 			}
-			before := get()
-			if len(before.TimePeriods) != len(periods) || len(before.ReturnedHostGroups) != 1 {
+			before := get(m.MaintenanceIDs)
+			if len(before.TimePeriods) != len(periods) || len(before.HostGroups) != 1 {
 				t.Fatalf("MaintenanceGet() returned %d time periods and %d host groups, want %d and 1",
-					len(before.TimePeriods), len(before.ReturnedHostGroups), len(periods))
+					len(before.TimePeriods), len(before.HostGroups), len(periods))
 			}
 			update := before
 			if _, err := client.MaintenanceUpdate(ctx, []zabbix.Maintenance{update}); err != nil {
 				t.Fatalf("MaintenanceUpdate() with the maintenance from MaintenanceGet: %v", err)
 			}
-			checkUnchanged(t, before, get())
+			checkUnchanged(t, before, get(m.MaintenanceIDs))
 
 			clone := update
 			clone.MaintenanceID, clone.Name = "", before.Name+" copy"
@@ -197,6 +197,9 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 				t.Fatalf("MaintenanceCreate() with the maintenance from MaintenanceGet: %v", err)
 			}
 			t.Cleanup(func() { api.call(t, "maintenance.delete", created.MaintenanceIDs, nil) })
+			copied := get(created.MaintenanceIDs)
+			copied.MaintenanceID, copied.Name = before.MaintenanceID, before.Name
+			checkUnchanged(t, before, copied)
 		})
 	}
 }

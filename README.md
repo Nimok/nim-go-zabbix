@@ -215,8 +215,8 @@ also be passed back, with these limits:
   `nil`.
 - `ItemUpdate` rejects an item as `ItemGet` returns it, because it contains read-only fields such as `HostID` and
   `LastValue` ([#93](https://github.com/Nimok/nim-go-zabbix/issues/93)). Build a new `Item` instead.
-- `MaintenanceGet` returns host groups in `ReturnedHostGroups`, which `MaintenanceUpdate` and `MaintenanceCreate` leave
-  out. An update keeps the current groups; to copy a maintenance with its groups, set `HostGroups`.
+- `MaintenanceGet` returns host groups in `HostGroups`, and with their names in `ReturnedHostGroups`. Change `HostGroups`:
+  `MaintenanceUpdate` and `MaintenanceCreate` ignore the other one.
 - Fetch the time periods, tags and event names of a maintenance with `zabbix.SelectExtendedOutput` if you pass them back.
   The server fills in defaults for missing fields, e.g. a period without its type becomes a one-time one.
 
