@@ -52,7 +52,7 @@ func setup() (tokenId string) {
 	}
 
 	// Authenticate
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		fmt.Println(err)
 		os.Exit(1)
 	}
@@ -90,7 +90,7 @@ func teardown(bootstrapTokenId string) {
 	}
 
 	// Authenticate
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		fmt.Println(err)
 		os.Exit(1)
 	}
@@ -112,7 +112,7 @@ func TestServerVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatalf("Authenticate() error: %v", err)
 	}
 	defer client.Logout(context.Background())
@@ -161,7 +161,7 @@ func TestClientWithUserPass(t *testing.T) {
 		t.FailNow()
 	}
 
-	client.Authenticate()
+	client.Authenticate(context.Background())
 	err = client.StartTokenRefresher(3 * time.Second)
 	if err != nil {
 		t.Log(err)
@@ -200,7 +200,7 @@ func TestClientWithAPIToken(t *testing.T) {
 		t.FailNow()
 	}
 
-	err = client.Authenticate()
+	err = client.Authenticate(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}

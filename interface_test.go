@@ -18,7 +18,7 @@ func TestHostInterfaceCreateAndDelete(t *testing.T) {
 	}
 
 	// Authenticate
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -107,7 +107,7 @@ func TestHostInterfacesManagedThroughHost(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatal("Initial auth failed:", err)
 	}
 
@@ -281,7 +281,7 @@ func TestHostInterfaceSNMPDetailsMacros(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatal("Initial auth failed:", err)
 	}
 	if v := client.ServerVersion(); !v.AtLeast(8, 0) {

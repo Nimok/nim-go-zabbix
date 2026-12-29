@@ -124,7 +124,7 @@ type MaintenanceUpdateResponse = MaintenanceIDsResult
 
 type MaintenanceDeleteResponse = MaintenanceIDsResult
 
-func (z *zabbixClient) MaintenanceGet(ctx context.Context, params MaintenanceGetParams) (*[]Maintenance, error) {
+func (z *zabbixClient) MaintenanceGet(ctx context.Context, params MaintenanceGetParams) ([]Maintenance, error) {
 
 	var result []Maintenance
 
@@ -133,7 +133,7 @@ func (z *zabbixClient) MaintenanceGet(ctx context.Context, params MaintenanceGet
 		return nil, err
 	}
 
-	return &result, nil
+	return result, nil
 }
 
 // MaintenanceCount returns the number of maintenances MaintenanceGet would return for params

@@ -182,7 +182,7 @@ func TestDiscoverySelects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatal("Initial auth failed:", err)
 	}
 	defer client.Logout(ctx)

@@ -65,33 +65,34 @@ if err != nil {
 }
 ```
 
-Supports refreshing on underlaying Bearar Token on specified interval.
+Keeps a login session alive in a long-running application by refreshing it at an interval. The refresher logs in
+again if the session has ended.
 
 ```go
 client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
-    zabbix.WithAPIToken("someapitoken"),
-)
+    zabbix.WithUserPass("bestUsername", "excellentPassword"))
 if err != nil {
     log.Fatal(err)
 }
 
 // Login
-err = client.Authenticate()
+err = client.Authenticate(ctx)
 if err != nil {
     log.Fatal(err)
 }
 
-err = client.StartTokenRefresher(time.Minute * 10) //Refresh the bearer token every 10 minutes
+err = client.StartTokenRefresher(time.Minute * 10) // Refresh the session every 10 minutes
 if err != nil {
     log.Fatal(err)
 }
+defer client.StopTokenRefresher()
 ```
 
-Use a custom callback for errors:
+Use a custom callback for errors from the token refresher:
 
 ```go
 client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
-    zabbix.WithAPIToken("someapitoken"),
+    zabbix.WithUserPass("bestUsername", "excellentPassword"),
     zabbix.WithErrorCallback(func(err error) { // Setup custom error handling
         // Do what you want with the errors
         log.Println(err)
@@ -99,10 +100,31 @@ client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
 )
 ```
 
+Every method that calls the server takes a context, so you can cancel it or give it a deadline. A request also times
+out after `zabbix.DefaultTimeout` (60 seconds). For another timeout, a proxy or custom TLS settings, pass your own
+HTTP client:
+
+```go
+client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
+    zabbix.WithAPIToken("someapitoken"),
+    zabbix.WithHTTPClient(&http.Client{Timeout: 5 * time.Minute}),
+)
+```
+
+Returns errors from the Zabbix API as `*zabbix.APIError`, with the code, message and details:
+
+```go
+_, err := client.HostUpdate(ctx, zabbix.Host{HostID: "10084", Name: "New name"})
+var apiErr *zabbix.APIError
+if errors.As(err, &apiErr) {
+    log.Println(apiErr.Code, apiErr.Data)
+}
+```
+
 Detects the Zabbix server version when authenticating, so you can branch on it:
 
 ```go
-if err := client.Authenticate(); err != nil {
+if err := client.Authenticate(ctx); err != nil {
     log.Fatal(err)
 }
 
@@ -192,7 +214,7 @@ func main() {
 	}
 
 	// Login
-	err = client.Authenticate()
+	err = client.Authenticate(ctx)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -216,7 +238,7 @@ func main() {
 		log.Println(host.HostID)
 	}
 
-	_, err := client.Logout(ctx)
+	_, err = client.Logout(ctx)
 	if err != nil {
 		log.Println(err)
 	}

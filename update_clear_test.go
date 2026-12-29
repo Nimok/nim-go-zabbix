@@ -25,7 +25,7 @@ func newClearClient(t *testing.T) (zabbix.Client, *rawAPI) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(t.Context()); err != nil {
 		t.Fatalf("Authenticate() error: %v", err)
 	}
 	return client, newRawAPI(t)

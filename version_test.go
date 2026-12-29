@@ -161,7 +161,7 @@ func TestAuthenticateDetectsVersion(t *testing.T) {
 		t.Fatalf("ServerVersion() before Authenticate = %v, want zero", v)
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatalf("Authenticate() error: %v", err)
 	}
 
@@ -194,7 +194,7 @@ func TestAuthenticateFailsOnInvalidVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = client.Authenticate()
+	err = client.Authenticate(context.Background())
 	if !errors.Is(err, ErrInvalidVersion) {
 		t.Fatalf("Authenticate() error = %v, want ErrInvalidVersion", err)
 	}
@@ -211,7 +211,7 @@ func TestAuthenticateFailsOnVersionAPIError(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = client.Authenticate()
+	err = client.Authenticate(context.Background())
 	if err == nil {
 		t.Fatal("Authenticate() returned nil error, want the apiinfo.version API error")
 	}

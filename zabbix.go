@@ -28,8 +28,23 @@ const (
 	GetParametersSortOrderDESC = "DESC"
 )
 
+// DefaultTimeout is how long a request may take, including reading the response, unless
+// WithHTTPClient sets another client. A shorter deadline on the context still applies.
+const DefaultTimeout = 60 * time.Second
+
+// APIError is an error returned by the Zabbix API. Get it from a returned error with errors.As.
+type APIError struct {
+	Code    int    `json:"code"`    // JSON-RPC error code, e.g. -32602 for invalid params
+	Message string `json:"message"` // short description, e.g. "Invalid params."
+	Data    string `json:"data"`    // details, e.g. which parameter was wrong
+}
+
+func (e *APIError) Error() string {
+	return fmt.Sprintf("API error: %d - %s %s", e.Code, e.Message, e.Data)
+}
+
 type Client interface {
-	Authenticate() error
+	Authenticate(ctx context.Context) error
 	StartTokenRefresher(refreshInterval time.Duration) error
 	StopTokenRefresher()
 
@@ -52,7 +67,7 @@ type Client interface {
 	HostgroupGet(ctx context.Context, params HostGroupGetParameters) ([]HostGroup, error)
 	HostgroupCount(ctx context.Context, params HostGroupGetParameters) (int, error)
 
-	ProblemGet(ctx context.Context, params ProblemGetParams) (*[]Problem, error)
+	ProblemGet(ctx context.Context, params ProblemGetParams) ([]Problem, error)
 	ProblemCount(ctx context.Context, params ProblemGetParams) (int, error)
 
 	ProxyGet(ctx context.Context, params ProxyGetParameters) ([]Proxy, error)
@@ -67,7 +82,7 @@ type Client interface {
 	TokenGenerate(ctx context.Context, params TokenGenerateParameters) ([]TokenGenerateResponse, error)
 	TokenDelete(ctx context.Context, params TokenDeleteParameters) (*TokenDeleteResponse, error)
 
-	MaintenanceGet(ctx context.Context, params MaintenanceGetParams) (*[]Maintenance, error)
+	MaintenanceGet(ctx context.Context, params MaintenanceGetParams) ([]Maintenance, error)
 	MaintenanceCount(ctx context.Context, params MaintenanceGetParams) (int, error)
 	MaintenanceCreate(ctx context.Context, params MaintenanceCreateParams) (*MaintenanceCreateResponse, error)
 	MaintenanceUpdate(ctx context.Context, params MaintenanceUpdateParams) (*MaintenanceUpdateResponse, error)
@@ -104,7 +119,10 @@ type zabbixClient struct {
 	version     Version
 	versionLock sync.RWMutex
 
-	stopChan      chan struct{}
+	stopRefresher context.CancelFunc // nil when the token refresher isn't running
+	refresherLock sync.Mutex
+
+	httpClient    *http.Client
 	errorCallback func(error)
 }
 
@@ -129,10 +147,18 @@ func WithErrorCallback(callback func(error)) ClientOption {
 	}
 }
 
+// WithHTTPClient sets the HTTP client used for all requests, e.g. for a proxy, custom TLS settings
+// or a timeout other than DefaultTimeout. Its own Timeout applies; 0 means no timeout.
+func WithHTTPClient(httpClient *http.Client) ClientOption {
+	return func(c *zabbixClient) {
+		c.httpClient = httpClient
+	}
+}
+
 func NewClient(url string, opts ...ClientOption) (Client, error) {
 	client := &zabbixClient{
 		url:           url,
-		stopChan:      make(chan struct{}),
+		httpClient:    &http.Client{Timeout: DefaultTimeout},
 		errorCallback: func(err error) {},
 	}
 	for _, opt := range opts {
@@ -152,6 +178,14 @@ func validateClient(c *zabbixClient) error {
 		return errors.New("url can't be empty")
 	}
 
+	if c.httpClient == nil {
+		return errors.New("the http client can't be nil")
+	}
+
+	if c.errorCallback == nil {
+		return errors.New("the error callback can't be nil")
+	}
+
 	if c.apiToken == "" {
 		if c.username == "" || c.password == "" {
 			return errors.New("you need to supply an api token or a user/password login")
@@ -167,39 +201,11 @@ func validateClient(c *zabbixClient) error {
 	return nil
 }
 
-func (c *zabbixClient) StartTokenRefresher(refreshInterval time.Duration) error {
-
-	go func() {
-		ticker := time.NewTicker(refreshInterval)
-
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ticker.C:
-				if err := c.Authenticate(); err != nil {
-					c.errorCallback(err)
-				}
-			case <-c.stopChan:
-				return
-			}
-		}
-	}()
-	return nil
-}
-
-func (client *zabbixClient) StopTokenRefresher() {
-	close(client.stopChan)
-}
-
 type apiResponse struct {
-	JSONRPC string `json:"jsonrpc"`
-	Result  any    `json:"result"`
-	ID      int    `json:"id"`
-	Error   *struct {
-		Code    int    `json:"code"`
-		Message string `json:"message"`
-		Data    string `json:"data"`
-	} `json:"error,omitempty"`
+	JSONRPC string    `json:"jsonrpc"`
+	Result  any       `json:"result"`
+	ID      int       `json:"id"`
+	Error   *APIError `json:"error,omitempty"`
 }
 
 func (c *zabbixClient) makeRequest(ctx context.Context, method string, params any, result any) error {
@@ -238,8 +244,7 @@ func (c *zabbixClient) doRequest(ctx context.Context, method string, params any,
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return err
 	}
@@ -253,7 +258,7 @@ func (c *zabbixClient) doRequest(ctx context.Context, method string, params any,
 
 	decoder := json.NewDecoder(resp.Body)
 	if err := decoder.Decode(&rawConf); err != nil {
-		return fmt.Errorf("json decode error: %v", err)
+		return fmt.Errorf("json decode error: %w", err)
 	}
 
 	mapper, err := mapstructure.NewDecoder(&mapstructure.DecoderConfig{
@@ -273,7 +278,7 @@ func (c *zabbixClient) doRequest(ctx context.Context, method string, params any,
 	setCounts(result, counts)
 
 	if res.Error != nil {
-		return fmt.Errorf("API error: %d - %s %s", res.Error.Code, res.Error.Message, res.Error.Data)
+		return res.Error
 	}
 
 	return nil

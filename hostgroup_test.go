@@ -17,7 +17,7 @@ func TestHostgroupGet(t *testing.T) {
 	}
 
 	// Authenticate
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(ctx); err != nil {
 		t.Fatal("Initial auth failed:", err)
 	}
 
@@ -51,7 +51,7 @@ func TestHostgroupGetSorted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatalf("Authenticate() error: %v", err)
 	}
 
