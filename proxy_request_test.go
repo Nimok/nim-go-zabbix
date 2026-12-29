@@ -13,7 +13,7 @@ func TestProxyCreateRequest(t *testing.T) {
 	client := authenticatedClient(t, url)
 	fromGet := func() Proxy {
 		return Proxy{Name: "a", LastAccess: 1, Version: 80000, Compatibility: 1, State: 2, HostsCount: 1,
-			Hosts: []Host{{HostID: "1", Host: "h", Name: "h", Tags: []Tag{}}}}
+			Hosts: []Host{{HostID: "1", Host: "h", Name: "h", Tags: []Tag{}}}, AssignedHosts: []Host{{HostID: "2"}}}
 	}
 	params := []Proxy{fromGet(), fromGet()}
 	params[1].Name, params[1].Hosts = "b", []Host{}

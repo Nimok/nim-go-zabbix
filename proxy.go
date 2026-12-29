@@ -47,6 +47,9 @@ type Proxy struct {
 	// ProxyCreate sends only their HostID, and moves the hosts to the new proxy.
 	Hosts []Host `json:"hosts,omitzero"`
 
+	// Hosts the proxy's group has assigned to it; returned by ProxyGet with SelectAssignedHosts (read-only).
+	AssignedHosts []Host `json:"assignedHosts,omitempty"`
+
 	// Counts of related objects, filled when the select parameter named in the comment is
 	// SelectCount ("count"). Read-only: never sent.
 	AssignedHostsCount int `json:"-" count:"assignedHosts"` // SelectAssignedHosts
@@ -88,10 +91,9 @@ type ProxyGetParameters struct {
 
 	ProxyIDs            []string `json:"proxyids,omitempty"`
 	ProxyGroupIDs       []string `json:"proxy_groupids,omitempty"`
-	SelectApm           any      `json:"selectApm,omitempty"` // fills Proxy.APM; Zabbix 8.0+, older servers reject it ("unexpected parameter")
-	SelectAssignedHosts any      `json:"selectAssignedHosts,omitempty"`
-	SelectHosts         any      `json:"selectHosts,omitempty"`
-	SelectProxyGroup    any      `json:"selectProxyGroup,omitempty"`
+	SelectApm           any      `json:"selectApm,omitempty"`           // fills Proxy.APM; Zabbix 8.0+, older servers reject it ("unexpected parameter")
+	SelectAssignedHosts any      `json:"selectAssignedHosts,omitempty"` // result goes to Proxy.AssignedHosts
+	SelectHosts         any      `json:"selectHosts,omitempty"`         // result goes to Proxy.Hosts
 }
 
 type ProxyCreateResponse struct {
@@ -123,7 +125,7 @@ func (z *zabbixClient) ProxyCount(ctx context.Context, params ProxyGetParameters
 // withoutUnsettable leaves out what ProxyGet returns and the server rejects in a request: the
 // read-only properties, and every property of a host except its ID.
 func (p Proxy) withoutUnsettable() Proxy {
-	p.LastAccess, p.Version, p.Compatibility, p.State = 0, 0, 0, 0
+	p.LastAccess, p.Version, p.Compatibility, p.State, p.AssignedHosts = 0, 0, 0, 0, nil
 	if p.Hosts != nil {
 		hosts := make([]Host, len(p.Hosts))
 		for i, h := range p.Hosts {

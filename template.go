@@ -12,11 +12,24 @@ type Template struct {
 	VendorName    string `json:"vendor_name,omitempty"`    // Template vendor name; both vendor_name and vendor_version should be set or left empty for create operations
 	VendorVersion string `json:"vendor_version,omitempty"` // Template vendor version; both vendor_name and vendor_version should be set or left empty for create operations
 
-	InheritedTags []InheritedTag `json:"inheritedTags,omitempty"` // Tags from linked templates; returned by SelectInheritedTags (Zabbix 8.0+)
+	// Returned by template.get when the matching Select* parameter is set
+	Tags   []Tag   `json:"tags,omitzero"`   // SelectTags: the template's own tags
+	Macros []Macro `json:"macros,omitzero"` // SelectMacros: the template's own macros
 
 	// Returned by template.get when the matching Select* parameter is set (read-only)
-	DiscoveryRules []ItemDiscoveryRule `json:"discoveryRules,omitempty"` // SelectDiscoveryRules (Zabbix 7.4+): the template's LLD rules
-	Discoveries    []ItemDiscoveryRule `json:"discoveries,omitempty"`    // SelectDiscoveries (deprecated in 7.4): the template's LLD rules
+	InheritedTags   []InheritedTag      `json:"inheritedTags,omitempty"`   // SelectInheritedTags (Zabbix 8.0+): tags from linked templates
+	TemplateGroups  []TemplateGroup     `json:"templategroups,omitempty"`  // SelectTemplateGroups: the groups the template belongs to
+	ParentTemplates []Template          `json:"parentTemplates,omitempty"` // SelectParentTemplates: the templates linked to this one
+	Templates       []Template          `json:"templates,omitempty"`       // SelectTemplates: the templates this one is linked to
+	Hosts           []Host              `json:"hosts,omitempty"`           // SelectHosts: the hosts this template is linked to
+	Items           []Item              `json:"items,omitempty"`           // SelectItems
+	Triggers        []Trigger           `json:"triggers,omitempty"`        // SelectTriggers
+	Graphs          []Graph             `json:"graphs,omitempty"`          // SelectGraphs
+	HTTPTests       []HTTPTest          `json:"httpTests,omitempty"`       // SelectHttpTests: web scenarios
+	Dashboards      []Dashboard         `json:"dashboards,omitempty"`      // SelectDashboards
+	ValueMaps       []ItemValueMap      `json:"valuemaps,omitempty"`       // SelectValueMaps
+	DiscoveryRules  []ItemDiscoveryRule `json:"discoveryRules,omitempty"`  // SelectDiscoveryRules (Zabbix 7.4+): the template's LLD rules
+	Discoveries     []ItemDiscoveryRule `json:"discoveries,omitempty"`     // SelectDiscoveries (deprecated in 7.4): the template's LLD rules
 
 	// Counts of related objects, filled when the select parameter named in the comment is
 	// SelectCount ("count"). Read-only: never sent.
@@ -30,6 +43,23 @@ type Template struct {
 	ParentTemplatesCount int `json:"-" count:"parentTemplates"` // SelectParentTemplates
 	TemplatesCount       int `json:"-" count:"templates"`       // SelectTemplates
 	TriggersCount        int `json:"-" count:"triggers"`        // SelectTriggers
+}
+
+// TemplateGroup is a group of templates.
+type TemplateGroup struct {
+	GroupID string `json:"groupid,omitempty"`
+	Name    string `json:"name,omitempty"`
+	UUID    string `json:"uuid,omitempty"`
+}
+
+// Dashboard is a dashboard of a template, without its pages.
+type Dashboard struct {
+	DashboardID   string `json:"dashboardid,omitempty"`
+	TemplateID    string `json:"templateid,omitempty"`
+	Name          string `json:"name,omitempty"`
+	DisplayPeriod int    `json:"display_period,omitempty"` // seconds each page is shown, unless the page sets its own
+	AutoStart     bool   `json:"auto_start,omitempty"`     // whether the slideshow starts by itself
+	UUID          string `json:"uuid,omitempty"`
 }
 
 type TemplateGetParameters struct {

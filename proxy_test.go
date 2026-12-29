@@ -263,7 +263,8 @@ func TestProxyCopy(t *testing.T) {
 	get := func(id string) zabbix.Proxy {
 		t.Helper()
 		proxies, err := client.ProxyGet(t.Context(), zabbix.ProxyGetParameters{ProxyIDs: []string{id},
-			GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput}, SelectHosts: zabbix.SelectExtendedOutput})
+			GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput}, SelectHosts: zabbix.SelectExtendedOutput,
+			SelectAssignedHosts: zabbix.SelectExtendedOutput})
 		if err != nil || len(proxies) != 1 {
 			t.Fatalf("ProxyGet() = %d proxies, error %v; want 1", len(proxies), err)
 		}
