@@ -44,7 +44,7 @@ your own names that are spelled the same.
 ```
 gofmt -r 'zabbix.Ptr(a) -> new(a)' -w .
 find . -name '*.go' -exec sed -i -E \
-  -e 's/\b(Get|HostGet|HostGroupGet|ProxyGet|TemplateGet|TokenGenerate)Parameters\b/\1Params/g' \
+  -e 's/\b(Get|HostGet|HostGroupGet|ProxyGet|TemplateGet)Parameters\b/\1Params/g' \
   -e 's/\bGetParametersSortOrder(ASC|DESC)\b/SortOrder\1/g' \
   -e 's/\bSortfield\b/SortField/g; s/\bSortorder\b/SortOrder/g' \
   -e 's/\bHostgroupGet\b/HostGroupGet/g' \
@@ -76,7 +76,7 @@ such as `zabbix.Ptr[int](5)`, become `new(5)`.
 | `MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{Maintenance: m})`, and `MaintenanceUpdate` in the same way | `MaintenanceCreate(ctx, []zabbix.Maintenance{m})` |
 | `ProxyCreate(ctx, zabbix.ProxyCreateParameters{Proxy: proxy, Hosts: hosts})` | `ProxyCreate(ctx, []zabbix.Proxy{proxy})`, with the hosts in `proxy.Hosts` |
 | `TokenCreate(ctx, token)` | `TokenCreate(ctx, []zabbix.Token{token})` |
-| `ItemDelete(ctx, zabbix.ItemDeleteParams{id})`, `MaintenanceDelete` and `TokenDelete` in the same way | `ItemDelete(ctx, []string{id})` |
+| `ItemDelete(ctx, zabbix.ItemDeleteParams{id})`, and `MaintenanceDelete`, `TokenDelete`, `TokenGenerate` and `HistoryClear` in the same way | `ItemDelete(ctx, []string{id})` |
 | `ProblemGet` and `MaintenanceGet` return `*[]T` | they return `[]T`: remove the `*` |
 
 Your own implementations of `zabbix.Client`, such as mocks, need the new signatures and methods.

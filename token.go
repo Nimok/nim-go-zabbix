@@ -25,8 +25,6 @@ type TokenCreateResponse struct {
 	TokenIDs []string `json:"tokenids"`
 }
 
-type TokenGenerateParams []string
-
 type TokenGenerateResponse struct {
 	TokenID string `json:"tokenid"`
 	Token   string `json:"token"`
@@ -50,7 +48,8 @@ func (z *zabbixClient) TokenCreate(ctx context.Context, params []Token) (*TokenC
 	return &result, nil
 }
 
-func (z *zabbixClient) TokenGenerate(ctx context.Context, params TokenGenerateParams) ([]TokenGenerateResponse, error) {
+// TokenGenerate generates a new secret for each of the tokens with the given IDs.
+func (z *zabbixClient) TokenGenerate(ctx context.Context, params []string) ([]TokenGenerateResponse, error) {
 
 	var result []TokenGenerateResponse
 

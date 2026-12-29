@@ -338,7 +338,7 @@ func TestClearHistory(t *testing.T) {
 	})
 	waitForHistory(t, ctx, client, itemID, zabbix.ItemValueTypeText, 1)
 
-	clearResp, err := client.HistoryClear(ctx, zabbix.HistoryClearParams{itemID})
+	clearResp, err := client.HistoryClear(ctx, []string{itemID})
 	if err != nil {
 		t.Log("History clear failed:", err)
 		t.FailNow()

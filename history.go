@@ -74,9 +74,6 @@ func (s HistoryValueSize) MarshalJSON() ([]byte, error) {
 	return json.Marshal(int(s))
 }
 
-// HistoryClearParams is a list of item IDs whose history should be cleared.
-type HistoryClearParams []string
-
 type HistoryClearResponse struct {
 	ItemIDs []string `json:"itemids"`
 }
@@ -138,7 +135,8 @@ func (z *zabbixClient) acceptsMaxValueSize(history *ItemValueType) bool {
 	return v.IsZero() || v.AtLeast(8, 0)
 }
 
-func (z *zabbixClient) HistoryClear(ctx context.Context, params HistoryClearParams) (*HistoryClearResponse, error) {
+// HistoryClear deletes the history of the items with the given IDs.
+func (z *zabbixClient) HistoryClear(ctx context.Context, params []string) (*HistoryClearResponse, error) {
 
 	var result HistoryClearResponse
 

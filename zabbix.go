@@ -118,7 +118,7 @@ type Client interface {
 	TemplateCount(ctx context.Context, params TemplateGetParams) (int, error)
 
 	TokenCreate(ctx context.Context, params []Token) (*TokenCreateResponse, error)
-	TokenGenerate(ctx context.Context, params TokenGenerateParams) ([]TokenGenerateResponse, error)
+	TokenGenerate(ctx context.Context, params []string) ([]TokenGenerateResponse, error)
 	TokenDelete(ctx context.Context, params []string) (*TokenDeleteResponse, error)
 
 	MaintenanceGet(ctx context.Context, params MaintenanceGetParams) ([]Maintenance, error)
@@ -135,7 +135,7 @@ type Client interface {
 
 	HistoryGet(ctx context.Context, params HistoryGetParams) ([]History, error)
 	HistoryCount(ctx context.Context, params HistoryGetParams) (int, error)
-	HistoryClear(ctx context.Context, params HistoryClearParams) (*HistoryClearResponse, error)
+	HistoryClear(ctx context.Context, params []string) (*HistoryClearResponse, error)
 	HistoryPush(ctx context.Context, params HistoryPushParams) (*HistoryPushResponse, error)
 
 	TrendGet(ctx context.Context, params TrendGetParams) ([]Trend, error)
