@@ -97,7 +97,7 @@ func TestHostCreateAndUpdate(t *testing.T) {
 	}
 
 	// Create a host
-	status := 1
+	status := zabbix.HostStatusUnmonitored
 	host := zabbix.Host{
 		Host:        "test-host",
 		Description: new("Test host"),
@@ -137,7 +137,7 @@ func TestHostCreateAndUpdate(t *testing.T) {
 	}
 	t.Logf("Host created with ID: %s", hostResp.HostIDs[0])
 
-	updatedStatus := 0
+	updatedStatus := zabbix.HostStatusMonitored
 	updatedHost := zabbix.Host{
 		HostID:      hostResp.HostIDs[0],
 		Description: new("Updated test host"),
@@ -164,7 +164,7 @@ func TestHostCreateAndUpdate(t *testing.T) {
 		t.Fail()
 	}
 
-	if newHost[0].Status == host.Status {
+	if newHost[0].Status == nil || *newHost[0].Status != updatedStatus {
 		t.Log("Status did not update")
 		t.Fail()
 	}
@@ -389,7 +389,7 @@ func TestHostCreateAndMassAdd(t *testing.T) {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
-	status := 0
+	status := zabbix.HostStatusMonitored
 	host1 := zabbix.Host{
 		Host:        "test-host",
 		Description: new("Test host"),

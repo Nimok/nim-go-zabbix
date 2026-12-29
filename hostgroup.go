@@ -4,10 +4,10 @@ import "context"
 
 // HostGroup represents a host group in Zabbix.
 type HostGroup struct {
-	GroupID string `json:"groupid,omitempty"` // ID of the host group; read-only, required for update operations
-	Name    string `json:"name,omitempty"`    // Name of the host group; required for create operations
-	Flags   int    `json:"flags,omitempty"`   // Origin of the host group; read-only
-	UUID    string `json:"uuid,omitempty"`    // Universal unique identifier; auto-generated if not provided
+	GroupID string       `json:"groupid,omitempty"` // ID of the host group; read-only, required for update operations
+	Name    string       `json:"name,omitempty"`    // Name of the host group; required for create operations
+	Flags   ObjectOrigin `json:"flags,omitempty"`   // Origin of the host group: ObjectOriginPlain or ObjectOriginDiscovered; read-only
+	UUID    string       `json:"uuid,omitempty"`    // Universal unique identifier; auto-generated if not provided
 
 	// Returned by hostgroup.get when the matching Select* parameter is set (read-only)
 	Hosts            []Host               `json:"hosts,omitempty"`            // SelectHosts
@@ -23,12 +23,12 @@ type HostGroup struct {
 // HostGroupDiscovery links a discovered host group to a host group prototype it was created from.
 // A group can be discovered by several prototypes.
 type HostGroupDiscovery struct {
-	GroupDiscoveryID       string `json:"groupdiscoveryid,omitempty"` // Zabbix 7.4+
-	ParentGroupPrototypeID string `json:"parent_group_prototypeid,omitempty"`
-	Name                   string `json:"name,omitempty"`      // name of the group prototype, e.g. "web-{#NAME}"
-	LastCheck              int64  `json:"lastcheck,omitempty"` // unix ts; before Zabbix 7.4 only
-	Status                 int    `json:"status,omitempty"`    // 0 still discovered, 1 no longer discovered
-	TsDelete               int64  `json:"ts_delete,omitempty"` // unix ts
+	GroupDiscoveryID       string          `json:"groupdiscoveryid,omitempty"` // Zabbix 7.4+
+	ParentGroupPrototypeID string          `json:"parent_group_prototypeid,omitempty"`
+	Name                   string          `json:"name,omitempty"`      // name of the group prototype, e.g. "web-{#NAME}"
+	LastCheck              int64           `json:"lastcheck,omitempty"` // unix ts; before Zabbix 7.4 only
+	Status                 DiscoveryStatus `json:"status,omitempty"`    // DiscoveryStatusDiscovered or DiscoveryStatusLost
+	TsDelete               int64           `json:"ts_delete,omitempty"` // unix ts
 }
 
 type HostGroupGetParams struct {

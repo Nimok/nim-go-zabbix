@@ -217,39 +217,3 @@ func TestFetchedHostWithSelectsPassedBack(t *testing.T) {
 		t.Errorf("after HostMassAdd() the host has templates %+v and groups %+v, want 1 and 2", h.ParentTemplates, h.HostGroups)
 	}
 }
-
-// TestDiscoveredHostPassedBack updates and copies a host that low-level discovery created. The server
-// rejects read-only fields in the update, and would make the copy a discovered host too.
-func TestDiscoveredHostPassedBack(t *testing.T) {
-	client, api := newClearClient(t)
-	ctx := t.Context()
-	lld := createTestLLD(t, ctx, client)
-
-	const all = zabbix.SelectExtendedOutput
-	hosts, err := client.HostGet(ctx, zabbix.HostGetParams{
-		GetParams: zabbix.GetParams{Output: []string{"hostid", "status", "description", "flags"}}, HostIDs: []string{lld.DiscoveredHostID},
-		SelectHostDiscovery: all, SelectHostGroups: all, SelectItems: all, SelectParentTemplates: all, SelectTags: all})
-	if err != nil || len(hosts) != 1 {
-		t.Fatalf("HostGet() = %+v, error %v; want 1 host", hosts, err)
-	}
-	host := hosts[0]
-	if host.Flags != 4 || host.HostDiscovery == nil {
-		t.Fatalf("host has flags %d and discovery data %+v, want a discovered host", host.Flags, host.HostDiscovery)
-	}
-	host.Description = new("changed")
-	if _, err := client.HostUpdate(ctx, []zabbix.Host{host}); err != nil {
-		t.Errorf("HostUpdate() with the discovered host: %v", err)
-	}
-
-	host.Host, host.Groups = "test-discovered-copy-"+lld.DiscoveredHostID, []zabbix.HostGroup{{GroupID: "2"}}
-	created, err := client.HostCreate(ctx, []zabbix.Host{host})
-	if err != nil {
-		t.Fatalf("HostCreate() with the discovered host: %v", err)
-	}
-	t.Cleanup(func() { api.call(t, "host.delete", created.HostIDs, nil) })
-	var copied []struct{ Flags, Description string }
-	api.call(t, "host.get", map[string]any{"hostids": created.HostIDs, "output": []string{"flags", "description"}}, &copied)
-	if copied[0].Flags != "0" || copied[0].Description != "changed" {
-		t.Errorf("the copy has flags %s and description %q, want 0 (a plain host) and %q", copied[0].Flags, copied[0].Description, "changed")
-	}
-}

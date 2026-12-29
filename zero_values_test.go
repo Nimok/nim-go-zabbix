@@ -83,7 +83,7 @@ func TestHostZeroEnumValuesAreStored(t *testing.T) {
 	}
 
 	// Update away from 0 and back: on update, a missing field means "unchanged".
-	for _, mode := range []int{zabbix.InventoryAuto, zabbix.InventoryManual} {
+	for _, mode := range []zabbix.InventoryMode{zabbix.InventoryAuto, zabbix.InventoryManual} {
 		if _, err := client.HostUpdate(ctx, []zabbix.Host{{HostID: hostID, InventoryMode: new(mode)}}); err != nil {
 			t.Fatalf("Host update to inventory_mode %d failed: %v", mode, err)
 		}

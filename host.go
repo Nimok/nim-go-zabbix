@@ -18,43 +18,43 @@ import (
 // are. To copy a host with its templates and groups, set Templates to ParentTemplates and Groups to
 // HostGroups; only their IDs are sent.
 //
-// Of a host that low-level discovery created (Flags is 4), the server only lets HostUpdate change
-// Status, Description, Tags, Macros, Inventory and Templates. It rejects any other field, even when the
-// value is the same, so don't pass such a host back as a whole.
+// Of a host that low-level discovery created (Flags is ObjectOriginDiscovered), the server only lets
+// HostUpdate change Status, Description, Tags, Macros, Inventory and Templates. It rejects any other
+// field, even when the value is the same, so don't pass such a host back as a whole.
 type Host struct {
-	HostID            string          `json:"hostid,omitempty"`             // ID of the host (read-only; required for update operations)
-	Host              string          `json:"host,omitempty"`               // Technical name of the host (required for create operations)
-	Description       *string         `json:"description,omitempty"`        // Description of the host
-	Flags             int             `json:"flags,omitempty"`              // Origin of the host (0 - plain host; 4 - discovered host) (read-only)
-	InventoryMode     *int            `json:"inventory_mode,omitempty"`     // Host inventory population mode: InventoryDisabled (-1), InventoryManual (0) or InventoryAuto (1); nil leaves the server default (disabled) or the current value
-	IPMIAuthType      *int            `json:"ipmi_authtype,omitempty"`      // IPMI authentication algorithm, e.g. IPMIAuthDefault (-1), IPMINoAuth (0) or IPMIMD5; nil leaves the server default (-1) or the current value
-	IPMIPassword      *string         `json:"ipmi_password,omitempty"`      // IPMI password
-	IPMIPrivilege     int             `json:"ipmi_privilege,omitempty"`     // IPMI privilege level (1 - callback; 2 - user; 3 - operator; 4 - admin; 5 - OEM)
-	IPMIUsername      *string         `json:"ipmi_username,omitempty"`      // IPMI username
-	MaintenanceFrom   int64           `json:"maintenance_from,omitempty"`   // Starting time of the effective maintenance (read-only)
-	MaintenanceStatus int             `json:"maintenance_status,omitempty"` // Effective maintenance status (0 - no maintenance; 1 - maintenance in effect) (read-only)
-	MaintenanceType   MaintenanceType `json:"maintenance_type,omitempty"`   // Effective maintenance type, e.g. MaintenanceTypeNoData (read-only)
-	MaintenanceID     string          `json:"maintenanceid,omitempty"`      // ID of the maintenance currently in effect on the host (read-only)
-	Name              string          `json:"name,omitempty"`               // Visible name of the host (defaults to 'host' property value)
-	MonitoredBy       *int            `json:"monitored_by,omitempty"`       // Source used to monitor the host (0 - Zabbix server; 1 - Proxy; 2 - Proxy group)
-	ProxyID           string          `json:"proxyid,omitempty"`            // ID of the proxy monitoring the host (required if 'monitored_by' is set to Proxy)
-	ProxyGroupID      string          `json:"proxy_groupid,omitempty"`      // ID of the proxy group monitoring the host (required if 'monitored_by' is set to Proxy group)
-	Status            *int            `json:"status,omitempty"`             // Status and function of the host (0 - monitored; 1 - unmonitored)
-	TLSConnect        TLSMode         `json:"tls_connect,omitempty"`        // Connections to host: TLSNoEncryption (default), TLSPSK or TLSCert
-	TLSAccept         TLSMode         `json:"tls_accept,omitempty"`         // Connections from host: bitmask of TLSNoEncryption (default), TLSPSK and TLSCert
-	TLSIssuer         *string         `json:"tls_issuer,omitempty"`         // Certificate issuer
-	TLSSubject        *string         `json:"tls_subject,omitempty"`        // Certificate subject
-	TLSPSKIdentity    string          `json:"tls_psk_identity,omitempty"`   // PSK identity (write-only; required if 'tls_connect' is PSK or 'tls_accept' includes PSK)
-	TLSPSK            string          `json:"tls_psk,omitempty"`            // Pre-shared key (PSK) (write-only; required if 'tls_connect' is PSK or 'tls_accept' includes PSK)
-	ActiveAvailable   int             `json:"active_available,omitempty"`   // Host active interface availability status (0 - unknown; 1 - available; 2 - not available) (read-only)
-	AssignedProxyID   string          `json:"assigned_proxyid,omitempty"`   // ID of the proxy assigned by Zabbix server if monitored by a proxy group (read-only)
-	Interfaces        []HostInterface `json:"interfaces,omitzero"`          // Interfaces associated with the host
-	Groups            []HostGroup     `json:"groups,omitzero"`              // Host groups to set on create or update; only GroupID is sent (write-only: HostGet fills HostGroups; required for create operations)
-	HostGroups        []HostGroup     `json:"hostgroups,omitempty"`         // Host groups the host belongs to, as returned by host.get with SelectHostGroups (read-only)
-	Tags              []Tag           `json:"tags,omitzero"`                // Tags associated with the host; HostGet fills them with SelectTags
-	Templates         []Template      `json:"templates,omitzero"`           // Templates to link on create or update; only TemplateID is sent (write-only: HostGet fills ParentTemplates)
-	Macros            []Macro         `json:"macros,omitzero"`              // User macros created for the host
-	Inventory         *Inventory      `json:"inventory,omitempty"`          // Inventory properties of the host
+	HostID            string                `json:"hostid,omitempty"`             // ID of the host (read-only; required for update operations)
+	Host              string                `json:"host,omitempty"`               // Technical name of the host (required for create operations)
+	Description       *string               `json:"description,omitempty"`        // Description of the host
+	Flags             ObjectOrigin          `json:"flags,omitempty"`              // Origin of the host: ObjectOriginPlain or ObjectOriginDiscovered (read-only)
+	InventoryMode     *InventoryMode        `json:"inventory_mode,omitempty"`     // InventoryDisabled, InventoryManual or InventoryAuto; nil leaves the server default (disabled) or the current value
+	IPMIAuthType      *IPMIAuthType         `json:"ipmi_authtype,omitempty"`      // IPMI authentication algorithm, e.g. IPMINoAuth or IPMIMD5; nil leaves the server default (IPMIAuthDefault) or the current value
+	IPMIPassword      *string               `json:"ipmi_password,omitempty"`      // IPMI password
+	IPMIPrivilege     IPMIPrivilege         `json:"ipmi_privilege,omitempty"`     // IPMI privilege level, e.g. IPMIPrivilegeAdmin; the server default is IPMIPrivilegeUser
+	IPMIUsername      *string               `json:"ipmi_username,omitempty"`      // IPMI username
+	MaintenanceFrom   int64                 `json:"maintenance_from,omitempty"`   // Starting time of the effective maintenance (read-only)
+	MaintenanceStatus HostMaintenanceStatus `json:"maintenance_status,omitempty"` // MaintenanceNone or MaintenanceActive (read-only)
+	MaintenanceType   MaintenanceType       `json:"maintenance_type,omitempty"`   // Effective maintenance type, e.g. MaintenanceTypeNoData (read-only)
+	MaintenanceID     string                `json:"maintenanceid,omitempty"`      // ID of the maintenance currently in effect on the host (read-only)
+	Name              string                `json:"name,omitempty"`               // Visible name of the host (defaults to 'host' property value)
+	MonitoredBy       *MonitoredBy          `json:"monitored_by,omitempty"`       // What monitors the host: MonitoredByServer (default), MonitoredByProxy or MonitoredByProxyGroup
+	ProxyID           string                `json:"proxyid,omitempty"`            // ID of the proxy monitoring the host (required if 'monitored_by' is set to Proxy)
+	ProxyGroupID      string                `json:"proxy_groupid,omitempty"`      // ID of the proxy group monitoring the host (required if 'monitored_by' is set to Proxy group)
+	Status            *HostStatus           `json:"status,omitempty"`             // HostStatusMonitored (default) or HostStatusUnmonitored
+	TLSConnect        TLSMode               `json:"tls_connect,omitempty"`        // Connections to host: TLSNoEncryption (default), TLSPSK or TLSCert
+	TLSAccept         TLSMode               `json:"tls_accept,omitempty"`         // Connections from host: bitmask of TLSNoEncryption (default), TLSPSK and TLSCert
+	TLSIssuer         *string               `json:"tls_issuer,omitempty"`         // Certificate issuer
+	TLSSubject        *string               `json:"tls_subject,omitempty"`        // Certificate subject
+	TLSPSKIdentity    string                `json:"tls_psk_identity,omitempty"`   // PSK identity (write-only; required if 'tls_connect' is PSK or 'tls_accept' includes PSK)
+	TLSPSK            string                `json:"tls_psk,omitempty"`            // Pre-shared key (PSK) (write-only; required if 'tls_connect' is PSK or 'tls_accept' includes PSK)
+	ActiveAvailable   Availability          `json:"active_available,omitempty"`   // Availability of active checks, e.g. AvailabilityAvailable (read-only)
+	AssignedProxyID   string                `json:"assigned_proxyid,omitempty"`   // ID of the proxy assigned by Zabbix server if monitored by a proxy group (read-only)
+	Interfaces        []HostInterface       `json:"interfaces,omitzero"`          // Interfaces associated with the host
+	Groups            []HostGroup           `json:"groups,omitzero"`              // Host groups to set on create or update; only GroupID is sent (write-only: HostGet fills HostGroups; required for create operations)
+	HostGroups        []HostGroup           `json:"hostgroups,omitempty"`         // Host groups the host belongs to, as returned by host.get with SelectHostGroups (read-only)
+	Tags              []Tag                 `json:"tags,omitzero"`                // Tags associated with the host; HostGet fills them with SelectTags
+	Templates         []Template            `json:"templates,omitzero"`           // Templates to link on create or update; only TemplateID is sent (write-only: HostGet fills ParentTemplates)
+	Macros            []Macro               `json:"macros,omitzero"`              // User macros created for the host
+	Inventory         *Inventory            `json:"inventory,omitempty"`          // Inventory properties of the host
 
 	// Returned by host.get when the matching Select* parameter is set (read-only)
 	ParentTemplates []Template          `json:"parentTemplates,omitempty"` // SelectParentTemplates: the templates linked to the host
@@ -82,15 +82,15 @@ type Host struct {
 // HostDiscovery links a discovered host to the host prototype it was created from.
 // Zabbix 7.4 and later return fewer fields: no HostID, ParentItemID or LastCheck.
 type HostDiscovery struct {
-	HostID        string `json:"hostid,omitempty"`
-	ParentHostID  string `json:"parent_hostid,omitempty"` // ID of the host prototype
-	ParentItemID  string `json:"parent_itemid,omitempty"`
-	Host          string `json:"host,omitempty"`       // technical name of the host prototype, e.g. "web-{#NAME}"
-	LastCheck     int64  `json:"lastcheck,omitempty"`  // unix ts
-	Status        int    `json:"status,omitempty"`     // 0 still discovered, 1 no longer discovered
-	TsDelete      int64  `json:"ts_delete,omitempty"`  // unix ts
-	TsDisable     int64  `json:"ts_disable,omitempty"` // unix ts
-	DisableSource int    `json:"disable_source,omitempty"`
+	HostID        string          `json:"hostid,omitempty"`
+	ParentHostID  string          `json:"parent_hostid,omitempty"` // ID of the host prototype
+	ParentItemID  string          `json:"parent_itemid,omitempty"`
+	Host          string          `json:"host,omitempty"`           // technical name of the host prototype, e.g. "web-{#NAME}"
+	LastCheck     int64           `json:"lastcheck,omitempty"`      // unix ts
+	Status        DiscoveryStatus `json:"status,omitempty"`         // DiscoveryStatusDiscovered or DiscoveryStatusLost
+	TsDelete      int64           `json:"ts_delete,omitempty"`      // unix ts
+	TsDisable     int64           `json:"ts_disable,omitempty"`     // unix ts
+	DisableSource DisableSource   `json:"disable_source,omitempty"` // DisableSourceLLD if discovery disabled the host
 }
 
 type HostGetParams struct {
