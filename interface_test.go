@@ -137,8 +137,8 @@ func TestHostInterfacesManagedThroughHost(t *testing.T) {
 	getInterfaces := func() []zabbix.HostInterface {
 		t.Helper()
 		ifaces, err := client.HostInterfaceGet(ctx, zabbix.HostInterfaceGetParams{
-			GetParameters: zabbix.GetParameters{Output: zabbix.SelectExtendedOutput},
-			HostIDs:       []string{hostID},
+			GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput},
+			HostIDs:   []string{hostID},
 		})
 		if err != nil {
 			t.Fatal("hostinterface get failed:", err)
@@ -216,7 +216,7 @@ func TestInterfaceStatusIsNotSent(t *testing.T) {
 	checkPort := func(t *testing.T, hostID string, typ zabbix.InterfaceType, want string) zabbix.HostInterface {
 		t.Helper()
 		ifaces, err := client.HostInterfaceGet(ctx, zabbix.HostInterfaceGetParams{
-			GetParameters: zabbix.GetParameters{Output: zabbix.SelectExtendedOutput}, HostIDs: []string{hostID}})
+			GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput}, HostIDs: []string{hostID}})
 		if err != nil {
 			t.Fatalf("HostInterfaceGet() error: %v", err)
 		}
@@ -319,8 +319,8 @@ func TestHostInterfaceSNMPDetailsMacros(t *testing.T) {
 	})
 
 	ifaces, err := client.HostInterfaceGet(ctx, zabbix.HostInterfaceGetParams{
-		GetParameters: zabbix.GetParameters{Output: zabbix.SelectExtendedOutput},
-		HostIDs:       []string{hostID},
+		GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput},
+		HostIDs:   []string{hostID},
 	})
 	if err != nil {
 		t.Fatal("hostinterface get failed:", err)

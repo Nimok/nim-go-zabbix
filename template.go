@@ -33,7 +33,7 @@ type Template struct {
 }
 
 type TemplateGetParameters struct {
-	GetParameters
+	GetParams
 
 	TemplateIDs           []string            `json:"templateids,omitempty"`
 	GroupIDs              []string            `json:"groupids,omitempty"`
@@ -46,7 +46,7 @@ type TemplateGetParameters struct {
 	WithTriggers          bool                `json:"with_triggers,omitempty"`
 	WithGraphs            bool                `json:"with_graphs,omitempty"`
 	WithHTTPTests         bool                `json:"with_httptests,omitempty"`
-	EvalType              int                 `json:"evaltype,omitempty"`
+	EvalType              *TagEvalType        `json:"evaltype,omitempty"` // TagEvalTypeAndOr (default) or TagEvalTypeOr
 	Tags                  []map[string]string `json:"tags,omitempty"`
 	SelectTags            any                 `json:"selectTags,omitempty"`
 	SelectHosts           any                 `json:"selectHosts,omitempty"`

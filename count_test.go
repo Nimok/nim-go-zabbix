@@ -64,8 +64,8 @@ func TestCount(t *testing.T) {
 	})
 	waitForHistory(t, ctx, client, itemIDs[0], zabbix.ItemValueTypeFloat, 3)
 
-	onHost := zabbix.GetParameters{Output: "extend"}
-	ids := zabbix.GetParameters{Output: []string{"name"}} // smallest output; the count ignores it
+	onHost := zabbix.GetParams{Output: "extend"}
+	ids := zabbix.GetParams{Output: []string{"name"}} // smallest output; the count ignores it
 
 	tests := []struct {
 		name  string
@@ -76,19 +76,19 @@ func TestCount(t *testing.T) {
 		{"Host", func() (int, error) {
 			return client.HostCount(ctx, zabbix.HostGetParameters{HostIDs: []string{hostID}})
 		}, func() (int, error) {
-			r, err := client.HostGet(ctx, zabbix.HostGetParameters{GetParameters: onHost, HostIDs: []string{hostID}})
+			r, err := client.HostGet(ctx, zabbix.HostGetParameters{GetParams: onHost, HostIDs: []string{hostID}})
 			return len(r), err
 		}, 1},
 		{"HostInterface", func() (int, error) {
 			return client.HostInterfaceCount(ctx, zabbix.HostInterfaceGetParams{HostIDs: []string{hostID}})
 		}, func() (int, error) {
-			r, err := client.HostInterfaceGet(ctx, zabbix.HostInterfaceGetParams{GetParameters: onHost, HostIDs: []string{hostID}})
+			r, err := client.HostInterfaceGet(ctx, zabbix.HostInterfaceGetParams{GetParams: onHost, HostIDs: []string{hostID}})
 			return len(r), err
 		}, 1},
 		{"Item", func() (int, error) {
 			return client.ItemCount(ctx, zabbix.ItemGetParams{HostIDs: []string{hostID}})
 		}, func() (int, error) {
-			r, err := client.ItemGet(ctx, zabbix.ItemGetParams{GetParameters: onHost, HostIDs: []string{hostID}})
+			r, err := client.ItemGet(ctx, zabbix.ItemGetParams{GetParams: onHost, HostIDs: []string{hostID}})
 			return len(r), err
 		}, 3},
 		{"History", func() (int, error) {
@@ -98,7 +98,7 @@ func TestCount(t *testing.T) {
 				MaxValueSize: new(zabbix.HistoryValueSizeUnlimited),
 			})
 		}, func() (int, error) {
-			r, err := client.HistoryGet(ctx, zabbix.HistoryGetParams{GetParameters: onHost,
+			r, err := client.HistoryGet(ctx, zabbix.HistoryGetParams{GetParams: onHost,
 				History: new(zabbix.ItemValueTypeFloat), ItemIDs: itemIDs})
 			return len(r), err
 		}, 3},
@@ -111,32 +111,32 @@ func TestCount(t *testing.T) {
 		{"Problem", func() (int, error) {
 			return client.ProblemCount(ctx, zabbix.ProblemGetParams{HostIDs: []string{hostID}})
 		}, func() (int, error) {
-			r, err := client.ProblemGet(ctx, zabbix.ProblemGetParams{GetParameters: onHost, HostIDs: []string{hostID}})
+			r, err := client.ProblemGet(ctx, zabbix.ProblemGetParams{GetParams: onHost, HostIDs: []string{hostID}})
 			return len(r), err
 		}, 0},
 		{"Maintenance", func() (int, error) {
 			return client.MaintenanceCount(ctx, zabbix.MaintenanceGetParams{HostIDs: []string{hostID}})
 		}, func() (int, error) {
-			r, err := client.MaintenanceGet(ctx, zabbix.MaintenanceGetParams{GetParameters: onHost, HostIDs: []string{hostID}})
+			r, err := client.MaintenanceGet(ctx, zabbix.MaintenanceGetParams{GetParams: onHost, HostIDs: []string{hostID}})
 			return len(r), err
 		}, 0},
 		// Objects the tests don't create while this test runs: all of them.
 		{"Hostgroup", func() (int, error) {
 			return client.HostgroupCount(ctx, zabbix.HostGroupGetParameters{})
 		}, func() (int, error) {
-			r, err := client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{GetParameters: ids})
+			r, err := client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{GetParams: ids})
 			return len(r), err
 		}, -1},
 		{"Template", func() (int, error) {
 			return client.TemplateCount(ctx, zabbix.TemplateGetParameters{})
 		}, func() (int, error) {
-			r, err := client.TemplateGet(ctx, zabbix.TemplateGetParameters{GetParameters: ids})
+			r, err := client.TemplateGet(ctx, zabbix.TemplateGetParameters{GetParams: ids})
 			return len(r), err
 		}, -1},
 		{"Proxy", func() (int, error) {
 			return client.ProxyCount(ctx, zabbix.ProxyGetParameters{})
 		}, func() (int, error) {
-			r, err := client.ProxyGet(ctx, zabbix.ProxyGetParameters{GetParameters: ids})
+			r, err := client.ProxyGet(ctx, zabbix.ProxyGetParameters{GetParams: ids})
 			return len(r), err
 		}, -1},
 	}

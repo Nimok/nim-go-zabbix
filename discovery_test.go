@@ -103,7 +103,7 @@ func createTestLLD(t *testing.T, ctx context.Context, client zabbix.Client) test
 	lld.ItemPrototypeID = ids.ItemIDs[0]
 
 	groups, err := client.HostgroupGet(ctx, zabbix.HostGroupGetParameters{
-		GetParameters: zabbix.GetParameters{Filter: map[string]any{"name": "Zabbix servers"}},
+		GetParams: zabbix.GetParams{Filter: map[string]any{"name": "Zabbix servers"}},
 	})
 	if err != nil || len(groups) != 1 {
 		t.Fatalf("Looking up the Zabbix servers group: groups=%+v err=%v", groups, err)
@@ -126,7 +126,7 @@ func createTestLLD(t *testing.T, ctx context.Context, client zabbix.Client) test
 	deadline := time.Now().Add(60 * time.Second)
 	for {
 		hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{
-			GetParameters:    zabbix.GetParameters{Filter: map[string]any{"host": name}},
+			GetParams:        zabbix.GetParams{Filter: map[string]any{"host": name}},
 			SelectHostGroups: []string{"groupid", "name"},
 		})
 		if err != nil {
@@ -151,7 +151,7 @@ func createTestLLD(t *testing.T, ctx context.Context, client zabbix.Client) test
 	}
 
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
-		GetParameters: zabbix.GetParameters{Filter: map[string]any{"key_": "test.discovery.item[" + suffix + "," + suffix + "]"}},
+		GetParams: zabbix.GetParams{Filter: map[string]any{"key_": "test.discovery.item[" + suffix + "," + suffix + "]"}},
 	})
 	if err != nil || len(items) != 1 {
 		t.Fatalf("Discovered item not found: items=%+v err=%v", items, err)
@@ -194,7 +194,7 @@ func TestDiscoverySelects(t *testing.T) {
 
 	t.Run("host", func(t *testing.T) {
 		params := zabbix.HostGetParameters{
-			GetParameters:       zabbix.GetParameters{Output: []string{"hostid"}},
+			GetParams:           zabbix.GetParams{Output: []string{"hostid"}},
 			HostIDs:             []string{lld.DiscoveredHostID},
 			SelectHostDiscovery: "extend",
 		}
@@ -216,7 +216,7 @@ func TestDiscoverySelects(t *testing.T) {
 
 	t.Run("host LLD rules", func(t *testing.T) {
 		params := zabbix.HostGetParameters{
-			GetParameters:     zabbix.GetParameters{Output: []string{"hostid"}},
+			GetParams:         zabbix.GetParams{Output: []string{"hostid"}},
 			HostIDs:           []string{"10084"},
 			SelectDiscoveries: []string{"itemid", "name"},
 		}
@@ -237,7 +237,7 @@ func TestDiscoverySelects(t *testing.T) {
 
 	t.Run("item", func(t *testing.T) {
 		params := zabbix.ItemGetParams{
-			GetParameters:       zabbix.GetParameters{Output: []string{"itemid"}},
+			GetParams:           zabbix.GetParams{Output: []string{"itemid"}},
 			ItemIDs:             []string{lld.DiscoveredItemID},
 			SelectItemDiscovery: "extend",
 		}
@@ -259,7 +259,7 @@ func TestDiscoverySelects(t *testing.T) {
 
 	t.Run("host group", func(t *testing.T) {
 		params := zabbix.HostGroupGetParameters{
-			GetParameters:        zabbix.GetParameters{Output: []string{"groupid"}},
+			GetParams:            zabbix.GetParams{Output: []string{"groupid"}},
 			GroupIDs:             []string{lld.DiscoveredGroup},
 			SelectDiscoveryRules: []string{"itemid", "name"},
 		}
@@ -287,7 +287,7 @@ func TestDiscoverySelects(t *testing.T) {
 
 	t.Run("template LLD rules", func(t *testing.T) {
 		params := zabbix.TemplateGetParameters{
-			GetParameters:     zabbix.GetParameters{Output: []string{"templateid"}, Filter: map[string]any{"host": "Linux by Zabbix agent"}},
+			GetParams:         zabbix.GetParams{Output: []string{"templateid"}, Filter: map[string]any{"host": "Linux by Zabbix agent"}},
 			SelectDiscoveries: []string{"itemid", "name"},
 		}
 		if newSelects {

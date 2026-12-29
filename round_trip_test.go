@@ -28,7 +28,7 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 	}
 	api := newRawAPI(t)
 	suffix := time.Now().Format("20060102150405.000000")
-	extend := zabbix.GetParameters{Output: zabbix.SelectExtendedOutput}
+	extend := zabbix.GetParams{Output: zabbix.SelectExtendedOutput}
 
 	iface := func(typ int, port string) map[string]any {
 		return map[string]any{"type": typ, "main": 1, "useip": 1, "ip": "127.0.0.1", "dns": "", "port": port}
@@ -47,7 +47,7 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 
 	getHost := func(t *testing.T, id string) zabbix.Host {
 		t.Helper()
-		hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{GetParameters: extend, HostIDs: []string{id},
+		hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{GetParams: extend, HostIDs: []string{id},
 			SelectInterfaces: zabbix.SelectExtendedOutput, SelectMacros: zabbix.SelectExtendedOutput})
 		if err != nil || len(hosts) != 1 {
 			t.Fatalf("HostGet() = %d hosts, error %v; want 1", len(hosts), err)
@@ -120,7 +120,7 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 			api.call(t, "item.create", tt.params, &item)
 			get := func() zabbix.Item {
 				t.Helper()
-				got, err := client.ItemGet(ctx, zabbix.ItemGetParams{GetParameters: extend, ItemIDs: item.ItemIDs,
+				got, err := client.ItemGet(ctx, zabbix.ItemGetParams{GetParams: extend, ItemIDs: item.ItemIDs,
 					SelectTags: zabbix.SelectExtendedOutput, SelectPreprocessing: zabbix.SelectExtendedOutput})
 				if err != nil || len(got) != 1 {
 					t.Fatalf("ItemGet() = %d items, error %v; want 1", len(got), err)
@@ -166,7 +166,7 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 			t.Cleanup(func() { api.call(t, "maintenance.delete", m.MaintenanceIDs, nil) })
 			get := func() zabbix.Maintenance {
 				t.Helper()
-				params := zabbix.MaintenanceGetParams{GetParameters: extend, MaintenanceIDs: m.MaintenanceIDs,
+				params := zabbix.MaintenanceGetParams{GetParams: extend, MaintenanceIDs: m.MaintenanceIDs,
 					SelectHosts: []string{"hostid"}, SelectTags: zabbix.SelectExtendedOutput, SelectTimeperiods: zabbix.SelectExtendedOutput}
 				if client.ServerVersion().AtLeast(8, 0) {
 					params.SelectTriggers, params.SelectEventNames = []string{"triggerid"}, zabbix.SelectExtendedOutput

@@ -201,7 +201,7 @@ func TestDisableInventoryOfFetchedHost(t *testing.T) {
 	get := func() zabbix.Host {
 		t.Helper()
 		hosts, err := client.HostGet(t.Context(), zabbix.HostGetParameters{HostIDs: []string{hostID}, SelectInventory: zabbix.SelectExtendedOutput,
-			GetParameters: zabbix.GetParameters{Output: []string{"hostid", "host", "inventory_mode"}}})
+			GetParams: zabbix.GetParams{Output: []string{"hostid", "host", "inventory_mode"}}})
 		if err != nil || len(hosts) != 1 {
 			t.Fatalf("HostGet() = %d hosts, error %v; want 1", len(hosts), err)
 		}
@@ -263,7 +263,7 @@ func TestHostUpdateDowngradesSNMPv3(t *testing.T) {
 		return got[0].Details
 	}, func(change set) error {
 		interfaces, err := client.HostInterfaceGet(t.Context(), zabbix.HostInterfaceGetParams{
-			GetParameters: zabbix.GetParameters{Output: zabbix.SelectExtendedOutput}, HostIDs: []string{hostID}})
+			GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput}, HostIDs: []string{hostID}})
 		if err != nil {
 			return err
 		}

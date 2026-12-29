@@ -14,3 +14,23 @@ type InheritedTag struct {
 	Object   int    `json:"object"`   // where the tag is set: 0 template, 1 host
 	ObjectID string `json:"objectid"` // ID of that template or host
 }
+
+// TagEvalType is how the tag filters of a get method combine (`evaltype`).
+type TagEvalType int
+
+const (
+	TagEvalTypeAndOr TagEvalType = 0 // filters on the same tag name: any; on different names: all
+	TagEvalTypeOr    TagEvalType = 2 // any filter
+)
+
+// TagFilterOperator compares a tag with a tag filter of a get method (`operator`).
+type TagFilterOperator int
+
+const (
+	TagFilterOperatorContains    TagFilterOperator = 0
+	TagFilterOperatorEquals      TagFilterOperator = 1
+	TagFilterOperatorNotContains TagFilterOperator = 2
+	TagFilterOperatorNotEquals   TagFilterOperator = 3
+	TagFilterOperatorExists      TagFilterOperator = 4 // ignores the value
+	TagFilterOperatorNotExists   TagFilterOperator = 5 // ignores the value
+)

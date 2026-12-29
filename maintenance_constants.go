@@ -1,10 +1,11 @@
 package zabbix
 
-// Maintenance type values (`maintenance_type`).
+// MaintenanceType is whether data is collected during a maintenance (`maintenance_type`).
+type MaintenanceType int
+
 const (
-	// Aliases for existing host maintenance type constants.
-	MaintenanceTypeWithData = MaintenanceWithData
-	MaintenanceTypeNoData   = MaintenanceNoData
+	MaintenanceTypeWithData MaintenanceType = 0
+	MaintenanceTypeNoData   MaintenanceType = 1
 )
 
 // Maintenance tag evaluation type values (`tags_evaltype`).

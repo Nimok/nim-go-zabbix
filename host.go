@@ -20,15 +20,15 @@ type Host struct {
 	IPMIUsername      *string         `json:"ipmi_username,omitempty"`      // IPMI username
 	MaintenanceFrom   int64           `json:"maintenance_from,omitempty"`   // Starting time of the effective maintenance (read-only)
 	MaintenanceStatus int             `json:"maintenance_status,omitempty"` // Effective maintenance status (0 - no maintenance; 1 - maintenance in effect) (read-only)
-	MaintenanceType   int             `json:"maintenance_type,omitempty"`   // Effective maintenance type (0 - with data collection; 1 - without data collection) (read-only)
+	MaintenanceType   MaintenanceType `json:"maintenance_type,omitempty"`   // Effective maintenance type, e.g. MaintenanceTypeNoData (read-only)
 	MaintenanceID     string          `json:"maintenanceid,omitempty"`      // ID of the maintenance currently in effect on the host (read-only)
 	Name              string          `json:"name,omitempty"`               // Visible name of the host (defaults to 'host' property value)
 	MonitoredBy       *int            `json:"monitored_by,omitempty"`       // Source used to monitor the host (0 - Zabbix server; 1 - Proxy; 2 - Proxy group)
 	ProxyID           string          `json:"proxyid,omitempty"`            // ID of the proxy monitoring the host (required if 'monitored_by' is set to Proxy)
 	ProxyGroupID      string          `json:"proxy_groupid,omitempty"`      // ID of the proxy group monitoring the host (required if 'monitored_by' is set to Proxy group)
 	Status            *int            `json:"status,omitempty"`             // Status and function of the host (0 - monitored; 1 - unmonitored)
-	TlsConnect        int             `json:"tls_connect,omitempty"`        // Connections to host (1 - No encryption; 2 - PSK; 4 - certificate)
-	TlsAccept         int             `json:"tls_accept,omitempty"`         // Connections from host (bitmask: 1 - No encryption; 2 - PSK; 4 - certificate)
+	TlsConnect        TLSMode         `json:"tls_connect,omitempty"`        // Connections to host: TLSNoEncryption (default), TLSPSK or TLSCert
+	TlsAccept         TLSMode         `json:"tls_accept,omitempty"`         // Connections from host: bitmask of TLSNoEncryption (default), TLSPSK and TLSCert
 	TlsIssuer         *string         `json:"tls_issuer,omitempty"`         // Certificate issuer
 	TlsSubject        *string         `json:"tls_subject,omitempty"`        // Certificate subject
 	TlsPSKIdentity    string          `json:"tls_psk_identity,omitempty"`   // PSK identity (write-only; required if 'tls_connect' is PSK or 'tls_accept' includes PSK)
@@ -76,7 +76,7 @@ type HostDiscovery struct {
 }
 
 type HostGetParameters struct {
-	GetParameters
+	GetParams
 
 	HostIDs                []string          `json:"hostids,omitempty"`
 	GroupIDs               []string          `json:"groupids,omitempty"`

@@ -152,9 +152,9 @@ type ItemPreprocessing struct {
 
 // ItemGetTag is a tag filter for item.get.
 type ItemGetTag struct {
-	Tag      string `json:"tag"`                // tag name
-	Value    string `json:"value,omitempty"`    // tag value
-	Operator *int   `json:"operator,omitempty"` // 0..5 per docs
+	Tag      string             `json:"tag"`                // tag name
+	Value    string             `json:"value,omitempty"`    // tag value
+	Operator *TagFilterOperator `json:"operator,omitempty"` // e.g. TagFilterOperatorEquals; nil means the server default (Contains)
 }
 
 // Common API return payload for item.create/update/delete.
@@ -163,7 +163,7 @@ type ItemIDsResult struct {
 }
 
 type ItemGetParams struct {
-	GetParameters
+	GetParams
 
 	ItemIDs      []string `json:"itemids,omitempty"`
 	GroupIDs     []string `json:"groupids,omitempty"`
@@ -183,7 +183,7 @@ type ItemGetParams struct {
 	Host         string `json:"host,omitempty"`  // technical host name
 
 	// Tag search rules and tags
-	EvalType *int         `json:"evaltype,omitempty"` // 0 And/Or (default), 2 Or
+	EvalType *TagEvalType `json:"evaltype,omitempty"` // TagEvalTypeAndOr (default) or TagEvalTypeOr
 	Tags     []ItemGetTag `json:"tags,omitempty"`
 
 	// InheritedTags makes Tags also match the tags of the item's host and templates

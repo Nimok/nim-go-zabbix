@@ -17,14 +17,15 @@ const (
 // TLS connect and accept
 // ---------------------------
 
-const (
-	TLSNoEncryption = 1
-	TLSPSK          = 2
-	TLSCert         = 4
-)
+// TLSMode is how connections to or from a host or proxy are encrypted (`tls_connect`, `tls_accept`).
+// TLS accept fields are a bitmask and take several, e.g. TLSPSK | TLSCert; TLS connect fields take one.
+type TLSMode int
 
-// Bitmask for TlsAccept:
-// TLSNoEncryption | TLSPSK | TLSCert
+const (
+	TLSNoEncryption TLSMode = 1
+	TLSPSK          TLSMode = 2
+	TLSCert         TLSMode = 4
+)
 
 // ---------------------------
 // IPMI settings
@@ -63,11 +64,6 @@ const (
 const (
 	MaintenanceNone   = 0
 	MaintenanceActive = 1
-)
-
-const (
-	MaintenanceWithData = 0
-	MaintenanceNoData   = 1
 )
 
 // ---------------------------

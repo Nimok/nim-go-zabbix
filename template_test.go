@@ -26,7 +26,7 @@ func TestTemplateGet(t *testing.T) {
 	filter["host"] = "Zabbix server health"
 
 	template, err := client.TemplateGet(ctx, zabbix.TemplateGetParameters{
-		GetParameters: zabbix.GetParameters{
+		GetParams: zabbix.GetParams{
 			Filter: filter,
 			Output: "extend",
 		},

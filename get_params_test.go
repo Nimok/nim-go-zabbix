@@ -64,7 +64,7 @@ func TestGetParamsOmitShapeChangingOptions(t *testing.T) {
 
 // TestGetParamsHaveUniqueJSONNames checks that no two fields of a Get method's parameters
 // share a JSON name. encoding/json sends only the shallower one, so a value set on a
-// GetParameters field that the method's own parameters redeclare would be silently dropped.
+// GetParams field that the method's own parameters redeclare would be silently dropped.
 func TestGetParamsHaveUniqueJSONNames(t *testing.T) {
 	for _, typ := range getParamTypes(t) {
 		seen := map[string]bool{}

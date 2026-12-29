@@ -8,13 +8,13 @@ import (
 	"strconv"
 )
 
-// GetParameters are the parameters most get methods share. countOutput and preservekeys are
+// GetParams are the parameters most get methods share. countOutput and preservekeys are
 // left out: they make the server return a count or an object keyed by ID instead of the list
 // the Get methods decode. Use the Count method next to each Get method for a count.
 //
 // Select parameters differ per method, so they belong in the method's own parameters. Those must
 // not redeclare a parameter from here: encoding/json would silently drop the one set here.
-type GetParameters struct {
+type GetParams struct {
 	Output                 any               `json:"output,omitempty"`
 	Editable               bool              `json:"editable,omitempty"`
 	ExcludeSearch          bool              `json:"excludeSearch,omitempty"`
@@ -26,16 +26,6 @@ type GetParameters struct {
 	Sortfield              []string          `json:"sortfield,omitempty"`
 	Sortorder              any               `json:"sortorder,omitempty"`
 	StartSearch            bool              `json:"startSearch,omitempty"`
-}
-
-// Ptr returns a pointer to v.
-//
-// Deprecated: use the built-in new (Go 1.26+), e.g. Item{Type: new(zabbix.ItemTypeZabbixAgent)}.
-// Ptr will be removed in a future release; `go fix` rewrites calls to new.
-//
-//go:fix inline
-func Ptr[T any](v T) *T {
-	return new(v)
 }
 
 // count calls a get method with countOutput and returns the number of objects it matches.
