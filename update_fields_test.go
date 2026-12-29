@@ -34,7 +34,7 @@ func TestUpdateFieldsCanBeCleared(t *testing.T) {
 		"InterfaceDetails.Community": noEmpty, "InterfaceDetails.MaxRepetitions": noEmpty, "InterfaceDetails.Retries": noEmpty,
 		"Item.ItemID": id, "Item.HostID": id, "Item.InterfaceID": id, "Item.ValueMapID": id, "Item.MasterItemID": id,
 		"Item.Name": noEmpty, "Item.Key": noEmpty, "Item.Delay": noEmpty, "Item.History": noEmpty, "Item.Trends": noEmpty,
-		"Item.UUID": noEmpty, "Item.Params": noEmpty, "Item.SNMPOID": noEmpty, "Item.PublicKey": noEmpty, "Item.PrivateKey": noEmpty,
+		"Item.UUID": noEmpty, "Item.Params": noEmpty, "Item.SNMPOID": noEmpty, "Item.JMXEndpoint": noEmpty, "Item.PublicKey": noEmpty, "Item.PrivateKey": noEmpty,
 		"Item.URL": noEmpty, "Item.TimeShift": noEmpty, "Item.LookbackLimit": noEmpty, "Item.Granularity": noEmpty,
 		"Item.Error": readOnly, "Item.TemplateID": readOnly, "Item.LastValue": readOnly, "Item.PrevValue": readOnly,
 		"Maintenance.MaintenanceID": id, "Maintenance.Name": noEmpty,

@@ -94,7 +94,9 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 		{"HTTP agent", "round.http", map[string]any{"type": 19, "value_type": 4, "delay": "1h", "url": "http://127.0.0.1"}},
 		{"SNMP", "round.snmp", map[string]any{"type": 20, "value_type": 4, "delay": "1h", "snmp_oid": "1.3.6.1.2.1.1.1.0", "interfaceid": interfaceIDs[2]}},
 		{"IPMI", "round.ipmi", map[string]any{"type": 12, "value_type": 0, "delay": "1h", "ipmi_sensor": "x", "interfaceid": interfaceIDs[3]}},
-		{"JMX", `jmx["java.lang:type=Memory","x"]`, map[string]any{"type": 16, "value_type": 0, "delay": "1h", "interfaceid": interfaceIDs[4]}},
+		{"JMX", `jmx["java.lang:type=Memory","x"]`, map[string]any{"type": 16, "value_type": 0, "delay": "1h", "interfaceid": interfaceIDs[4],
+			"jmx_endpoint": "service:jmx:rmi:///jndi/rmi://127.0.0.1:9999/custom"}},
+		{"log", "round.log", map[string]any{"type": 2, "value_type": 2, "logtimefmt": "yyyy-MM-dd"}},
 		{"SSH", "ssh.run[x]", map[string]any{"type": 13, "value_type": 4, "delay": "1h", "username": "u", "params": "ls", "interfaceid": interfaceIDs[1]}},
 		{"with a value", "round.value", map[string]any{"type": 2, "value_type": 0, "preprocessing": toNumber}},
 		{"not supported", "round.notsupported", map[string]any{"type": 2, "value_type": 0, "preprocessing": toNumber}},
@@ -162,8 +164,21 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 			clone := before
 			clone.ItemID, clone.HostID = "", cloneHostID
 			clone.InterfaceID = cloneInterfaceIDs[interfaceTypes[before.InterfaceID]]
-			if _, err := client.ItemCreate(ctx, []zabbix.Item{clone}); err != nil {
-				t.Errorf("ItemCreate() with the item from ItemGet: %v", err)
+			created, err := client.ItemCreate(ctx, []zabbix.Item{clone})
+			if err != nil {
+				t.Fatalf("ItemCreate() with the item from ItemGet: %v", err)
+			}
+			// The raw items also show settings that zabbix.Item has no field for.
+			raw := func(id string) map[string]any {
+				var got []map[string]any
+				api.call(t, "item.get", map[string]any{"itemids": id, "output": "extend", "selectTags": "extend", "selectPreprocessing": "extend"}, &got)
+				for _, key := range []string{"itemid", "hostid", "interfaceid", "state", "error", "lastclock", "lastns", "lastvalue", "prevvalue"} {
+					delete(got[0], key)
+				}
+				return got[0]
+			}
+			if original, copied := raw(before.ItemID), raw(created.ItemIDs[0]); !reflect.DeepEqual(original, copied) {
+				t.Errorf("the copy differs\noriginal: %v\ncopy:     %v", original, copied)
 			}
 		})
 	}

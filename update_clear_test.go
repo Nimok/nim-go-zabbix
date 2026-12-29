@@ -86,6 +86,10 @@ func TestItemUpdateClearsFields(t *testing.T) {
 				{"tags", zabbix.Item{Tags: []zabbix.Tag{}}, `[]`},
 				{"preprocessing", zabbix.Item{Preprocessing: []zabbix.ItemPreprocessing{}}, `[]`},
 			}},
+		{"log", map[string]any{"type": 2, "value_type": 2, "logtimefmt": "yyyy"},
+			[]clearTest[zabbix.Item]{
+				{"logtimefmt", zabbix.Item{LogTimeFmt: new("")}, `""`},
+			}},
 		{"HTTP agent", map[string]any{"type": 19, "value_type": 4, "delay": "1h", "url": "http://127.0.0.1", "timeout": "5s",
 			"query_fields": nameValue, "headers": nameValue, "posts": "{}", "post_type": 2, "request_method": 1, "retrieve_mode": 2,
 			"output_format": 1, "status_codes": "200", "http_proxy": "http://proxy", "ssl_cert_file": "c", "ssl_key_file": "k",

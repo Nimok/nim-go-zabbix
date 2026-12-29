@@ -17,7 +17,7 @@ import (
 var itemWriteFields = []string{
 	"hostid", "interfaceid", "name", "key_", "type", "value_type", "status", "delay", "history", "trends", "units",
 	"description", "valuemapid", "inventory_link", "timeout", "uuid", "master_itemid", "params", "trapper_hosts",
-	"allow_traps", "snmp_oid", "ipmi_sensor", "authtype", "username", "password", "publickey", "privatekey", "url",
+	"allow_traps", "snmp_oid", "jmx_endpoint", "logtimefmt", "ipmi_sensor", "authtype", "username", "password", "publickey", "privatekey", "url",
 	"query_fields", "headers", "posts", "post_type", "request_method", "retrieve_mode", "output_format", "status_codes",
 	"follow_redirects", "http_proxy", "verify_host", "verify_peer", "ssl_cert_file", "ssl_key_file", "ssl_key_password",
 	"parameters", "query", "time_shift", "lookback_limit", "granularity", "tags", "preprocessing",

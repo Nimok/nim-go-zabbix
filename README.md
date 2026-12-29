@@ -227,8 +227,6 @@ what isn't fetched is missing from the copy. Clear its `ItemID` and `UUID` and p
   `ValueMapID` or set it to a value map of the host.
 - On another host, set `HostID` and that host's own `InterfaceID`, `MasterItemID` and `ValueMapID`.
 
-The copy gets the server's defaults for `logtimefmt` and `jmx_endpoint`, which `Item` has no field for.
-
 To change one macro of a host, get the host with `SelectMacros: zabbix.SelectExtendedOutput`, change that macro and pass the
 full list to `HostUpdate`; macros left out are deleted. The server never returns the value of a secret macro, so its
 `Value` is `nil`. The secret is kept if you leave the macro's `HostMacroID` and `Type` as they are. If you change the

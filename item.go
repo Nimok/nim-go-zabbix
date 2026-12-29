@@ -21,8 +21,7 @@ import (
 // SelectExtendedOutput: what isn't fetched is missing from the copy. Clear ItemID and UUID. On the same
 // host, set a new Key and clear InventoryLink, and if the item is inherited from a template, clear
 // ValueMapID or set it to a value map of the host. On another host, set HostID and that host's own
-// InterfaceID, MasterItemID and ValueMapID. Item has no field for logtimefmt and jmx_endpoint, so a copy
-// gets the server's defaults for them.
+// InterfaceID, MasterItemID and ValueMapID.
 //
 // For an item inherited from a template (TemplateID isn't "0") or discovered by LLD (Flags is
 // ObjectOriginDiscovered), pass ItemUpdate only ItemID and the fields to change. The server rejects
@@ -45,6 +44,7 @@ type Item struct {
 	ValueMapID    string             `json:"valuemapid,omitempty"`
 	InventoryLink *ItemInventoryLink `json:"inventory_link,omitempty"` // host inventory field the item fills, e.g. ItemInventoryLinkOS
 	Timeout       *string            `json:"timeout,omitempty"`        // e.g. "5s"; "" uses the global timeout
+	LogTimeFmt    *string            `json:"logtimefmt,omitempty"`     // e.g. "yyyy-MM-dd hh:mm:ss"; ItemValueTypeLog only
 	UUID          string             `json:"uuid,omitempty"`           // template items only
 
 	MasterItemID string        `json:"master_itemid,omitempty"` // required for ItemTypeDependent
@@ -52,6 +52,7 @@ type Item struct {
 	TrapperHosts *string       `json:"trapper_hosts,omitempty"` // allowed hosts for trapper / HTTP agent with AllowTraps
 	AllowTraps   *ItemOption   `json:"allow_traps,omitempty"`   // HTTP agent; ItemOptionOn also accepts pushed values
 	SNMPOID      string        `json:"snmp_oid,omitempty"`      // required for ItemTypeSNMPAgent
+	JMXEndpoint  string        `json:"jmx_endpoint,omitempty"`  // service URL for ItemTypeJMXAgent; can't be empty for that type
 	IPMISensor   *string       `json:"ipmi_sensor,omitempty"`   // required for ItemTypeIPMIAgent, unless Key is ipmi.get
 	AuthType     *ItemAuthType `json:"authtype,omitempty"`      // e.g. ItemHTTPAuthBasic or ItemSSHAuthPublicKey
 	Username     *string       `json:"username,omitempty"`
