@@ -119,19 +119,19 @@ type Client interface {
 
 	TokenCreate(ctx context.Context, params []Token) (*TokenCreateResponse, error)
 	TokenGenerate(ctx context.Context, params TokenGenerateParams) ([]TokenGenerateResponse, error)
-	TokenDelete(ctx context.Context, params TokenDeleteParams) (*TokenDeleteResponse, error)
+	TokenDelete(ctx context.Context, params []string) (*TokenDeleteResponse, error)
 
 	MaintenanceGet(ctx context.Context, params MaintenanceGetParams) ([]Maintenance, error)
 	MaintenanceCount(ctx context.Context, params MaintenanceGetParams) (int, error)
 	MaintenanceCreate(ctx context.Context, params []Maintenance) (*MaintenanceCreateResponse, error)
 	MaintenanceUpdate(ctx context.Context, params []Maintenance) (*MaintenanceUpdateResponse, error)
-	MaintenanceDelete(ctx context.Context, params MaintenanceDeleteParams) (*MaintenanceDeleteResponse, error)
+	MaintenanceDelete(ctx context.Context, params []string) (*MaintenanceDeleteResponse, error)
 
 	ItemGet(ctx context.Context, params ItemGetParams) ([]Item, error)
 	ItemCount(ctx context.Context, params ItemGetParams) (int, error)
 	ItemCreate(ctx context.Context, params []Item) (*ItemCreateResponse, error)
 	ItemUpdate(ctx context.Context, params []Item) (*ItemUpdateResponse, error)
-	ItemDelete(ctx context.Context, params ItemDeleteParams) (*ItemDeleteResponse, error)
+	ItemDelete(ctx context.Context, params []string) (*ItemDeleteResponse, error)
 
 	HistoryGet(ctx context.Context, params HistoryGetParams) ([]History, error)
 	HistoryCount(ctx context.Context, params HistoryGetParams) (int, error)

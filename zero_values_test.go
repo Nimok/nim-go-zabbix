@@ -132,7 +132,7 @@ func TestMaintenanceTagOperatorEqualsIsStored(t *testing.T) {
 		t.Fatal("Maintenance create failed:", err)
 	}
 	t.Cleanup(func() {
-		if _, err := client.MaintenanceDelete(ctx, zabbix.MaintenanceDeleteParams{resp.MaintenanceIDs[0]}); err != nil {
+		if _, err := client.MaintenanceDelete(ctx, []string{resp.MaintenanceIDs[0]}); err != nil {
 			t.Log("Maintenance cleanup failed:", err)
 		}
 	})

@@ -132,7 +132,7 @@ func TestGetHistory(t *testing.T) {
 	itemID := itemResp.ItemIDs[0]
 
 	defer func() {
-		_, cleanupErr := client.ItemDelete(ctx, zabbix.ItemDeleteParams{itemID})
+		_, cleanupErr := client.ItemDelete(ctx, []string{itemID})
 		if cleanupErr != nil {
 			t.Log("Item cleanup failed:", cleanupErr)
 		}
@@ -206,7 +206,7 @@ func TestGetHistoryMaxValueSize(t *testing.T) {
 	}
 	itemID := itemResp.ItemIDs[0]
 	t.Cleanup(func() {
-		if _, err := client.ItemDelete(ctx, zabbix.ItemDeleteParams{itemID}); err != nil {
+		if _, err := client.ItemDelete(ctx, []string{itemID}); err != nil {
 			t.Log("Item cleanup failed:", err)
 		}
 	})
@@ -272,7 +272,7 @@ func TestPushHistory(t *testing.T) {
 	itemID := createTestItem(t, ctx, client, "Test History Push")
 
 	defer func() {
-		_, cleanupErr := client.ItemDelete(ctx, zabbix.ItemDeleteParams{itemID})
+		_, cleanupErr := client.ItemDelete(ctx, []string{itemID})
 		if cleanupErr != nil {
 			t.Log("Item cleanup failed:", cleanupErr)
 		}
@@ -327,7 +327,7 @@ func TestClearHistory(t *testing.T) {
 	itemID := createTestItem(t, ctx, client, "Test History Clear")
 
 	defer func() {
-		_, cleanupErr := client.ItemDelete(ctx, zabbix.ItemDeleteParams{itemID})
+		_, cleanupErr := client.ItemDelete(ctx, []string{itemID})
 		if cleanupErr != nil {
 			t.Log("Item cleanup failed:", cleanupErr)
 		}
@@ -400,7 +400,7 @@ func TestJSONHistory(t *testing.T) {
 	itemID := itemResp.ItemIDs[0]
 
 	t.Cleanup(func() {
-		if _, err := client.ItemDelete(ctx, zabbix.ItemDeleteParams{itemID}); err != nil {
+		if _, err := client.ItemDelete(ctx, []string{itemID}); err != nil {
 			t.Log("Item cleanup failed:", err)
 		}
 	})

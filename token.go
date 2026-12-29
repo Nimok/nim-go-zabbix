@@ -32,8 +32,6 @@ type TokenGenerateResponse struct {
 	Token   string `json:"token"`
 }
 
-type TokenDeleteParams []string
-
 type TokenDeleteResponse struct {
 	TokenIDs []string `json:"tokenids"`
 }
@@ -64,7 +62,8 @@ func (z *zabbixClient) TokenGenerate(ctx context.Context, params TokenGeneratePa
 	return result, nil
 }
 
-func (z *zabbixClient) TokenDelete(ctx context.Context, params TokenDeleteParams) (*TokenDeleteResponse, error) {
+// TokenDelete deletes the tokens with the given IDs.
+func (z *zabbixClient) TokenDelete(ctx context.Context, params []string) (*TokenDeleteResponse, error) {
 
 	var result TokenDeleteResponse
 
