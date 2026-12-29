@@ -29,7 +29,9 @@ type TokenDeleteResponse struct {
 	TokenIDs []string `json:"tokenids"`
 }
 
-func (z *zabbixClient) TokenCreate(ctx context.Context, params Token) (*TokenCreateResponse, error) {
+// TokenCreate creates the tokens in one request and returns their IDs in the same order. If the
+// server rejects one of them, it creates none. Get the secrets with TokenGenerate.
+func (z *zabbixClient) TokenCreate(ctx context.Context, params []Token) (*TokenCreateResponse, error) {
 
 	var result TokenCreateResponse
 

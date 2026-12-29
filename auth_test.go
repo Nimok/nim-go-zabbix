@@ -128,7 +128,7 @@ func newAPIToken(t *testing.T, params zabbix.Token) string {
 	client := newAuthenticatedClient(t)
 	params.Name = t.Name()
 	params.UserID = "1"
-	created, err := client.TokenCreate(t.Context(), params)
+	created, err := client.TokenCreate(t.Context(), []zabbix.Token{params})
 	if err != nil {
 		t.Fatalf("TokenCreate() error: %v", err)
 	}

@@ -64,7 +64,7 @@ func setup() (tokenId string) {
 		UserID: "1",
 	}
 
-	tokenResp, err := client.TokenCreate(ctx, params)
+	tokenResp, err := client.TokenCreate(ctx, []zabbix.Token{params})
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)

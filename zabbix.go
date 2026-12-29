@@ -111,13 +111,13 @@ type Client interface {
 
 	ProxyGet(ctx context.Context, params ProxyGetParameters) ([]Proxy, error)
 	ProxyCount(ctx context.Context, params ProxyGetParameters) (int, error)
-	ProxyCreate(ctx context.Context, params ProxyCreateParameters) (*ProxyCreateResponse, error)
+	ProxyCreate(ctx context.Context, params []Proxy) (*ProxyCreateResponse, error)
 	ProxyDelete(ctx context.Context, params []string) (*ProxyDeleteResponse, error)
 
 	TemplateGet(ctx context.Context, params TemplateGetParameters) ([]Template, error)
 	TemplateCount(ctx context.Context, params TemplateGetParameters) (int, error)
 
-	TokenCreate(ctx context.Context, params Token) (*TokenCreateResponse, error)
+	TokenCreate(ctx context.Context, params []Token) (*TokenCreateResponse, error)
 	TokenGenerate(ctx context.Context, params TokenGenerateParameters) ([]TokenGenerateResponse, error)
 	TokenDelete(ctx context.Context, params TokenDeleteParameters) (*TokenDeleteResponse, error)
 

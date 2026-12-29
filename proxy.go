@@ -43,6 +43,10 @@ type Proxy struct {
 	// returned by ProxyGet only with SelectApm. Older servers reject it ("unexpected parameter").
 	APM *ProxyAPM `json:"apm,omitempty"`
 
+	// Hosts the proxy monitors directly, without a proxy group; returned by ProxyGet with SelectHosts.
+	// ProxyCreate sends only their HostID, and moves the hosts to the new proxy.
+	Hosts []Host `json:"hosts,omitzero"`
+
 	// Counts of related objects, filled when the select parameter named in the comment is
 	// SelectCount ("count"). Read-only: never sent.
 	AssignedHostsCount int `json:"-" count:"assignedHosts"` // SelectAssignedHosts
@@ -90,12 +94,6 @@ type ProxyGetParameters struct {
 	SelectProxyGroup    any      `json:"selectProxyGroup,omitempty"`
 }
 
-type ProxyCreateParameters struct {
-	Proxy
-
-	Hosts []Host `json:"hosts,omitempty"`
-}
-
 type ProxyCreateResponse struct {
 	ProxyIDs []string `json:"proxyids"` // IDs of the created proxies
 }
@@ -122,11 +120,31 @@ func (z *zabbixClient) ProxyCount(ctx context.Context, params ProxyGetParameters
 	return z.count(ctx, "proxy.get", params)
 }
 
-func (z *zabbixClient) ProxyCreate(ctx context.Context, params ProxyCreateParameters) (*ProxyCreateResponse, error) {
+// withoutUnsettable leaves out what ProxyGet returns and the server rejects in a request: the
+// read-only properties, and every property of a host except its ID.
+func (p Proxy) withoutUnsettable() Proxy {
+	p.LastAccess, p.Version, p.Compatibility, p.State = 0, 0, 0, 0
+	if p.Hosts != nil {
+		hosts := make([]Host, len(p.Hosts))
+		for i, h := range p.Hosts {
+			hosts[i].HostID = h.HostID
+		}
+		p.Hosts = hosts
+	}
+	return p
+}
+
+// ProxyCreate creates the proxies in one request and returns their IDs in the same order. If the
+// server rejects one of them, it creates none.
+func (z *zabbixClient) ProxyCreate(ctx context.Context, params []Proxy) (*ProxyCreateResponse, error) {
+	proxies := make([]Proxy, len(params))
+	for i, p := range params {
+		proxies[i] = p.withoutUnsettable()
+	}
 
 	var result ProxyCreateResponse
 
-	err := z.makeRequest(ctx, "proxy.create", params, &result)
+	err := z.makeRequest(ctx, "proxy.create", proxies, &result)
 	if err != nil {
 		return nil, err
 	}
