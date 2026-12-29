@@ -56,7 +56,7 @@ func authenticatedClient(t *testing.T, url string) Client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatalf("Authenticate() error: %v", err)
 	}
 	return client

@@ -52,7 +52,7 @@ func TestGetItem(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -110,7 +110,7 @@ func TestGetItemSelects(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -178,7 +178,7 @@ func TestCreateItem(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -235,7 +235,7 @@ func TestCreateDependentItem(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -306,7 +306,7 @@ func TestCreateItemPreprocessingDefaultErrorHandler(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatalf("Authenticate() error: %v", err)
 	}
 	defer client.Logout(ctx)
@@ -360,7 +360,7 @@ func TestUpdateItem(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -424,7 +424,7 @@ func TestDeleteItem(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -466,7 +466,7 @@ func TestCreateSSHItemPublicKey(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -528,7 +528,7 @@ func TestCreateIPMIItem(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}

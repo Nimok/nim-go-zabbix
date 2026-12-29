@@ -44,7 +44,7 @@ func TestCreateTelemetryQueryItem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatal("Initial auth failed:", err)
 	}
 	if v := client.ServerVersion(); !v.AtLeast(8, 0) {

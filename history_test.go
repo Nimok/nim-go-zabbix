@@ -106,7 +106,7 @@ func TestGetHistory(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -180,7 +180,7 @@ func TestGetHistoryMaxValueSize(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatal("Initial auth failed:", err)
 	}
 	if !client.ServerVersion().AtLeast(8, 0) {
@@ -262,7 +262,7 @@ func TestPushHistory(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -317,7 +317,7 @@ func TestClearHistory(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -374,7 +374,7 @@ func TestJSONHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatal("Initial auth failed:", err)
 	}
 

@@ -17,7 +17,7 @@ func TestHostCreateAndDelete(t *testing.T) {
 	}
 
 	// Authenticate
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -89,7 +89,7 @@ func TestHostCreateAndUpdate(t *testing.T) {
 	}
 
 	// Authenticate
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -179,7 +179,7 @@ func TestHostCreateFailMissingPort(t *testing.T) {
 	}
 
 	// Authenticate
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -234,7 +234,7 @@ func TestHostGet(t *testing.T) {
 	}
 
 	// Authenticate
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -293,7 +293,7 @@ func TestHostCreateMonitoredByProxy(t *testing.T) {
 	}
 
 	// Authenticate
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -388,7 +388,7 @@ func TestHostCreateAndMassAdd(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}

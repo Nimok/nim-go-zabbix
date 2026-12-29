@@ -16,7 +16,7 @@ func TestTokenCreateAndGenerate(t *testing.T) {
 	}
 
 	// Authenticate
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatal("Initial auth failed:", err)
 	}
 

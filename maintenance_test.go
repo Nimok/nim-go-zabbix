@@ -20,7 +20,7 @@ func TestGetMaintenance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatal("Initial auth failed:", err)
 	}
 
@@ -84,10 +84,10 @@ func TestGetMaintenance(t *testing.T) {
 	if err != nil {
 		t.Fatal("Maintenance get failed:", err)
 	}
-	if len(*maintenances) != 1 {
-		t.Fatalf("expected 1 maintenance, got %d", len(*maintenances))
+	if len(maintenances) != 1 {
+		t.Fatalf("expected 1 maintenance, got %d", len(maintenances))
 	}
-	m := (*maintenances)[0]
+	m := maintenances[0]
 
 	// Zabbix ignores select parameters it doesn't know, so a wrong parameter name
 	// shows up here as missing data rather than as an error.
@@ -112,7 +112,7 @@ func TestUpdateMaintenance(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -176,12 +176,12 @@ func TestUpdateMaintenance(t *testing.T) {
 		t.FailNow()
 	}
 
-	if len(*maintenances) == 0 {
+	if len(maintenances) == 0 {
 		t.Log("Maintenance not found after update")
 		t.FailNow()
 	}
 
-	if d := (*maintenances)[0].Description; d == nil || *d != updatedDescription {
+	if d := maintenances[0].Description; d == nil || *d != updatedDescription {
 		t.Logf("Maintenance description mismatch: got=%v want=%q", deref(d), updatedDescription)
 		t.FailNow()
 	}
@@ -197,7 +197,7 @@ func TestDeleteMaintenance(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -258,8 +258,8 @@ func TestDeleteMaintenance(t *testing.T) {
 		t.FailNow()
 	}
 
-	if len(*maintenances) != 0 {
-		t.Logf("Expected maintenance to be deleted, but found %d result(s)", len(*maintenances))
+	if len(maintenances) != 0 {
+		t.Logf("Expected maintenance to be deleted, but found %d result(s)", len(maintenances))
 		t.FailNow()
 	}
 }
@@ -275,7 +275,7 @@ func TestCreateMaintenance(t *testing.T) {
 	}
 
 	// Authenticate
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}
@@ -346,14 +346,14 @@ func TestCreateMaintenance(t *testing.T) {
 		t.Log("Maintenance get failed:", err)
 		t.FailNow()
 	}
-	if len(*maintenances) != 1 {
-		t.Logf("expected 1 maintenance, got %d", len(*maintenances))
+	if len(maintenances) != 1 {
+		t.Logf("expected 1 maintenance, got %d", len(maintenances))
 		t.FailNow()
 	}
 
 	// Zabbix ignores select parameters it doesn't know, so a wrong parameter name
 	// would show up here as missing groups rather than as an error.
-	got := (*maintenances)[0].ReturnedHostGroups
+	got := maintenances[0].ReturnedHostGroups
 	if len(got) != 1 || got[0].GroupID != groupID || got[0].Name != "Zabbix servers" {
 		t.Logf("returned host groups = %+v, want [{GroupID:%s Name:Zabbix servers}]", got, groupID)
 		t.Fail()
@@ -371,7 +371,7 @@ func TestMaintenanceTriggersAndEventNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatal("auth failed:", err)
 	}
 	if v := client.ServerVersion(); !v.AtLeast(8, 0) {
@@ -473,7 +473,7 @@ func getMaintenances(t *testing.T, client zabbix.Client, params zabbix.Maintenan
 	if err != nil {
 		t.Fatal("maintenance get failed:", err)
 	}
-	return *got
+	return got
 }
 
 func findMaintenance(t *testing.T, ms []zabbix.Maintenance, id string) zabbix.Maintenance {

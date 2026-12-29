@@ -2,6 +2,7 @@ package zabbix_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	zabbix "github.com/nimok/nim-go-zabbix"
@@ -17,7 +18,7 @@ func TestAuthenticateReusesSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(ctx); err != nil {
 		t.Fatalf("Authenticate() error: %v", err)
 	}
 	first := zabbix.SessionToken(client)
@@ -27,7 +28,7 @@ func TestAuthenticateReusesSession(t *testing.T) {
 
 	// Every user.login returns a new session ID, so an unchanged token means no new session.
 	for i := 0; i < 3; i++ {
-		if err := client.Authenticate(); err != nil {
+		if err := client.Authenticate(ctx); err != nil {
 			t.Fatalf("Authenticate() #%d error: %v", i+2, err)
 		}
 		if got := zabbix.SessionToken(client); got != first {
@@ -47,7 +48,7 @@ func TestAuthenticateReusesSession(t *testing.T) {
 	}
 
 	// With the session gone, Authenticate logs in again.
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(ctx); err != nil {
 		t.Fatalf("Authenticate() after Logout error: %v", err)
 	}
 	defer client.Logout(ctx)
@@ -56,5 +57,35 @@ func TestAuthenticateReusesSession(t *testing.T) {
 	}
 	if _, err := client.HostGet(ctx, zabbix.HostGetParameters{}); err != nil {
 		t.Fatalf("HostGet() after logging in again: %v", err)
+	}
+}
+
+// TestAPIErrors checks that the code, message and details of a server error can be read, for a failed
+// login and for a rejected call.
+func TestAPIErrors(t *testing.T) {
+	ctx := context.Background()
+
+	client, err := zabbix.NewClient(url, zabbix.WithUserPass(user, "not-"+passwd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var apiErr *zabbix.APIError
+	if err := client.Authenticate(ctx); !errors.As(err, &apiErr) {
+		t.Fatalf("Authenticate() with a wrong password: error = %v, want an APIError", err)
+	}
+	if apiErr.Code == 0 || apiErr.Message == "" || apiErr.Data == "" {
+		t.Errorf("login error = %+v, want code, message and data", *apiErr)
+	}
+
+	client, err = zabbix.NewClient(url, zabbix.WithAPIToken(token))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Authenticate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	_, err = client.HostDelete(ctx, []string{"not-an-id"})
+	if !errors.As(err, &apiErr) || apiErr.Code != -32602 {
+		t.Errorf("HostDelete() error = %v, want an APIError with code -32602 (invalid params)", err)
 	}
 }

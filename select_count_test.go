@@ -19,7 +19,7 @@ func TestSelectCount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(ctx); err != nil {
 		t.Fatalf("Authenticate() error: %v", err)
 	}
 	defer client.Logout(ctx)

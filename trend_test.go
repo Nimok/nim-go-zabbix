@@ -47,7 +47,7 @@ func TestGetTrend(t *testing.T) {
 		t.FailNow()
 	}
 
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Log("Initial auth failed:", err)
 		t.FailNow()
 	}

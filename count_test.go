@@ -19,7 +19,7 @@ func TestCount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(ctx); err != nil {
 		t.Fatalf("Authenticate() error: %v", err)
 	}
 	defer client.Logout(ctx)
@@ -110,13 +110,13 @@ func TestCount(t *testing.T) {
 			return client.ProblemCount(ctx, zabbix.ProblemGetParams{HostIDs: []string{hostID}})
 		}, func() (int, error) {
 			r, err := client.ProblemGet(ctx, zabbix.ProblemGetParams{GetParameters: onHost, HostIDs: []string{hostID}})
-			return len(*r), err
+			return len(r), err
 		}, 0},
 		{"Maintenance", func() (int, error) {
 			return client.MaintenanceCount(ctx, zabbix.MaintenanceGetParams{HostIDs: []string{hostID}})
 		}, func() (int, error) {
 			r, err := client.MaintenanceGet(ctx, zabbix.MaintenanceGetParams{GetParameters: onHost, HostIDs: []string{hostID}})
-			return len(*r), err
+			return len(r), err
 		}, 0},
 		// Objects the tests don't create while this test runs: all of them.
 		{"Hostgroup", func() (int, error) {

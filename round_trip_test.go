@@ -21,7 +21,7 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(ctx); err != nil {
 		t.Fatalf("Authenticate() error: %v", err)
 	}
 	api := newRawAPI(t)
@@ -170,10 +170,10 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 					params.SelectTriggers, params.SelectEventNames = []string{"triggerid"}, zabbix.SelectExtendedOutput
 				}
 				got, err := client.MaintenanceGet(ctx, params)
-				if err != nil || len(*got) != 1 {
+				if err != nil || len(got) != 1 {
 					t.Fatalf("MaintenanceGet() error %v, or not exactly 1 maintenance", err)
 				}
-				return (*got)[0]
+				return got[0]
 			}
 			before := get()
 			if len(before.TimePeriods) != len(periods) {

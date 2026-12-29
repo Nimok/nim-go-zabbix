@@ -105,7 +105,7 @@ type ProblemSuppressionRef struct {
 	SuppressUntil string `json:"suppress_until"` // suppression end time (Unix seconds, as string)
 }
 
-func (z *zabbixClient) ProblemGet(ctx context.Context, params ProblemGetParams) (*[]Problem, error) {
+func (z *zabbixClient) ProblemGet(ctx context.Context, params ProblemGetParams) ([]Problem, error) {
 
 	var result []Problem
 
@@ -114,7 +114,7 @@ func (z *zabbixClient) ProblemGet(ctx context.Context, params ProblemGetParams) 
 		return nil, err
 	}
 
-	return &result, nil
+	return result, nil
 }
 
 // ProblemCount returns the number of problems ProblemGet would return for params

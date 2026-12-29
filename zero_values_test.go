@@ -18,7 +18,7 @@ func TestHostZeroEnumValuesAreStored(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatal("Initial auth failed:", err)
 	}
 
@@ -106,7 +106,7 @@ func TestMaintenanceTagOperatorEqualsIsStored(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Authenticate(); err != nil {
+	if err := client.Authenticate(context.Background()); err != nil {
 		t.Fatal("Initial auth failed:", err)
 	}
 
@@ -142,12 +142,12 @@ func TestMaintenanceTagOperatorEqualsIsStored(t *testing.T) {
 	if err != nil {
 		t.Fatal("Maintenance get failed:", err)
 	}
-	if len(*maintenances) != 1 {
-		t.Fatalf("expected 1 maintenance, got %d", len(*maintenances))
+	if len(maintenances) != 1 {
+		t.Fatalf("expected 1 maintenance, got %d", len(maintenances))
 	}
 
 	want := map[string]int{"service": zabbix.MaintenanceTagOperatorEquals, "scope": zabbix.MaintenanceTagOperatorContains}
-	tags := (*maintenances)[0].Tags
+	tags := maintenances[0].Tags
 	if len(tags) != len(want) {
 		t.Fatalf("tags = %+v, want %d tags", tags, len(want))
 	}

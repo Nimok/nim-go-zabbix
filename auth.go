@@ -1,105 +1,108 @@
 package zabbix
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
-	"net/http"
+	"time"
 )
 
-type AuthRequest struct {
-	JSONRPC string            `json:"jsonrpc"`
-	Method  string            `json:"method"`
-	Params  map[string]string `json:"params"`
-	ID      int               `json:"id"`
-}
+// ErrTokenRefresherRunning is returned by StartTokenRefresher when the refresher is already running.
+var ErrTokenRefresherRunning = errors.New("token refresher is already running")
 
-type authResponse struct {
-	JSONRPC string `json:"jsonrpc"`
-	Result  string `json:"result"`
-	ID      int    `json:"id"`
-	Error   *struct {
-		Code    int    `json:"code"`
-		Message string `json:"message"`
-		Data    string `json:"data"`
-	} `json:"error,omitempty"`
-}
-
-// Authenticate detects the Zabbix server version (see ServerVersion) and then logs in,
-// or with an API token, starts using that token. A failed version detection fails the
-// call. The token refresher calls it again, which also picks up a server upgrade.
-//
-// With a username and password, a client that still has a live session keeps it (and
-// extends it) instead of logging in again, so repeated calls don't leave sessions open
-// on the server. It logs in again only when there's no session or it has ended.
-func (client *zabbixClient) Authenticate() error {
-	if err := client.detectVersion(context.Background()); err != nil {
+func (client *zabbixClient) Authenticate(ctx context.Context) error {
+	if err := client.detectVersion(ctx); err != nil {
 		return err
 	}
 
 	if client.apiToken != "" {
-		client.bearerTokenLock.Lock()
-		client.bearerToken = client.apiToken
-		client.bearerTokenLock.Unlock()
+		client.setBearerToken(client.apiToken)
 		return nil
 	}
 
 	client.bearerTokenLock.RLock()
 	session := client.bearerToken
 	client.bearerTokenLock.RUnlock()
-	if session != "" && client.sessionActive(session) {
-		return nil
+	if session != "" {
+		active, err := client.sessionActive(ctx, session)
+		if err != nil {
+			return fmt.Errorf("check session: %w", err)
+		}
+		if active {
+			return nil
+		}
 	}
 
-	authReq := AuthRequest{
-		JSONRPC: "2.0",
-		Method:  "user.login",
-		Params: map[string]string{
-			"username": client.username,
-			"password": client.password,
-		},
-		ID: 1,
-	}
-
-	reqBody, err := json.Marshal(authReq)
+	// user.login must be called without an Authorization header.
+	var newSession string
+	err := client.doRequest(ctx, "user.login",
+		map[string]string{"username": client.username, "password": client.password}, &newSession, "")
 	if err != nil {
-		return err
+		return fmt.Errorf("auth failed: %w", err)
 	}
-
-	resp, err := http.Post(client.url, "application/json-rpc", bytes.NewBuffer(reqBody))
-	if err != nil {
-		return fmt.Errorf("auth request failed: %v", err)
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return err
-	}
-	var authResp authResponse
-	err = json.Unmarshal(body, &authResp)
-	if err != nil {
-		return err
-	}
-
-	if authResp.Error != nil {
-		return fmt.Errorf("auth failed: %s", authResp.Error.Data)
-	}
-
-	client.bearerTokenLock.Lock()
-	client.bearerToken = authResp.Result
-	client.bearerTokenLock.Unlock()
+	client.setBearerToken(newSession)
 	return nil
 }
 
+func (client *zabbixClient) setBearerToken(token string) {
+	client.bearerTokenLock.Lock()
+	defer client.bearerTokenLock.Unlock()
+	client.bearerToken = token
+}
+
 // sessionActive reports whether sessionID is a live session, and extends it if so.
-// Any error counts as not active: logging in again then reports a real failure.
-func (client *zabbixClient) sessionActive(sessionID string) bool {
+// Only an answer from the API counts as not active. After any other error, such as a timeout, the
+// session may still be live, and logging in again would leave it open on the server.
+func (client *zabbixClient) sessionActive(ctx context.Context, sessionID string) (bool, error) {
 	var user map[string]any
 	// user.checkAuthentication must be called without an Authorization header.
-	err := client.doRequest(context.Background(), "user.checkAuthentication",
+	err := client.doRequest(ctx, "user.checkAuthentication",
 		map[string]string{"sessionid": sessionID}, &user, "")
-	return err == nil
+	var apiErr *APIError
+	if errors.As(err, &apiErr) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+func (c *zabbixClient) StartTokenRefresher(refreshInterval time.Duration) error {
+	if refreshInterval <= 0 {
+		return fmt.Errorf("token refresh interval must be positive, got %s", refreshInterval)
+	}
+
+	c.refresherLock.Lock()
+	defer c.refresherLock.Unlock()
+	if c.stopRefresher != nil {
+		return ErrTokenRefresherRunning
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	c.stopRefresher = cancel
+	go c.refreshToken(ctx, refreshInterval)
+	return nil
+}
+
+func (c *zabbixClient) StopTokenRefresher() {
+	c.refresherLock.Lock()
+	defer c.refresherLock.Unlock()
+	if c.stopRefresher != nil {
+		c.stopRefresher()
+		c.stopRefresher = nil
+	}
+}
+
+func (c *zabbixClient) refreshToken(ctx context.Context, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ticker.C:
+			// An error after stopping is only the cancelled refresh.
+			if err := c.Authenticate(ctx); err != nil && ctx.Err() == nil {
+				c.errorCallback(err)
+			}
+		case <-ctx.Done():
+			return
+		}
+	}
 }
