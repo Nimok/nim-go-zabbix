@@ -113,8 +113,8 @@ func (z *zabbixClient) ProxyCount(ctx context.Context, params ProxyGetParams) (i
 	return z.count(ctx, "proxy.get", params)
 }
 
-// withoutUnsettable leaves out what ProxyGet returns and the server rejects in a request: the
-// read-only properties, and every property of a host except its ID.
+// withoutUnsettable leaves out what ProxyGet returns and the server never accepts: the properties only
+// the server sets, and every property of a host except its ID. It keeps ProxyID, which an update needs.
 func (p Proxy) withoutUnsettable() Proxy {
 	p.LastAccess, p.Version, p.Compatibility, p.State, p.AssignedHosts = 0, 0, 0, 0, nil
 	if p.Hosts != nil {
@@ -129,6 +129,11 @@ func (p Proxy) withoutUnsettable() Proxy {
 
 // ProxyCreate creates the proxies in one request and returns their IDs in the same order. If the
 // server rejects one of them, it creates none.
+//
+// To copy a proxy from ProxyGet, clear ProxyID and change Name. Also:
+//   - Set Hosts to nil, unless the hosts should move to the copy.
+//   - Set TLSPSKIdentity and TLSPSK if the proxy uses a PSK: the server never returns them.
+//   - Fetch the proxy with SelectAPM on Zabbix 8.0+. Without it the copy has APM disabled.
 func (z *zabbixClient) ProxyCreate(ctx context.Context, params []Proxy) (*ProxyCreateResponse, error) {
 	proxies := make([]Proxy, len(params))
 	for i, p := range params {

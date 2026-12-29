@@ -84,7 +84,7 @@ func TestTemplateGetSelects(t *testing.T) {
 	webID := createObject("httptest.create", "httptestids", map[string]any{"name": "w", "hostid": id,
 		"steps": []any{map[string]any{"name": "s", "url": "http://127.0.0.1", "no": 1}}})
 	dashboardID := createObject("templatedashboard.create", "dashboardids", map[string]any{"templateid": id, "name": "d",
-		"display_period": 60, "auto_start": 1, "pages": []any{map[string]any{"widgets": []any{}}}})
+		"display_period": 60, "auto_start": 0, "pages": []any{map[string]any{"widgets": []any{}}}})
 	valueMapID := createObject("valuemap.create", "valuemapids", map[string]any{"hostid": id, "name": "vm",
 		"mappings": []any{map[string]any{"value": "1", "newvalue": "up"}}})
 
@@ -122,13 +122,13 @@ func TestTemplateGetSelects(t *testing.T) {
 		{"SelectMacros", got.Macros, []zabbix.Macro{{Macro: "{$KIND}", Value: new("main"), Type: new(zabbix.MacroTypeText), Description: new("")}}},
 		{"SelectTemplateGroups", got.TemplateGroups, []zabbix.TemplateGroup{{GroupID: "1", Name: "Templates"}}},
 		{"SelectParentTemplates", ids(got.ParentTemplates, "TemplateID"), []string{parentID}},
-		{"SelectTemplates", ids(got.Templates, "TemplateID"), []string{childID}},
+		{"SelectTemplates", ids(got.ChildTemplates, "TemplateID"), []string{childID}},
 		{"SelectHosts", ids(got.Hosts, "HostID"), []string{hostID}},
 		{"SelectItems", ids(got.Items, "ItemID"), []string{itemID}},
 		{"SelectTriggers", ids(got.Triggers, "TriggerID"), []string{triggerID}},
 		{"SelectGraphs", got.Graphs, []zabbix.Graph{{GraphID: graphID, Name: "g"}}},
 		{"SelectHTTPTests", got.HTTPTests, []zabbix.HTTPTest{{HTTPTestID: webID, HostID: id, Name: "w", Delay: "1m", Status: new(zabbix.HTTPTestStatusEnabled)}}},
-		{"SelectDashboards", got.Dashboards, []zabbix.Dashboard{{DashboardID: dashboardID, TemplateID: id, Name: "d", DisplayPeriod: 60, AutoStart: true}}},
+		{"SelectDashboards", got.Dashboards, []zabbix.TemplateDashboard{{DashboardID: dashboardID, TemplateID: id, Name: "d", DisplayPeriod: 60, AutoStart: new(zabbix.TemplateDashboardAutoStartDisabled)}}},
 		{"SelectValueMaps", got.ValueMaps, []zabbix.ItemValueMap{{ValueMapID: valueMapID, Name: "vm", Mappings: []zabbix.ItemValueMapMapping{{Value: "1", NewValue: "up"}}}}},
 	} {
 		if !reflect.DeepEqual(tt.got, tt.want) {

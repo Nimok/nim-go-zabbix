@@ -89,7 +89,7 @@ func TestSelectCount(t *testing.T) {
 				{"DiscoveryRulesCount", "selectDiscoveryRules", "discoveryRules"}, {"GraphsCount", "selectGraphs", "graphs"},
 				{"HostsCount", "selectHosts", "hosts"}, {"HTTPTestsCount", "selectHttpTests", "httpTests"},
 				{"ItemsCount", "selectItems", "items"}, {"ParentTemplatesCount", "selectParentTemplates", "parentTemplates"},
-				{"TemplatesCount", "selectTemplates", "templates"}, {"TriggersCount", "selectTriggers", "triggers"}},
+				{"ChildTemplatesCount", "selectTemplates", "templates"}, {"TriggersCount", "selectTriggers", "triggers"}},
 			func() (any, error) {
 				return client.TemplateGet(ctx, zabbix.TemplateGetParams{
 					TemplateIDs:      templateIDs,

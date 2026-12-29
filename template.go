@@ -20,13 +20,13 @@ type Template struct {
 	InheritedTags   []InheritedTag      `json:"inheritedTags,omitempty"`   // SelectInheritedTags (Zabbix 8.0+): tags from linked templates
 	TemplateGroups  []TemplateGroup     `json:"templategroups,omitempty"`  // SelectTemplateGroups: the groups the template belongs to
 	ParentTemplates []Template          `json:"parentTemplates,omitempty"` // SelectParentTemplates: the templates linked to this one
-	Templates       []Template          `json:"templates,omitempty"`       // SelectTemplates: the templates this one is linked to
+	ChildTemplates  []Template          `json:"templates,omitempty"`       // SelectTemplates: the templates this one is linked to
 	Hosts           []Host              `json:"hosts,omitempty"`           // SelectHosts: the hosts this template is linked to
 	Items           []Item              `json:"items,omitempty"`           // SelectItems
 	Triggers        []Trigger           `json:"triggers,omitempty"`        // SelectTriggers
 	Graphs          []Graph             `json:"graphs,omitempty"`          // SelectGraphs
 	HTTPTests       []HTTPTest          `json:"httpTests,omitempty"`       // SelectHTTPTests: web scenarios
-	Dashboards      []Dashboard         `json:"dashboards,omitempty"`      // SelectDashboards
+	Dashboards      []TemplateDashboard `json:"dashboards,omitempty"`      // SelectDashboards
 	ValueMaps       []ItemValueMap      `json:"valuemaps,omitempty"`       // SelectValueMaps
 	DiscoveryRules  []ItemDiscoveryRule `json:"discoveryRules,omitempty"`  // SelectDiscoveryRules (Zabbix 7.4+): the template's LLD rules
 	Discoveries     []ItemDiscoveryRule `json:"discoveries,omitempty"`     // SelectDiscoveries (deprecated in 7.4): the template's LLD rules
@@ -41,7 +41,7 @@ type Template struct {
 	HTTPTestsCount       int `json:"-" count:"httpTests"`       // SelectHTTPTests
 	ItemsCount           int `json:"-" count:"items"`           // SelectItems
 	ParentTemplatesCount int `json:"-" count:"parentTemplates"` // SelectParentTemplates
-	TemplatesCount       int `json:"-" count:"templates"`       // SelectTemplates
+	ChildTemplatesCount  int `json:"-" count:"templates"`       // SelectTemplates
 	TriggersCount        int `json:"-" count:"triggers"`        // SelectTriggers
 }
 
@@ -52,16 +52,28 @@ type TemplateGroup struct {
 	UUID    string `json:"uuid,omitempty"`
 }
 
-// Dashboard is a dashboard of a template, without its pages.
-type Dashboard struct {
-	DashboardID   string `json:"dashboardid,omitempty"`
-	TemplateID    string `json:"templateid,omitempty"`
-	Name          string `json:"name,omitempty"`
-	DisplayPeriod int    `json:"display_period,omitempty"` // seconds each page is shown, unless the page sets its own
-	AutoStart     bool   `json:"auto_start,omitempty"`     // whether the slideshow starts by itself
-	UUID          string `json:"uuid,omitempty"`
+// TemplateDashboard is a dashboard of a template, without its pages.
+type TemplateDashboard struct {
+	DashboardID   string                      `json:"dashboardid,omitempty"`
+	TemplateID    string                      `json:"templateid,omitempty"`
+	Name          string                      `json:"name,omitempty"`
+	DisplayPeriod int                         `json:"display_period,omitempty"` // seconds each page is shown, unless the page sets its own
+	AutoStart     *TemplateDashboardAutoStart `json:"auto_start,omitempty"`     // whether the slideshow starts by itself, e.g. TemplateDashboardAutoStartEnabled (default)
+	UUID          string                      `json:"uuid,omitempty"`
 }
 
+// TemplateDashboardAutoStart is whether the slideshow of a template dashboard starts by itself (`auto_start`).
+type TemplateDashboardAutoStart int
+
+const (
+	TemplateDashboardAutoStartDisabled TemplateDashboardAutoStart = 0
+	TemplateDashboardAutoStartEnabled  TemplateDashboardAutoStart = 1
+)
+
+// TemplateGetParams are the parameters of TemplateGet and TemplateCount.
+//
+// SelectTags, SelectMacros, SelectTemplateGroups, SelectValueMaps and SelectInheritedTags don't support
+// SelectCount: the server returns nothing for them, or an error, depending on the select and its version.
 type TemplateGetParams struct {
 	GetParams
 
@@ -81,7 +93,7 @@ type TemplateGetParams struct {
 	SelectTags            any          `json:"selectTags,omitempty"`
 	SelectHosts           any          `json:"selectHosts,omitempty"`
 	SelectTemplateGroups  any          `json:"selectTemplateGroups,omitempty"`
-	SelectTemplates       any          `json:"selectTemplates,omitempty"`
+	SelectTemplates       any          `json:"selectTemplates,omitempty"` // result goes to Template.ChildTemplates
 	SelectParentTemplates any          `json:"selectParentTemplates,omitempty"`
 	SelectHTTPTests       any          `json:"selectHttpTests,omitempty"`
 	SelectItems           any          `json:"selectItems,omitempty"`

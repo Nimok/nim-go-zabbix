@@ -53,7 +53,7 @@ func TestUpdateFieldsCanBeCleared(t *testing.T) {
 		"Token.TokenID":       id, "Token.UserID": "can't be changed", "Token.Name": noEmpty, "Token.Token": readOnly, "Token.LastAccess": readOnly,
 		"Template.TemplateID": id, "Template.Host": noEmpty, "Template.Name": noEmpty, "Template.UUID": noEmpty,
 		"Template.InheritedTags": readOnly, "Template.TemplateGroups": readOnly, "Template.ParentTemplates": readOnly,
-		"Template.Templates": readOnly, "Template.Hosts": readOnly, "Template.Items": readOnly, "Template.Triggers": readOnly,
+		"Template.ChildTemplates": readOnly, "Template.Hosts": readOnly, "Template.Items": readOnly, "Template.Triggers": readOnly,
 		"Template.Graphs": readOnly, "Template.HTTPTests": readOnly, "Template.Dashboards": readOnly, "Template.ValueMaps": readOnly,
 		"Template.DiscoveryRules": readOnly, "Template.Discoveries": readOnly,
 	}

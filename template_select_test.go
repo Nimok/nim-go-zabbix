@@ -64,13 +64,13 @@ func TestTemplateAndProxyGetDecodeSelects(t *testing.T) {
 		Macros:          []Macro{{HostMacroID: "5", Macro: "{$S}", Type: new(MacroTypeSecret), Description: new("")}},
 		TemplateGroups:  []TemplateGroup{{GroupID: "1", Name: "Templates", UUID: "7d"}},
 		ParentTemplates: []Template{{TemplateID: "2", Host: "parent"}},
-		Templates:       []Template{{TemplateID: "3", Host: "child"}},
+		ChildTemplates:  []Template{{TemplateID: "3", Host: "child"}},
 		Hosts:           templates[0].Hosts, // the types of other objects are checked by ID below
 		Items:           templates[0].Items,
 		Triggers:        []Trigger{{TriggerID: "7", Priority: new(SeverityHigh), Status: new(TriggerStatusEnabled)}},
 		Graphs:          []Graph{{GraphID: "8", Name: "g"}},
 		HTTPTests:       []HTTPTest{{HTTPTestID: "9", Name: "w", Status: new(HTTPTestStatusDisabled)}},
-		Dashboards:      []Dashboard{{DashboardID: "10", TemplateID: "1", Name: "d", DisplayPeriod: 30, AutoStart: true, UUID: "de"}},
+		Dashboards:      []TemplateDashboard{{DashboardID: "10", TemplateID: "1", Name: "d", DisplayPeriod: 30, AutoStart: new(TemplateDashboardAutoStartEnabled), UUID: "de"}},
 		ValueMaps:       []ItemValueMap{{ValueMapID: "11", Name: "vm", Mappings: []ItemValueMapMapping{{Type: 5, NewValue: "x"}}}},
 	}
 	if got := templates[0]; !reflect.DeepEqual(got, want) {
@@ -81,7 +81,7 @@ func TestTemplateAndProxyGetDecodeSelects(t *testing.T) {
 	if got := templates[0]; len(got.Hosts) != 1 || got.Hosts[0].Host != "h" || len(got.Items) != 1 || got.Items[0].Key != "k" {
 		t.Errorf("Hosts = %+v, Items = %+v; want host h and item k", got.Hosts, got.Items)
 	}
-	want = Template{TemplateID: "2", HostsCount: 3, ItemsCount: 2, TemplatesCount: 1, ParentTemplatesCount: 4,
+	want = Template{TemplateID: "2", HostsCount: 3, ItemsCount: 2, ChildTemplatesCount: 1, ParentTemplatesCount: 4,
 		TriggersCount: 5, GraphsCount: 6, HTTPTestsCount: 7, DashboardsCount: 8}
 	if !reflect.DeepEqual(templates[1], want) {
 		t.Errorf("template with counts = %+v\nwant %+v", templates[1], want)
