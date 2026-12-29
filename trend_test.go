@@ -71,7 +71,7 @@ func TestGetTrend(t *testing.T) {
 	itemID := itemResp.ItemIDs[0]
 
 	defer func() {
-		_, cleanupErr := client.ItemDelete(ctx, zabbix.ItemDeleteParams{itemID})
+		_, cleanupErr := client.ItemDelete(ctx, []string{itemID})
 		if cleanupErr != nil {
 			t.Log("Item cleanup failed:", cleanupErr)
 		}

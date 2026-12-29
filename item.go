@@ -215,8 +215,6 @@ type ItemGetParams struct {
 	SelectInheritedTags any `json:"selectInheritedTags,omitempty"` // Zabbix 8.0+; older servers ignore it
 }
 
-type ItemDeleteParams []string
-
 type ItemCreateResponse = ItemIDsResult
 
 type ItemUpdateResponse = ItemIDsResult
@@ -289,7 +287,8 @@ func (z *zabbixClient) ItemUpdate(ctx context.Context, params []Item) (*ItemUpda
 	return &result, nil
 }
 
-func (z *zabbixClient) ItemDelete(ctx context.Context, params ItemDeleteParams) (*ItemDeleteResponse, error) {
+// ItemDelete deletes the items with the given IDs.
+func (z *zabbixClient) ItemDelete(ctx context.Context, params []string) (*ItemDeleteResponse, error) {
 
 	var result ItemDeleteResponse
 

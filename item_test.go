@@ -188,7 +188,7 @@ func TestCreateItem(t *testing.T) {
 	itemID := createTestItem(t, ctx, client, "Test Item Create")
 
 	defer func() {
-		_, cleanupErr := client.ItemDelete(ctx, zabbix.ItemDeleteParams{itemID})
+		_, cleanupErr := client.ItemDelete(ctx, []string{itemID})
 		if cleanupErr != nil {
 			t.Log("Item cleanup failed:", cleanupErr)
 		}
@@ -246,7 +246,7 @@ func TestCreateDependentItem(t *testing.T) {
 
 	// Deleting the master item also deletes its dependent items.
 	defer func() {
-		_, cleanupErr := client.ItemDelete(ctx, zabbix.ItemDeleteParams{masterID})
+		_, cleanupErr := client.ItemDelete(ctx, []string{masterID})
 		if cleanupErr != nil {
 			t.Log("Item cleanup failed:", cleanupErr)
 		}
@@ -333,7 +333,7 @@ func TestCreateItemPreprocessingDefaultErrorHandler(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ItemCreate() with ItemPreprocessingErrorDefault: %v", err)
 	}
-	defer client.ItemDelete(ctx, zabbix.ItemDeleteParams(resp.ItemIDs))
+	defer client.ItemDelete(ctx, resp.ItemIDs)
 
 	items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
 		GetParams:           zabbix.GetParams{Output: []string{"itemid"}},
@@ -370,7 +370,7 @@ func TestUpdateItem(t *testing.T) {
 	itemID := createTestItem(t, ctx, client, "Test Item Update")
 
 	defer func() {
-		_, cleanupErr := client.ItemDelete(ctx, zabbix.ItemDeleteParams{itemID})
+		_, cleanupErr := client.ItemDelete(ctx, []string{itemID})
 		if cleanupErr != nil {
 			t.Log("Item cleanup failed:", cleanupErr)
 		}
@@ -433,7 +433,7 @@ func TestDeleteItem(t *testing.T) {
 
 	itemID := createTestItem(t, ctx, client, "Test Item Delete")
 
-	deleteResp, err := client.ItemDelete(ctx, zabbix.ItemDeleteParams{itemID})
+	deleteResp, err := client.ItemDelete(ctx, []string{itemID})
 	if err != nil {
 		t.Log("Item delete failed:", err)
 		t.FailNow()
@@ -497,7 +497,7 @@ func TestCreateSSHItemPublicKey(t *testing.T) {
 	}
 
 	defer func() {
-		_, cleanupErr := client.ItemDelete(ctx, zabbix.ItemDeleteParams(resp.ItemIDs))
+		_, cleanupErr := client.ItemDelete(ctx, resp.ItemIDs)
 		if cleanupErr != nil {
 			t.Log("Item cleanup failed:", cleanupErr)
 		}

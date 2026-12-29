@@ -67,7 +67,7 @@ func TestCreateTelemetryQueryItem(t *testing.T) {
 	}
 	itemID := resp.ItemIDs[0]
 	t.Cleanup(func() {
-		if _, err := client.ItemDelete(ctx, zabbix.ItemDeleteParams{itemID}); err != nil {
+		if _, err := client.ItemDelete(ctx, []string{itemID}); err != nil {
 			t.Log("Item cleanup failed:", err)
 		}
 	})
@@ -140,7 +140,7 @@ func TestCreateTelemetryQueryItem(t *testing.T) {
 	// Other item types return "query": [], which must decode to nil.
 	trapperID := createTestItem(t, ctx, client, "Test telemetry query trapper")
 	t.Cleanup(func() {
-		if _, err := client.ItemDelete(ctx, zabbix.ItemDeleteParams{trapperID}); err != nil {
+		if _, err := client.ItemDelete(ctx, []string{trapperID}); err != nil {
 			t.Log("Item cleanup failed:", err)
 		}
 	})

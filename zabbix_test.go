@@ -97,7 +97,7 @@ func teardown(bootstrapTokenId string) {
 		os.Exit(1)
 	}
 
-	_, err = client.TokenDelete(ctx, zabbix.TokenDeleteParams{
+	_, err = client.TokenDelete(ctx, []string{
 		bootstrapTokenId,
 	})
 	if err != nil {
