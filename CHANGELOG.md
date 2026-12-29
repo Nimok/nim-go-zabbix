@@ -10,7 +10,7 @@ Upgrading from v0.0.7 needs code changes: see [Migrating from v0.0.7](#migrating
 - **Zabbix 8.0**, including its new fields, telemetry query items and the JSON value type. CI tests 7.0, 7.2, 7.4 and
   8.0.
 - **Lists:** create and update methods take a list and send it in one request. If the server rejects one object, it
-  creates or changes none of them.
+  creates or changes none of them. Only the deprecated `HostInterface` methods still take one object.
 - **Typed constants** for fields with a fixed set of values, e.g. `zabbix.SeverityHigh`.
 - **Clearing fields:** an update can set a field back to 0, clear a text and empty a list.
 - **Passing objects back:** items, hosts and maintenances from a Get method can be passed to update and create. The
@@ -42,8 +42,8 @@ These commands do most of the renames (GNU sed; on macOS use `gsed`). Commit fir
 your own names that are spelled the same.
 
 ```
-gofmt -r 'zabbix.Ptr(a) -> new(a)' -w .
 find . -name '*.go' -exec sed -i -E \
+  -e 's/\bzabbix\.Ptr\(/new(/g' \
   -e 's/\b(Get|HostGet|HostGroupGet|ProxyGet|TemplateGet)Parameters\b/\1Params/g' \
   -e 's/\bGetParametersSortOrder(ASC|DESC)\b/SortOrder\1/g' \
   -e 's/\bSortfield\b/SortField/g; s/\bSortorder\b/SortOrder/g' \
@@ -60,6 +60,7 @@ find . -name '*.go' -exec sed -i -E \
   -e 's/\bMaintenance(None|Active)\b/HostMaintenanceStatus\1/g' \
   -e 's/\bSNMPSecurity(NoAuthNoPriv|AuthNoPriv|AuthPriv)\b/SecurityLevel\1/g' \
   {} +
+gofmt -w .
 ```
 
 Two changes are left to do by hand: `TokenGenerateResponse.TokenId` is now `TokenID`, and calls with an explicit type,
@@ -103,8 +104,9 @@ server didn't return it.
 `ProblemGetParams.Action` is no longer a pointer.
 
 **Typed constants.** Fields with a fixed set of values have their own type instead of `int` or `string`, and so do the
-constants. Code that sets a field with its constants still compiles, apart from the pointers above. A plain number in a
-variable needs a conversion, e.g. `zabbix.HostStatus(n)`. These need another change:
+constants. Code that sets a field with its constants still compiles, apart from the pointers above. A number in a variable or
+inside `new(...)` needs the constant or a conversion, e.g. `new(zabbix.HostStatusMonitored)` or `zabbix.HostStatus(n)`.
+These need another change:
 
 | v0.0.7 | v0.1.0 |
 |---|---|
@@ -115,8 +117,13 @@ variable needs a conversion, e.g. `zabbix.HostStatus(n)`. These need another cha
 | `HostInterface.Available == zabbix.AvailabilityAvailable` | `== zabbix.InterfaceStateAvailable` |
 | `TemplateGetParameters.Tags: []map[string]string{{"tag": "a"}}` | `Tags: []zabbix.TagFilter{{Tag: "a"}}` |
 | `InterfaceDetails.MaxRepetitions: 10` | `MaxRepetitions: "10"` |
+| `Operator: zabbix.Ptr(1)` in a tag filter | `Operator: new(zabbix.TagFilterOperatorEquals)` |
+| `EvalType: zabbix.Ptr(0)` in `ItemGetParams` and `ProblemGetParams` | `EvalType: new(zabbix.TagEvalTypeAndOr)` |
+| `ProblemGetParams`: `Source: zabbix.Ptr(0)`, `Object: zabbix.Ptr(0)` | `new(zabbix.EventSourceTrigger)`, `new(zabbix.EventObjectTrigger)` |
+| `ProblemGetParams`: `Severities: []int{4, 5}` | `[]zabbix.Severity{zabbix.SeverityHigh, zabbix.SeverityDisaster}` |
 
-`HostInterface` values can't be compared with `==` any more, because the type has list fields.
+`HostGroup`, `HostInterface`, `Proxy` and `Template` values can't be compared with `==` or `slices.Contains` any more,
+because the types have list fields. Compare their IDs.
 
 #### 4. Replace what was removed
 
@@ -126,18 +133,24 @@ variable needs a conversion, e.g. `zabbix.HostStatus(n)`. These need another cha
 | `GetParameters.PreserveKeys` | nothing; it never returned usable results |
 | `SelectHosts`, `SelectItems` and `SelectTriggers` in `GetParameters` | the same field in the parameters of the method, if the method supports it |
 | `SortField` in `HostGroupGetParameters`, `ProxyGetParameters` and `TemplateGetParameters` | `GetParams.SortField` |
-| `SelectGroups` in `HostGetParameters` and `MaintenanceGetParams` | `SelectHostGroups` |
+| `SelectGroups` in `HostGetParameters` | `SelectHostGroups`, and read `Host.HostGroups` instead of `Host.Groups`: see [below](#changes-without-a-compile-error) |
+| `SelectGroups` in `MaintenanceGetParams` | `SelectHostGroups` |
 | `HostGetParameters.SelectDiscoveryRule`, `HostGroupGetParameters.SelectHostPrototypes`, `ProxyGetParameters.SelectProxyGroup` | nothing; their results were never returned |
 | `HostGetParameters`: `ApplicationIDs`, `WithApplications`, `SelectApplications`, `SelectScreens`, `ProxyHosts` | nothing; Zabbix 7.0 doesn't have them |
 | `AuthRequest`, `LogoutSuccess` | nothing |
 
 #### Changes without a compile error
 
+- **The groups of a fetched host are in `Host.HostGroups`.** `Host.Groups` still exists, but only for create and update:
+  `HostGet` leaves it empty. `Groups: append(host.Groups, group)` still compiles, but then **removes the host from all its
+  other groups**. Use `append(host.HostGroups, group)`, or `HostMassAdd` to only add a group.
 - **Empty lists are sent.** An update with an empty list that isn't `nil` removes all entries: `HostUpdate` with
   `Interfaces: []zabbix.HostInterface{}` deletes every interface. It used to be ignored. Leave the list `nil` to keep it.
 - **Timeout:** a request that takes longer than 60 seconds fails. Set another timeout with `WithHTTPClient`.
-- **`Authenticate` with an API token** returns an error if the token doesn't exist, is disabled or has expired. A session
-  ID passed as an API token is rejected.
+- **`Authenticate` with an API token** checks the token on the server. It returns an error if the token doesn't exist, is
+  disabled or has expired, and also if the server can't be reached. A session ID passed as an API token is rejected.
+- **`Authenticate` calls `apiinfo.version` first.** Fake servers in your tests have to answer it.
+- **`StartTokenRefresher`** returns `zabbix.ErrTokenRefresherRunning` if the refresher is already running.
 - **`Authenticate` with a password** keeps a session that is still alive. It returns an error if it can't check the
   session.
 - **Login errors** have another text: `auth failed: API error: <code> - <message> <details>`. Use `errors.As` with
@@ -151,6 +164,12 @@ variable needs a conversion, e.g. `zabbix.HostStatus(n)`. These need another cha
 - **`ProxyCreate`** fails without an `OperatingMode`. It used to create an active proxy.
 - **`HostInterfaceCreate`, `HostInterfaceUpdate` and `HostInterfaceDelete`** return `zabbix.ErrMethodRemoved` on Zabbix
   8.0, which doesn't have these methods. The README describes what to use instead.
+- **Printing or logging a field that is now a pointer** gives its address, e.g. `log.Println(host.Description)`. Check
+  where you print the fields in the pointer table. `Problem.Acknowledged` and `Suppressed` print `true` instead of `1`.
 - **Encoding results to JSON yourself:** `Problem`, `ProblemAcknowledge` and `History.Severity` have numbers and booleans
-  where they had strings.
-- **Comparing `Macro` values with `==`** compares pointers, so two fetches of the same macro are never equal.
+  where they had strings, and `InterfaceDetails.MaxRepetitions` has a string where it had a number. JSON of these types
+  that you stored with v0.0.7 can't be decoded any more.
+- **Templates** (`text/template`) that compare such a field with a text, e.g. `{{if eq .Severity "4"}}`, fail when they
+  run.
+- **Comparing `Macro`, `Token`, `Inventory`, `InterfaceDetails` or `MaintenanceProblemTag` values** with `==` or
+  `slices.Contains`, or using them as map keys, compares pointers. Two values with the same content aren't equal.

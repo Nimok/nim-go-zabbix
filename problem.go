@@ -31,8 +31,8 @@ type ProblemGetParams struct {
 	TimeFrom    *int64 `json:"time_from,omitempty"`    // Unix timestamp (seconds)
 	TimeTill    *int64 `json:"time_till,omitempty"`    // Unix timestamp (seconds)
 
-	// Select/expand related data (query type: "extend", "count", or []string)
-	SelectAcknowledges    any `json:"selectAcknowledges,omitempty"`    // e.g. "extend" or []string
+	// Select/expand related data
+	SelectAcknowledges    any `json:"selectAcknowledges,omitempty"`    // e.g. "extend", SelectCount or []string
 	SelectTags            any `json:"selectTags,omitempty"`            // e.g. "extend" or []string
 	SelectSuppressionData any `json:"selectSuppressionData,omitempty"` // e.g. "extend" or []string
 
@@ -66,6 +66,9 @@ type Problem struct {
 	Acknowledges    []ProblemAcknowledge    `json:"acknowledges,omitempty"`     // selectAcknowledges
 	Tags            []ProblemTag            `json:"tags,omitempty"`             // selectTags
 	SuppressionData []ProblemSuppressionRef `json:"suppression_data,omitempty"` // selectSuppressionData
+
+	// AcknowledgesCount is the number of updates, filled when SelectAcknowledges is SelectCount ("count").
+	AcknowledgesCount int `json:"-" count:"acknowledges"`
 }
 
 // ProblemMediaURL corresponds to entries in Problem.URLs.

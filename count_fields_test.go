@@ -40,6 +40,7 @@ var countSelects = []struct {
 	{HostGroupGetParams{}, "selectHosts", HostGroup{}, "hosts"},
 	{HostInterfaceGetParams{}, "selectItems", HostInterface{}, "items"},
 	{ItemGetParams{}, "selectTriggers", Item{}, "triggers"},
+	{ProblemGetParams{}, "selectAcknowledges", Problem{}, "acknowledges"},
 	{ProxyGetParams{}, "selectAssignedHosts", Proxy{}, "assignedHosts"},
 	{ProxyGetParams{}, "selectHosts", Proxy{}, "hosts"},
 }

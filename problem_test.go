@@ -114,6 +114,10 @@ func TestProblemFilters(t *testing.T) {
 	}
 
 	api.call(t, "event.acknowledge", map[string]any{"eventids": p.EventID, "action": zabbix.EventUpdateMessage, "message": "checking"}, nil)
+	counted, err := client.ProblemGet(ctx, zabbix.ProblemGetParams{HostIDs: []string{hostID}, SelectAcknowledges: zabbix.SelectCount})
+	if err != nil || len(counted) != 1 || counted[0].AcknowledgesCount != 2 {
+		t.Errorf("ProblemGet() with SelectCount = %+v, %v; want 1 problem with 2 updates", counted, err)
+	}
 
 	tag := func(op zabbix.TagFilterOperator, value string) []zabbix.TagFilter {
 		return []zabbix.TagFilter{{Tag: "service", Operator: &op, Value: value}}

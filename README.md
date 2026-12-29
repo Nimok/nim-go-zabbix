@@ -156,7 +156,7 @@ such a field.
 ## Creating and updating
 
 Create and update methods take a list and send it in one request. If the server rejects one object, it creates or changes
-none of them. The returned IDs are in the order of the list.
+none of them. The returned IDs are in the order of the list. Only the deprecated `HostInterface` methods take one object.
 
 An update leaves unset fields unchanged:
 
