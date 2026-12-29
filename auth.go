@@ -10,13 +10,6 @@ import (
 // ErrTokenRefresherRunning is returned by StartTokenRefresher when the refresher is already running.
 var ErrTokenRefresherRunning = errors.New("token refresher is already running")
 
-// Authenticate detects the Zabbix server version (see ServerVersion) and then logs in,
-// or with an API token, starts using that token. A failed version detection fails the
-// call. The token refresher calls it again, which also picks up a server upgrade.
-//
-// With a username and password, a client that still has a live session keeps it (and
-// extends it) instead of logging in again, so repeated calls don't leave sessions open
-// on the server. It logs in again only when there's no session or it has ended.
 func (client *zabbixClient) Authenticate(ctx context.Context) error {
 	if err := client.detectVersion(ctx); err != nil {
 		return err
@@ -30,8 +23,14 @@ func (client *zabbixClient) Authenticate(ctx context.Context) error {
 	client.bearerTokenLock.RLock()
 	session := client.bearerToken
 	client.bearerTokenLock.RUnlock()
-	if session != "" && client.sessionActive(ctx, session) {
-		return nil
+	if session != "" {
+		active, err := client.sessionActive(ctx, session)
+		if err != nil {
+			return fmt.Errorf("check session: %w", err)
+		}
+		if active {
+			return nil
+		}
 	}
 
 	// user.login must be called without an Authorization header.
@@ -52,20 +51,20 @@ func (client *zabbixClient) setBearerToken(token string) {
 }
 
 // sessionActive reports whether sessionID is a live session, and extends it if so.
-// Any error counts as not active: logging in again then reports a real failure.
-func (client *zabbixClient) sessionActive(ctx context.Context, sessionID string) bool {
+// Only an answer from the API counts as not active. After any other error, such as a timeout, the
+// session may still be live, and logging in again would leave it open on the server.
+func (client *zabbixClient) sessionActive(ctx context.Context, sessionID string) (bool, error) {
 	var user map[string]any
 	// user.checkAuthentication must be called without an Authorization header.
 	err := client.doRequest(ctx, "user.checkAuthentication",
 		map[string]string{"sessionid": sessionID}, &user, "")
-	return err == nil
+	var apiErr *APIError
+	if errors.As(err, &apiErr) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
-// StartTokenRefresher calls Authenticate every refreshInterval in the background, until
-// StopTokenRefresher is called. Errors go to the callback set with WithErrorCallback.
-//
-// It returns an error if refreshInterval isn't positive, and ErrTokenRefresherRunning if the
-// refresher is already running; to change the interval, stop it first.
 func (c *zabbixClient) StartTokenRefresher(refreshInterval time.Duration) error {
 	if refreshInterval <= 0 {
 		return fmt.Errorf("token refresh interval must be positive, got %s", refreshInterval)
@@ -83,9 +82,6 @@ func (c *zabbixClient) StartTokenRefresher(refreshInterval time.Duration) error 
 	return nil
 }
 
-// StopTokenRefresher stops the token refresher and cancels a refresh in progress. It does nothing
-// if the refresher isn't running, and the refresher can be started again afterwards. It doesn't
-// wait for a running error callback, so the callback may call it.
 func (c *zabbixClient) StopTokenRefresher() {
 	c.refresherLock.Lock()
 	defer c.refresherLock.Unlock()

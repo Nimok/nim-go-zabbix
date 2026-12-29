@@ -102,7 +102,7 @@ client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
 
 Every method that calls the server takes a context, so you can cancel it or give it a deadline. A request also times
 out after `zabbix.DefaultTimeout` (60 seconds). For another timeout, a proxy or custom TLS settings, pass your own
-HTTP client:
+HTTP client. Set its `Timeout` too: a client without one never times out.
 
 ```go
 client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",

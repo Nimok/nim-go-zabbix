@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -73,6 +74,25 @@ func TestTokenRefresherLifecycle(t *testing.T) {
 		check("restarted", 5)
 		client.StopTokenRefresher() // synctest fails the test if a refresher goroutine is left
 	})
+}
+
+// TestConcurrentStartTokenRefresher checks that only one of several simultaneous starts succeeds.
+func TestConcurrentStartTokenRefresher(t *testing.T) {
+	client, _ := newRefresherClient(t)
+	defer client.StopTokenRefresher()
+	var started atomic.Int64
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			if client.StartTokenRefresher(time.Hour) == nil {
+				started.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+	if got := started.Load(); got != 1 {
+		t.Errorf("%d of 20 starts succeeded, want 1", got)
+	}
 }
 
 // TestStopTokenRefresherCancelsRefresh checks that stopping ends a refresh that waits for the server,
@@ -179,6 +199,45 @@ func TestAuthenticateStopsWithContext(t *testing.T) {
 				t.Errorf("session after a cancelled Authenticate = %q, want %q", got, tt.session)
 			}
 		})
+	}
+}
+
+// TestFailedSessionCheckKeepsSession checks that Authenticate doesn't log in again when it couldn't
+// find out whether the session is still live: that would leave the old one open on the server.
+func TestFailedSessionCheckKeepsSession(t *testing.T) {
+	server := hangingServer(t, map[string]string{"apiinfo.version": `"8.0.0"`, "user.login": `"new"`})
+	client, err := NewClient(server, WithUserPass("u", "p"), WithHTTPClient(&http.Client{Timeout: 100 * time.Millisecond}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.(*zabbixClient).bearerToken = "live"
+	if err := client.Authenticate(t.Context()); err == nil {
+		t.Error("Authenticate() returned no error, want the timeout of the session check")
+	}
+	if got := SessionToken(client); got != "live" {
+		t.Errorf("session after a failed check = %q, want the old one kept", got)
+	}
+}
+
+// TestCancelWhileReadingResponse checks that the context error can be found when the response stops
+// halfway.
+func TestCancelWhileReadingResponse(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.Copy(io.Discard, r.Body)
+		io.WriteString(w, `{"jsonrpc":"2.0","result":[`)
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	}))
+	t.Cleanup(srv.Close)
+	client, err := NewClient(srv.URL, WithAPIToken("t"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
+	defer cancel()
+	if _, err := client.HostGet(ctx, HostGetParameters{}); !errors.Is(err, context.DeadlineExceeded) ||
+		!strings.Contains(err.Error(), "json decode error") {
+		t.Errorf("HostGet() error = %v, want context.DeadlineExceeded while decoding", err)
 	}
 }
 

@@ -44,8 +44,28 @@ func (e *APIError) Error() string {
 }
 
 type Client interface {
+	// Authenticate detects the Zabbix server version (see ServerVersion) and then logs in,
+	// or with an API token, starts using that token. A failed version detection fails the
+	// call. The token refresher calls it again, which also picks up a server upgrade.
+	//
+	// With a username and password, a client that still has a live session keeps it (and
+	// extends it) instead of logging in again, so repeated calls don't leave sessions open
+	// on the server. It logs in again only when there's no session or it has ended; if it
+	// can't check the session, e.g. because of a timeout, it returns an error and keeps it.
+	// Cancelling ctx during a login can leave the new session open on the server.
 	Authenticate(ctx context.Context) error
+
+	// StartTokenRefresher calls Authenticate every refreshInterval in the background, until
+	// StopTokenRefresher is called. Errors go to the callback set with WithErrorCallback.
+	//
+	// It returns an error if refreshInterval isn't positive, and ErrTokenRefresherRunning if the
+	// refresher is already running; to change the interval, stop it first.
 	StartTokenRefresher(refreshInterval time.Duration) error
+
+	// StopTokenRefresher stops the token refresher and cancels a refresh in progress; if that
+	// refresh was logging in, the new session can stay open on the server. It does nothing if the
+	// refresher isn't running, and the refresher can be started again afterwards. It doesn't
+	// wait for a running error callback, so the callback may call it.
 	StopTokenRefresher()
 
 	APIInfoVersion(ctx context.Context) (string, error)
@@ -141,6 +161,9 @@ func WithAPIToken(apiToken string) ClientOption {
 	}
 }
 
+// WithErrorCallback sets the function that receives errors from the token refresher. It runs on the
+// refresher's goroutine. StopTokenRefresher doesn't wait for it, so after a restart two calls can
+// overlap: protect shared state with a lock.
 func WithErrorCallback(callback func(error)) ClientOption {
 	return func(c *zabbixClient) {
 		c.errorCallback = callback
