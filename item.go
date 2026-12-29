@@ -15,7 +15,8 @@ import (
 //
 // An item from ItemGet can be passed to ItemUpdate, and to ItemCreate to copy it. Both leave out the
 // read-only fields and the results of the Select parameters; ItemUpdate also leaves out HostID, because
-// an item can't move to another host.
+// an item can't move to another host. ItemGet returns empty lists as non-nil, so an update sends them
+// too: set the lists you don't mean to change to nil.
 //
 // For a copy, fetch the item with Output, SelectTags and SelectPreprocessing set to
 // SelectExtendedOutput: what isn't fetched is missing from the copy. Clear ItemID and UUID. On the same
@@ -249,8 +250,6 @@ func (i Item) withoutReadOnly() Item {
 	return i
 }
 
-// ItemCreate creates the items in one request and returns their IDs in the same order. If the server
-// rejects one item, it creates none of them.
 func (z *zabbixClient) ItemCreate(ctx context.Context, params []Item) (*ItemCreateResponse, error) {
 	items := make([]Item, len(params))
 	for i, item := range params {
@@ -267,8 +266,6 @@ func (z *zabbixClient) ItemCreate(ctx context.Context, params []Item) (*ItemCrea
 	return &result, nil
 }
 
-// ItemUpdate updates the items in one request and returns their IDs in the same order. If the server
-// rejects one item, it changes none of them.
 func (z *zabbixClient) ItemUpdate(ctx context.Context, params []Item) (*ItemUpdateResponse, error) {
 	items := make([]Item, len(params))
 	for i, item := range params {

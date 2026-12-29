@@ -242,7 +242,7 @@ func TestDisableInventoryOfFetchedHost(t *testing.T) {
 	}
 }
 
-// TestHostUpdateDowngradesSNMPv3 changes an SNMPv3 interface the way the README describes: with the
+// TestHostUpdateDowngradesSNMPv3 changes an SNMPv3 interface the way the docs describe: with the
 // interface from HostInterfaceGet. The server merges the details, so a field left out keeps its value.
 func TestHostUpdateDowngradesSNMPv3(t *testing.T) {
 	client, api := newClearClient(t)

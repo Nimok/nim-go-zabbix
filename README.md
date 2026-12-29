@@ -68,140 +68,94 @@ func main() {
 
 ## Features
 
-Supports different authentication methods using functional options on the client.
-Example:
+### Authentication
+
+Use a username and password as above, or an API token:
 
 ```go
-// Create client with username/password as authentication method
-client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
-    zabbix.WithUserPass("bestUsername", "excellentPassword"))
-if err != nil {
-    log.Fatal(err)
-}
-```
-
-```go
-// Create client with an api token
-client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
-    zabbix.WithAPIToken("someapitoken"))
-if err != nil {
-    log.Fatal(err)
-}
+client, err := zabbix.NewClient(url, zabbix.WithAPIToken("someapitoken"))
 ```
 
 Call `Authenticate` with either method before other calls. With an API token it returns an error if the token doesn't
-exist, is disabled or has expired. `Logout` does nothing with an API token, since there is no session to end.
+exist, is disabled or has expired.
 
-Keeps a login session alive in a long-running application by refreshing it at an interval. The refresher logs in
-again if the session has ended. With an API token it checks the token instead.
+### Long-running applications
+
+The token refresher keeps a login session alive, and logs in again if it has ended:
 
 ```go
-client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
-    zabbix.WithUserPass("bestUsername", "excellentPassword"))
+client, err := zabbix.NewClient(url,
+    zabbix.WithUserPass("bestUsername", "excellentPassword"),
+    zabbix.WithErrorCallback(func(err error) { log.Println(err) }), // errors from the refresher
+)
 if err != nil {
     log.Fatal(err)
 }
-
-// Login
-err = client.Authenticate(ctx)
-if err != nil {
+if err := client.Authenticate(ctx); err != nil {
     log.Fatal(err)
 }
-
-err = client.StartTokenRefresher(time.Minute * 10) // Refresh the session every 10 minutes
-if err != nil {
+if err := client.StartTokenRefresher(10 * time.Minute); err != nil {
     log.Fatal(err)
 }
 defer client.StopTokenRefresher()
 ```
 
-Use a custom callback for errors from the token refresher:
+### Timeouts, proxies and TLS
+
+Every method that calls the server takes a context. A request also times out after 60 seconds. For another timeout, a
+proxy or custom TLS settings, pass your own HTTP client. Set its `Timeout` too: a client without one never times out.
 
 ```go
-client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
-    zabbix.WithUserPass("bestUsername", "excellentPassword"),
-    zabbix.WithErrorCallback(func(err error) { // Setup custom error handling
-        // Do what you want with the errors
-        log.Println(err)
-    }),
-)
-```
-
-Every method that calls the server takes a context, so you can cancel it or give it a deadline. A request also times
-out after `zabbix.DefaultTimeout` (60 seconds). For another timeout, a proxy or custom TLS settings, pass your own
-HTTP client. Set its `Timeout` too: a client without one never times out.
-
-```go
-client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
+client, err := zabbix.NewClient(url,
     zabbix.WithAPIToken("someapitoken"),
     zabbix.WithHTTPClient(&http.Client{Timeout: 5 * time.Minute}),
 )
 ```
 
-Returns errors from the Zabbix API as `*zabbix.APIError`, with the code, message and details:
+### Errors
 
-```go
-_, err := client.HostUpdate(ctx, []zabbix.Host{{HostID: "10084", Name: "New name"}})
-var apiErr *zabbix.APIError
-if errors.As(err, &apiErr) {
-    log.Println(apiErr.Code, apiErr.Data)
-}
-```
-
-When a login session has ended on the server, calls fail with an error that matches `zabbix.ErrSessionTerminated`. The
-client doesn't log in again by itself, unless the token refresher is running; call `Authenticate` to do so:
+Errors from the Zabbix API are `*zabbix.APIError`. Without the token refresher, the client doesn't log in again by
+itself: once the session has ended, calls fail with an error that matches `zabbix.ErrSessionTerminated`.
 
 ```go
 hosts, err := client.HostGet(ctx, params)
-if errors.Is(err, zabbix.ErrSessionTerminated) {
-    if err := client.Authenticate(ctx); err != nil {
-        return err
-    }
-    hosts, err = client.HostGet(ctx, params)
+var apiErr *zabbix.APIError
+switch {
+case errors.Is(err, zabbix.ErrSessionTerminated):
+    // call client.Authenticate and try again
+case errors.As(err, &apiErr):
+    log.Println(apiErr.Code, apiErr.Message, apiErr.Data)
 }
 ```
 
-Detects the Zabbix server version when authenticating, so you can branch on it:
+### Server version
+
+`Authenticate` also detects the version of the server:
 
 ```go
-if err := client.Authenticate(ctx); err != nil {
-    log.Fatal(err)
-}
-
-v := client.ServerVersion() // e.g. zabbix.Version{Major: 8, Minor: 0, Patch: 1}
-if v.AtLeast(8, 0) {
+if client.ServerVersion().AtLeast(8, 0) {
     // Zabbix 8.0 or newer
 }
 ```
 
-`Authenticate` calls `apiinfo.version` (no credentials needed) before logging in, and fails if the
-version can't be read. The token refresher re-detects it, so a long-running client follows a server upgrade.
+### Counting
 
-Counts objects without fetching them: every Get method has a Count method that takes the same parameters
-(the API's `countOutput`).
+Every Get method has a Count method that takes the same parameters:
 
 ```go
 n, err := client.ItemCount(ctx, zabbix.ItemGetParams{HostIDs: []string{"10084"}})
 ```
 
-A select parameter set to `zabbix.SelectCount` returns the number of related objects in the result's count
-field instead, e.g. `SelectInterfaces: zabbix.SelectCount` fills `Host.InterfacesCount`. The server only supports it for
-relations that have such a field.
+For the number of related objects, set a select parameter to `zabbix.SelectCount`. E.g.
+`SelectInterfaces: zabbix.SelectCount` fills `Host.InterfacesCount`. The server only supports it for relations that have
+such a field.
 
-## Setting and updating fields
-
-Optional fields where the zero value is meaningful (e.g. `Item.Type`) are pointers. Set them with the built-in
-`new`, e.g. `zabbix.Item{Type: new(zabbix.ItemTypeZabbixAgent)}`.
-
-Many fields with a fixed set of values have their own type and constants, e.g. `zabbix.SeverityHigh` for
-`Problem.Severity`. Combine the constants of a bitmask with `|`, e.g. `TLSAccept: zabbix.TLSPSK | zabbix.TLSCert`.
+## Creating and updating
 
 Create and update methods take a list and send it in one request. If the server rejects one object, it creates or changes
 none of them. The returned IDs are in the order of the list.
 
-Update methods leave unset fields unchanged. To clear a text field, set it to `new("")`; to clear a list, set it to an
-empty list (a `nil` list is unset). The server rejects an empty list where at least one entry is required, e.g.
-`Host.Groups` and `Maintenance.TimePeriods`.
+An update leaves unset fields unchanged:
 
 ```go
 _, err := client.ItemUpdate(ctx, []zabbix.Item{{
@@ -212,46 +166,17 @@ _, err := client.ItemUpdate(ctx, []zabbix.Item{{
 }})
 ```
 
-The safest update is a new object with only the ID and the fields to change, as above. An object from a Get method can
-also be passed back, with these limits:
+- Fields where 0 or an empty text is a valid value are pointers. Set them with the built-in `new`.
+- A list that is set replaces the current one: an empty list removes everything, and a `nil` list changes nothing.
+- Fields with a fixed set of values have constants, e.g. `zabbix.SeverityHigh`. Combine the ones of a bitmask with `|`,
+  e.g. `TLSAccept: zabbix.TLSPSK | zabbix.TLSCert`.
 
-- Get methods return empty lists as non-nil, so an update sends them too. Set the lists you don't mean to change to
-  `nil`.
-- `HostGet` returns the linked templates and host groups in `ParentTemplates` and `HostGroups`, while create and update
-  take them in `Templates` and `Groups`. So `HostUpdate` leaves those of a fetched host alone, even if you change
-  `ParentTemplates` or `HostGroups`. To change them, set `Templates` or `Groups` to the complete new list: it replaces
-  the current one. `HostMassAdd` adds to it instead.
-- An `InterfaceID` is only valid on the host it came from. Clear it to copy an interface to another existing host.
-- Of a host created by low-level discovery, the server only lets `HostUpdate` change `Status`, `Description`, `Tags`,
-  `Macros`, `Inventory` and `Templates`. It rejects any other field, even an unchanged one.
-- `ItemUpdate` leaves out the fields the server never accepts, such as `HostID` and `LastValue`. For an item inherited
-  from a template (`TemplateID` isn't `"0"`) or discovered by low-level discovery (`Flags` is
-  `zabbix.ObjectOriginDiscovered`), pass only `ItemID` and the fields to change: the server rejects the fields that come
-  from the template or the item prototype, even with an unchanged value.
-- `MaintenanceGet` returns host groups in `HostGroups`, and with their names in `ReturnedHostGroups`. Change `HostGroups`:
-  `MaintenanceUpdate` and `MaintenanceCreate` ignore the other one.
-- Fetch the time periods, tags and event names of a maintenance with `zabbix.SelectExtendedOutput` if you pass them back.
-  The server fills in defaults for missing fields, e.g. a period without its type becomes a one-time one.
-
-To copy an item, fetch it with `Output`, `SelectTags` and `SelectPreprocessing` set to `zabbix.SelectExtendedOutput`:
-what isn't fetched is missing from the copy. Clear its `ItemID` and `UUID` and pass it to `ItemCreate`:
-
-- On the same host, set a new `Key` and clear `InventoryLink`. For an item inherited from a template, also clear
-  `ValueMapID` or set it to a value map of the host.
-- On another host, set `HostID` and that host's own `InterfaceID`, `MasterItemID` and `ValueMapID`.
-
-To copy a host, fetch it with the selects for everything the copy needs, set `Templates` to `ParentTemplates` and `Groups`
-to `HostGroups`, and pass it to `HostCreate` with a new `Host` and `Name`. Set the values of secret macros and the PSK
-again. The copy doesn't have the value maps, items, triggers, graphs and web scenarios of the host itself, nor inventory
-properties that `Inventory` has no field for.
-
-To change one macro of a host, get the host with `SelectMacros: zabbix.SelectExtendedOutput`, change that macro and pass the
-full list to `HostUpdate`; macros left out are deleted. The server never returns the value of a secret macro, so its
-`Value` is `nil`. The secret is kept if you leave the macro's `HostMacroID` and `Type` as they are. If you change the
-`Type`, set a new `Value` too: changing it to text without one erases the secret, without an error.
-
-A `HostMacroID` is only valid on the host it came from. To copy macros to another existing host, clear it and give
-secret macros a `Value`.
+**The safest update is a new object with only the ID and the fields to change**, as above. You can also pass back or copy
+an object from a Get method, but that has limits, and getting it wrong can remove data without an error. Read the
+documentation of the type first: [Host](https://pkg.go.dev/github.com/nimok/nim-go-zabbix#Host),
+[Macro](https://pkg.go.dev/github.com/nimok/nim-go-zabbix#Macro),
+[Item](https://pkg.go.dev/github.com/nimok/nim-go-zabbix#Item) or
+[Maintenance](https://pkg.go.dev/github.com/nimok/nim-go-zabbix#Maintenance).
 
 ## Supported API methods
 
@@ -283,12 +208,10 @@ on every supported version:
 - change or remove: `HostUpdate` with the host's full interface list (from `HostInterfaceGet`). Interfaces given
   with their `InterfaceID` are updated in place; interfaces left out are deleted.
 
-Zabbix 8.0 turns API access (`api.access`) off by default for user roles. On a new install that covers every role
-except Super admin, including the built-in User and Admin roles. On an upgraded install it covers only roles created
-after the upgrade. A user with such a role can still log in, but every call then fails with
+Zabbix 8.0 also turns API access off by default for user roles other than Super admin: for all of them on a new install,
+and for roles created after the upgrade on an upgraded one. Such a user can log in, but every call fails with
 `No permissions to call "host.get"` (or whichever method was called). Turn on "Access to API" in the user's role
-(Users → User roles), or set the role's `rules.api.access` to 1 through `role.update`. Also new in 8.0: an API
-"Allow list" with no methods denies every method; before 8.0 it allowed all of them.
+(Users → User roles).
 
 ## Upgrading
 

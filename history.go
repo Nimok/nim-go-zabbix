@@ -135,7 +135,6 @@ func (z *zabbixClient) acceptsMaxValueSize(history *ItemValueType) bool {
 	return v.IsZero() || v.AtLeast(8, 0)
 }
 
-// HistoryClear deletes the history of the items with the given IDs.
 func (z *zabbixClient) HistoryClear(ctx context.Context, params []string) (*HistoryClearResponse, error) {
 
 	var result HistoryClearResponse

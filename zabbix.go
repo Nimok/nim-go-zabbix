@@ -92,15 +92,38 @@ type Client interface {
 
 	HostGet(ctx context.Context, params HostGetParams) ([]Host, error)
 	HostCount(ctx context.Context, params HostGetParams) (int, error)
+	// HostCreate creates the hosts in one request and returns their IDs in the order given. If the
+	// server rejects one of them, it creates none. See Host for how to copy a host from HostGet.
 	HostCreate(ctx context.Context, params []Host) (*HostCreateResponse, error)
+	// HostUpdate changes the hosts in one request and returns their IDs in the order given. If the
+	// server rejects one of them, it changes none. Fields that aren't set stay unchanged, but a list
+	// that is set replaces the current one. See Host and Macro before you pass a host from HostGet back.
+	//
+	// It returns an error, and sends nothing, if an interface has an InterfaceID and the HostID of
+	// another host.
 	HostUpdate(ctx context.Context, params []Host) (*HostUpdateResponse, error)
 	HostDelete(ctx context.Context, params []string) (*HostDeleteResponse, error)
+	// HostMassAdd adds groups, interfaces, macros and templates to the hosts. It keeps what they
+	// already have.
 	HostMassAdd(ctx context.Context, params HostMassAddParams) (*HostMassAddResponse, error)
 
 	HostInterfaceGet(ctx context.Context, params HostInterfaceGetParams) ([]HostInterface, error)
 	HostInterfaceCount(ctx context.Context, params HostInterfaceGetParams) (int, error)
+	// HostInterfaceCreate adds an interface to a host.
+	//
+	// Deprecated: Zabbix 8.0 removed hostinterface.create, so this returns ErrMethodRemoved there. Use
+	// HostMassAdd with Interfaces, which works on every version.
 	HostInterfaceCreate(ctx context.Context, params HostInterface) (*HostInterfaceCreateResponse, error)
+	// HostInterfaceUpdate changes an interface of a host.
+	//
+	// Deprecated: Zabbix 8.0 removed hostinterface.update, so this returns ErrMethodRemoved there. Use
+	// HostUpdate with the host's full interface list, which works on every version: interfaces given
+	// with their InterfaceID are updated in place, and interfaces left out are deleted.
 	HostInterfaceUpdate(ctx context.Context, params HostInterface) (*HostInterfaceUpdateResponse, error)
+	// HostInterfaceDelete deletes the interfaces with the given IDs.
+	//
+	// Deprecated: Zabbix 8.0 removed hostinterface.delete, so this returns ErrMethodRemoved there. Use
+	// HostUpdate with only the interfaces to keep, which works on every version.
 	HostInterfaceDelete(ctx context.Context, params []string) (*HostInterfaceDeleteResponse, error)
 
 	HostGroupGet(ctx context.Context, params HostGroupGetParams) ([]HostGroup, error)
@@ -118,23 +141,39 @@ type Client interface {
 	TemplateCount(ctx context.Context, params TemplateGetParams) (int, error)
 
 	TokenCreate(ctx context.Context, params []Token) (*TokenCreateResponse, error)
+	// TokenGenerate generates a new secret for each of the tokens with the given IDs.
 	TokenGenerate(ctx context.Context, params []string) ([]TokenGenerateResponse, error)
 	TokenDelete(ctx context.Context, params []string) (*TokenDeleteResponse, error)
 
 	MaintenanceGet(ctx context.Context, params MaintenanceGetParams) ([]Maintenance, error)
 	MaintenanceCount(ctx context.Context, params MaintenanceGetParams) (int, error)
+	// MaintenanceCreate creates the maintenances in one request and returns their IDs in the order
+	// given. If the server rejects one of them, it creates none. To copy a maintenance from
+	// MaintenanceGet, clear its MaintenanceID and change its Name. The copy only has what was fetched,
+	// so set SelectHostGroups, SelectHosts, SelectTags and SelectTimePeriods, and on Zabbix 8.0+
+	// SelectTriggers and SelectEventNames.
 	MaintenanceCreate(ctx context.Context, params []Maintenance) (*MaintenanceCreateResponse, error)
+	// MaintenanceUpdate changes the maintenances in one request and returns their IDs in the order
+	// given. If the server rejects one of them, it changes none. Fields that aren't set stay unchanged,
+	// but a list that is set replaces the current one. See Maintenance before you pass a maintenance
+	// from MaintenanceGet back.
 	MaintenanceUpdate(ctx context.Context, params []Maintenance) (*MaintenanceUpdateResponse, error)
 	MaintenanceDelete(ctx context.Context, params []string) (*MaintenanceDeleteResponse, error)
 
 	ItemGet(ctx context.Context, params ItemGetParams) ([]Item, error)
 	ItemCount(ctx context.Context, params ItemGetParams) (int, error)
+	// ItemCreate creates the items in one request and returns their IDs in the order given. If the
+	// server rejects one of them, it creates none. See Item for how to copy an item from ItemGet.
 	ItemCreate(ctx context.Context, params []Item) (*ItemCreateResponse, error)
+	// ItemUpdate changes the items in one request and returns their IDs in the order given. If the
+	// server rejects one of them, it changes none. Fields that aren't set stay unchanged, but a list
+	// that is set replaces the current one. See Item before you pass an item from ItemGet back.
 	ItemUpdate(ctx context.Context, params []Item) (*ItemUpdateResponse, error)
 	ItemDelete(ctx context.Context, params []string) (*ItemDeleteResponse, error)
 
 	HistoryGet(ctx context.Context, params HistoryGetParams) ([]History, error)
 	HistoryCount(ctx context.Context, params HistoryGetParams) (int, error)
+	// HistoryClear deletes the history of the items with the given IDs.
 	HistoryClear(ctx context.Context, params []string) (*HistoryClearResponse, error)
 	HistoryPush(ctx context.Context, params HistoryPushParams) (*HistoryPushResponse, error)
 

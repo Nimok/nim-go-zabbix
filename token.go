@@ -48,7 +48,6 @@ func (z *zabbixClient) TokenCreate(ctx context.Context, params []Token) (*TokenC
 	return &result, nil
 }
 
-// TokenGenerate generates a new secret for each of the tokens with the given IDs.
 func (z *zabbixClient) TokenGenerate(ctx context.Context, params []string) ([]TokenGenerateResponse, error) {
 
 	var result []TokenGenerateResponse

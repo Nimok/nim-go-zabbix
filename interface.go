@@ -198,10 +198,6 @@ func (z *zabbixClient) HostInterfaceCount(ctx context.Context, params HostInterf
 	return z.count(ctx, "hostinterface.get", params)
 }
 
-// HostInterfaceCreate calls hostinterface.create.
-//
-// Deprecated: hostinterface.create was removed in Zabbix 8.0, where this returns
-// ErrMethodRemoved. Use HostMassAdd with Interfaces, which works on every version.
 func (z *zabbixClient) HostInterfaceCreate(ctx context.Context, params HostInterface) (*HostInterfaceCreateResponse, error) {
 	if err := z.removedIn("hostinterface.create", 8, 0, "use HostMassAdd with Interfaces"); err != nil {
 		return nil, err
@@ -217,12 +213,6 @@ func (z *zabbixClient) HostInterfaceCreate(ctx context.Context, params HostInter
 	return &result, nil
 }
 
-// HostInterfaceUpdate calls hostinterface.update.
-//
-// Deprecated: hostinterface.update was removed in Zabbix 8.0, where this returns
-// ErrMethodRemoved. Use HostUpdate with the host's full interface list, which works on
-// every version: interfaces given with their InterfaceID are updated in place, and
-// interfaces left out are deleted.
 func (z *zabbixClient) HostInterfaceUpdate(ctx context.Context, params HostInterface) (*HostInterfaceUpdateResponse, error) {
 	if err := z.removedIn("hostinterface.update", 8, 0, "use HostUpdate with the host's full interface list"); err != nil {
 		return nil, err
@@ -238,11 +228,6 @@ func (z *zabbixClient) HostInterfaceUpdate(ctx context.Context, params HostInter
 	return &result, nil
 }
 
-// HostInterfaceDelete calls hostinterface.delete.
-//
-// Deprecated: hostinterface.delete was removed in Zabbix 8.0, where this returns
-// ErrMethodRemoved. Use HostUpdate with only the interfaces to keep, which works on
-// every version.
 func (z *zabbixClient) HostInterfaceDelete(ctx context.Context, params []string) (*HostInterfaceDeleteResponse, error) {
 	if err := z.removedIn("hostinterface.delete", 8, 0, "use HostUpdate with only the interfaces to keep"); err != nil {
 		return nil, err

@@ -140,11 +140,6 @@ func hostGroupRefs(groups []HostGroup) []HostGroupRef {
 	return refs
 }
 
-// MaintenanceGet returns the maintenances that match params.
-//
-// A maintenance can be passed to MaintenanceUpdate, and to MaintenanceCreate to copy it: clear its
-// MaintenanceID and change Name. The copy only has what was fetched, so set SelectHostGroups,
-// SelectHosts, SelectTags and SelectTimePeriods, and on Zabbix 8.0+ SelectTriggers and SelectEventNames.
 func (z *zabbixClient) MaintenanceGet(ctx context.Context, params MaintenanceGetParams) ([]Maintenance, error) {
 
 	var result []Maintenance
@@ -214,8 +209,6 @@ func maintenancesToSend(maintenances []Maintenance) []Maintenance {
 	return toSend
 }
 
-// MaintenanceCreate creates the maintenances and returns their IDs in the same order. If one of them is
-// invalid, none is created.
 func (z *zabbixClient) MaintenanceCreate(ctx context.Context, params []Maintenance) (*MaintenanceCreateResponse, error) {
 
 	var result MaintenanceCreateResponse
@@ -228,8 +221,6 @@ func (z *zabbixClient) MaintenanceCreate(ctx context.Context, params []Maintenan
 	return &result, nil
 }
 
-// MaintenanceUpdate updates the maintenances and returns their IDs in the same order. If one of them is
-// invalid, none is changed.
 func (z *zabbixClient) MaintenanceUpdate(ctx context.Context, params []Maintenance) (*MaintenanceUpdateResponse, error) {
 
 	var result MaintenanceUpdateResponse

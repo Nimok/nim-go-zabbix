@@ -14,7 +14,7 @@ Upgrading from v0.0.7 needs code changes: see [Migrating from v0.0.7](#migrating
 - **Typed constants** for fields with a fixed set of values, e.g. `zabbix.SeverityHigh`.
 - **Clearing fields:** an update can set a field back to 0, clear a text and empty a list.
 - **Passing objects back:** items, hosts and maintenances from a Get method can be passed to update and create. The
-  README lists the limits.
+  documentation of each type lists the limits.
 - **Count methods** next to every Get method, and `zabbix.SelectCount` for related objects.
 - **Select results:** every select parameter has a field for its result, e.g. `Host.ParentTemplates` and `Template.Items`.
 - **Errors:** server errors are `*zabbix.APIError`. `zabbix.ErrSessionTerminated` matches a session that has ended.
