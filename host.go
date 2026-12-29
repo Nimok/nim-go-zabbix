@@ -162,7 +162,10 @@ func (h Host) withoutUnusedInventory() Host {
 func (z *zabbixClient) HostCreate(ctx context.Context, params []Host) (*HostCreateResponse, error) {
 	hosts := make([]Host, len(params))
 	for i, h := range params {
-		hosts[i] = h.withoutUnusedInventory()
+		h = h.withoutUnusedInventory()
+		h.Interfaces = interfacesWithoutStatus(h.Interfaces)
+		h.Macros = macrosWithoutIDs(h.Macros)
+		hosts[i] = h
 	}
 
 	var result HostCreateResponse
@@ -188,10 +191,12 @@ func (z *zabbixClient) HostDelete(ctx context.Context, params []string) (*HostDe
 }
 
 func (z *zabbixClient) HostUpdate(ctx context.Context, params Host) (*HostUpdateResponse, error) {
+	params = params.withoutUnusedInventory()
+	params.Interfaces = interfacesWithoutStatus(params.Interfaces)
 
 	var result HostUpdateResponse
 
-	err := z.makeRequest(ctx, "host.update", params.withoutUnusedInventory(), &result)
+	err := z.makeRequest(ctx, "host.update", params, &result)
 	if err != nil {
 		return nil, err
 	}
@@ -218,6 +223,8 @@ func (z *zabbixClient) HostCount(ctx context.Context, params HostGetParameters) 
 }
 
 func (z *zabbixClient) HostMassAdd(ctx context.Context, params HostMassAddParams) (*HostMassAddResponse, error) {
+	params.Interfaces = interfacesWithoutStatus(params.Interfaces)
+	params.Macros = macrosWithoutIDs(params.Macros)
 
 	var result HostMassAddResponse
 

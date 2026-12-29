@@ -29,6 +29,8 @@ func TestUpdateFieldsCanBeCleared(t *testing.T) {
 		"Host.HostID": id, "Host.ProxyID": id, "Host.ProxyGroupID": id, "Host.MaintenanceID": readOnly, "Host.AssignedProxyID": readOnly,
 		"Host.Host": noEmpty, "Host.Name": "to reset it, set it to Host",
 		"Host.TlsPSKIdentity": noEmpty, "Host.TlsPSK": noEmpty,
+		"HostInterface.InterfaceID": id, "HostInterface.Available": readOnly, "HostInterface.DisableUntil": readOnly,
+		"HostInterface.Error": readOnly, "HostInterface.ErrorsFrom": readOnly, "Macro.HostMacroID": id,
 		"InterfaceDetails.Community": noEmpty, "InterfaceDetails.MaxRepetitions": noEmpty, "InterfaceDetails.Retries": noEmpty,
 		"Item.ItemID": id, "Item.HostID": id, "Item.InterfaceID": id, "Item.ValueMapID": id, "Item.MasterItemID": id,
 		"Item.Name": noEmpty, "Item.Key": noEmpty, "Item.Delay": noEmpty, "Item.History": noEmpty, "Item.Trends": noEmpty,
@@ -37,7 +39,7 @@ func TestUpdateFieldsCanBeCleared(t *testing.T) {
 		"Item.Error": readOnly, "Item.TemplateID": readOnly, "Item.LastValue": readOnly, "Item.PrevValue": readOnly,
 		"Maintenance.MaintenanceID": id, "Maintenance.Name": noEmpty,
 	}
-	for _, v := range []any{Host{}, InterfaceDetails{}, Inventory{}, Item{}, Maintenance{}} {
+	for _, v := range []any{Host{}, HostInterface{}, InterfaceDetails{}, Inventory{}, Item{}, Macro{}, Maintenance{}} {
 		typ := reflect.TypeOf(v)
 		for i := range typ.NumField() {
 			f := typ.Field(i)

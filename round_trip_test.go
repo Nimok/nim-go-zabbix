@@ -34,6 +34,7 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 	snmp["details"] = map[string]any{"version": 2, "community": "public"}
 	hostWith := func(name string) map[string]any {
 		return map[string]any{"host": name, "groups": []any{map[string]any{"groupid": "2"}},
+			"macros":     []any{map[string]any{"macro": "{$PLAIN}", "value": "v", "description": "d"}, map[string]any{"macro": "{$SECRET}", "value": "s", "type": 1}},
 			"interfaces": []any{iface(1, "10050"), snmp, iface(3, "623"), iface(4, "12345")}}
 	}
 	var host struct{ HostIDs []string }
@@ -52,6 +53,9 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 	}
 	t.Run("Host", func(t *testing.T) {
 		before := getHost(t, hostID)
+		if len(before.Macros) != 2 {
+			t.Fatalf("HostGet() returned %d macros, want 2", len(before.Macros))
+		}
 		if _, err := client.HostUpdate(ctx, before); err != nil {
 			t.Fatalf("HostUpdate() with the host from HostGet: %v", err)
 		}
