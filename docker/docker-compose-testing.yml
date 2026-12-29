@@ -4,7 +4,9 @@
 # The database lives on tmpfs, so every `down` + `up` starts from an empty schema:
 # no leftovers from earlier runs, and switching ZABBIX_VERSION (including downgrading,
 # which Zabbix refuses on an existing DB) always works.
-name: nim-go-zabbix-testing
+#
+# The project name includes the port, so stacks on different ports don't affect each other.
+name: nim-go-zabbix-testing-${ZABBIX_PORT:-8282}
 
 services:
   db:
@@ -31,8 +33,6 @@ services:
       POSTGRES_USER: zabbix
       POSTGRES_PASSWORD: zabbix_pass
       POSTGRES_DB: zabbix
-    ports:
-      - "10052:10051"
 
   zabbix-frontend:
     image: zabbix/zabbix-web-nginx-pgsql:alpine-${ZABBIX_VERSION:-7.2}-latest
@@ -49,4 +49,4 @@ services:
       ZBX_SERVER_HOST: zabbix-server
       PHP_TZ: UTC
     ports:
-      - "8282:8080"
+      - "${ZABBIX_PORT:-8282}:8080"
