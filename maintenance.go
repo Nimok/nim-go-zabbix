@@ -14,8 +14,9 @@ import (
 // MaintenanceGet returns empty lists as non-nil. The server rejects Tags, Triggers and EventNames for
 // MaintenanceTypeNoData, even when empty. Create and update leave the empty ones out when
 // MaintenanceType is set; if you didn't fetch it, set those lists to nil before passing the
-// maintenance back. TimePeriods can be passed back if you fetched them with SelectExtendedOutput; with
-// fewer fields, a period can lose its type and be taken for a one-time one.
+// maintenance back. TimePeriods, Tags and EventNames can be passed back if you fetched them with
+// SelectExtendedOutput; with fewer fields, the server fills in defaults, e.g. a period without its type
+// becomes a one-time one and a tag without its operator matches with Contains.
 type Maintenance struct {
 	MaintenanceID string `json:"maintenanceid,omitempty"` // read-only; required for update
 	Name          string `json:"name,omitempty"`          // required for create
@@ -23,11 +24,11 @@ type Maintenance struct {
 	ActiveSince int64 `json:"active_since,omitempty"` // required for create; unix ts
 	ActiveTill  int64 `json:"active_till,omitempty"`  // required for create; unix ts
 
-	Description     *string          `json:"description,omitempty"`
-	MaintenanceType *MaintenanceType `json:"maintenance_type,omitempty"` // e.g. MaintenanceTypeWithData or MaintenanceTypeNoData
-	TagsEvalType    *int             `json:"tags_evaltype,omitempty"`    // e.g. MaintenanceTagsEvalTypeAndOr or MaintenanceTagsEvalTypeOr
+	Description     *string                  `json:"description,omitempty"`
+	MaintenanceType *MaintenanceType         `json:"maintenance_type,omitempty"` // e.g. MaintenanceTypeWithData or MaintenanceTypeNoData
+	TagsEvalType    *MaintenanceTagsEvalType `json:"tags_evaltype,omitempty"`    // e.g. MaintenanceTagsEvalTypeAndOr or MaintenanceTagsEvalTypeOr
 
-	HostGroups  []HostGroupRef          `json:"groups,omitzero"`      // required if hosts not set
+	HostGroups  []HostGroupRef          `json:"groups,omitzero"`      // required if hosts not set; MaintenanceGet fills it with SelectHostGroups
 	Hosts       []HostRef               `json:"hosts,omitzero"`       // required if groups not set
 	TimePeriods []MaintenanceTimePeriod `json:"timeperiods,omitzero"` // required for create
 	Tags        []MaintenanceProblemTag `json:"tags,omitzero"`        // only for MaintenanceTypeWithData
@@ -44,34 +45,39 @@ type Maintenance struct {
 	EventNames []MaintenanceEventName `json:"event_names,omitzero"`
 
 	// ReturnedHostGroups holds the host groups returned by maintenance.get with
-	// SelectHostGroups (read-only). Zabbix returns them as "hostgroups", while
-	// create and update take them as "groups" (HostGroups).
+	// SelectHostGroups, with their names (read-only). MaintenanceGet also puts their IDs in
+	// HostGroups. To change the groups, change HostGroups: create and update ignore this field.
 	ReturnedHostGroups []HostGroup `json:"hostgroups,omitempty"`
 }
 
+// MaintenanceTimePeriod is when a maintenance is in effect, within its active since and till times. The
+// server rejects fields that don't apply to the type, and uses the default for fields that are 0. It
+// rounds times down to whole minutes, as it does for the maintenance itself.
 type MaintenanceTimePeriod struct {
-	Period         int   `json:"period,omitempty"`          // seconds; default MaintenanceDefaultPeriodSeconds
-	TimePeriodType int   `json:"timeperiod_type,omitempty"` // e.g. MaintenanceTimePeriodOneTime, Daily, Weekly, Monthly
-	StartDate      int64 `json:"start_date,omitempty"`      // only for one time only; unix ts
-	StartTime      int   `json:"start_time,omitempty"`      // seconds since 00:00; daily/weekly/monthly
+	Period         int                       `json:"period,omitempty"`          // seconds, at least 300; default MaintenanceDefaultPeriodSeconds
+	TimePeriodType MaintenanceTimePeriodType `json:"timeperiod_type,omitempty"` // e.g. MaintenanceTimePeriodWeekly; default MaintenanceTimePeriodOneTime
+	StartDate      int64                     `json:"start_date,omitempty"`      // only for one time only; unix ts; default the current time
+	StartTime      int                       `json:"start_time,omitempty"`      // seconds since 00:00; daily/weekly/monthly
 
-	Every     int `json:"every,omitempty"`     // monthly week selector (MaintenanceWeekFirst..MaintenanceWeekLast) or interval; not for one time only
-	DayOfWeek int `json:"dayofweek,omitempty"` // day bitmask (MaintenanceDayMonday..MaintenanceDaySunday)
-	Day       int `json:"day,omitempty"`       // day of month; required for monthly if dayofweek not set
-	Month     int `json:"month,omitempty"`     // month bitmask (MaintenanceMonthJanuary..MaintenanceMonthDecember)
+	// Every is an interval in days for daily periods and in weeks for weekly ones, and the week of the month
+	// (MaintenanceWeekFirst to MaintenanceWeekLast) for monthly ones with DayOfWeek. The default is 1.
+	Every     int                  `json:"every,omitempty"`
+	DayOfWeek MaintenanceDayOfWeek `json:"dayofweek,omitempty"` // e.g. MaintenanceDayMonday | MaintenanceDayFriday; required for weekly
+	Day       int                  `json:"day,omitempty"`       // day of the month; monthly needs either Day or DayOfWeek
+	Month     MaintenanceMonth     `json:"month,omitempty"`     // e.g. MaintenanceMonthJanuary | MaintenanceMonthJuly; required for monthly
 }
 
 // MaintenanceProblemTag represents the Zabbix maintenance "problem tag" object.
 type MaintenanceProblemTag struct {
-	Tag      string `json:"tag"`                // required
-	Operator *int   `json:"operator,omitempty"` // e.g. MaintenanceTagOperatorEquals or MaintenanceTagOperatorContains; NotEquals and NotContains need Zabbix 8.0+; nil means the server default (Contains)
-	Value    string `json:"value,omitempty"`    // tag value
+	Tag      string                  `json:"tag"`                // required
+	Operator *MaintenanceTagOperator `json:"operator,omitempty"` // e.g. MaintenanceTagOperatorEquals or MaintenanceTagOperatorContains; NotEquals and NotContains need Zabbix 8.0+; nil means the server default (Contains)
+	Value    string                  `json:"value,omitempty"`    // tag value
 }
 
 // MaintenanceEventName is a maintenance event name condition (Zabbix 8.0+).
 type MaintenanceEventName struct {
-	Operator int    `json:"operator,omitempty"` // MaintenanceEventNameOperatorContains (default) or MaintenanceEventNameOperatorNotContains
-	Value    string `json:"value"`              // required; the text to match in the event name
+	Operator MaintenanceEventNameOperator `json:"operator,omitempty"` // MaintenanceEventNameOperatorContains (default) or MaintenanceEventNameOperatorNotContains
+	Value    string                       `json:"value"`              // required; the text to match in the event name
 }
 
 // HostGroupRef is the minimal object accepted by maintenance.create/update for groups.
@@ -94,6 +100,8 @@ type MaintenanceIDsResult struct {
 	MaintenanceIDs []string `json:"maintenanceids"`
 }
 
+// MaintenanceGetParams are the parameters of MaintenanceGet and MaintenanceCount. The server doesn't
+// support SelectCount for the select parameters of maintenances: it returns nothing or an error.
 type MaintenanceGetParams struct {
 	GetParams
 
@@ -102,20 +110,12 @@ type MaintenanceGetParams struct {
 	MaintenanceIDs []string `json:"maintenanceids,omitempty"`
 	TriggerIDs     []string `json:"triggerids,omitempty"` // maintenances that target these triggers; Zabbix 8.0+
 
-	SelectHostGroups  any `json:"selectHostGroups,omitempty"` // Result goes to Maintenance.ReturnedHostGroups
-	SelectHosts       any `json:"selectHosts,omitempty"`
+	SelectHostGroups  any `json:"selectHostGroups,omitempty"` // result goes to Maintenance.ReturnedHostGroups, and the group IDs to Maintenance.HostGroups
+	SelectHosts       any `json:"selectHosts,omitempty"`      // result goes to Maintenance.Hosts, which only keeps the host ID
 	SelectTags        any `json:"selectTags,omitempty"`
-	SelectTimeperiods any `json:"selectTimeperiods,omitempty"`
+	SelectTimePeriods any `json:"selectTimeperiods,omitempty"`
 	SelectTriggers    any `json:"selectTriggers,omitempty"`   // Zabbix 8.0+; result goes to Maintenance.Triggers
 	SelectEventNames  any `json:"selectEventNames,omitempty"` // Zabbix 8.0+; result goes to Maintenance.EventNames
-}
-
-type MaintenanceCreateParams struct {
-	Maintenance
-}
-
-type MaintenanceUpdateParams struct {
-	Maintenance
 }
 
 type MaintenanceDeleteParams []string
@@ -126,6 +126,27 @@ type MaintenanceUpdateResponse = MaintenanceIDsResult
 
 type MaintenanceDeleteResponse = MaintenanceIDsResult
 
+// hostGroupRefs returns the IDs of groups. It returns nil if groups is nil, or if an ID is missing
+// because the select didn't ask for it.
+func hostGroupRefs(groups []HostGroup) []HostGroupRef {
+	if groups == nil {
+		return nil
+	}
+	refs := make([]HostGroupRef, len(groups))
+	for i, g := range groups {
+		if g.GroupID == "" {
+			return nil
+		}
+		refs[i].GroupID = g.GroupID
+	}
+	return refs
+}
+
+// MaintenanceGet returns the maintenances that match params.
+//
+// A maintenance can be passed to MaintenanceUpdate, and to MaintenanceCreate to copy it: clear its
+// MaintenanceID and change Name. The copy only has what was fetched, so set SelectHostGroups,
+// SelectHosts, SelectTags and SelectTimePeriods, and on Zabbix 8.0+ SelectTriggers and SelectEventNames.
 func (z *zabbixClient) MaintenanceGet(ctx context.Context, params MaintenanceGetParams) ([]Maintenance, error) {
 
 	var result []Maintenance
@@ -133,6 +154,11 @@ func (z *zabbixClient) MaintenanceGet(ctx context.Context, params MaintenanceGet
 	err := z.makeRequest(ctx, "maintenance.get", params, &result)
 	if err != nil {
 		return nil, err
+	}
+
+	// Zabbix returns the groups as "hostgroups", while create and update take them as "groups".
+	for i := range result {
+		result[i].HostGroups = hostGroupRefs(result[i].ReturnedHostGroups)
 	}
 
 	return result, nil
@@ -179,12 +205,24 @@ func (m Maintenance) withoutUnusedEvery() Maintenance {
 	return m
 }
 
-func (z *zabbixClient) MaintenanceCreate(ctx context.Context, params MaintenanceCreateParams) (*MaintenanceCreateResponse, error) {
+// maintenancesToSend returns copies of maintenances without the values that MaintenanceGet returns but
+// the server rejects.
+func maintenancesToSend(maintenances []Maintenance) []Maintenance {
+	toSend := make([]Maintenance, len(maintenances))
+	for i, m := range maintenances {
+		toSend[i] = m.withoutUnusedFilters().withoutUnusedEvery()
+		toSend[i].ReturnedHostGroups = nil
+	}
+	return toSend
+}
 
-	params.Maintenance = params.withoutUnusedFilters().withoutUnusedEvery()
+// MaintenanceCreate creates the maintenances and returns their IDs in the same order. If one of them is
+// invalid, none is created.
+func (z *zabbixClient) MaintenanceCreate(ctx context.Context, params []Maintenance) (*MaintenanceCreateResponse, error) {
+
 	var result MaintenanceCreateResponse
 
-	err := z.makeRequest(ctx, "maintenance.create", params, &result)
+	err := z.makeRequest(ctx, "maintenance.create", maintenancesToSend(params), &result)
 	if err != nil {
 		return nil, err
 	}
@@ -192,12 +230,13 @@ func (z *zabbixClient) MaintenanceCreate(ctx context.Context, params Maintenance
 	return &result, nil
 }
 
-func (z *zabbixClient) MaintenanceUpdate(ctx context.Context, params MaintenanceUpdateParams) (*MaintenanceUpdateResponse, error) {
+// MaintenanceUpdate updates the maintenances and returns their IDs in the same order. If one of them is
+// invalid, none is changed.
+func (z *zabbixClient) MaintenanceUpdate(ctx context.Context, params []Maintenance) (*MaintenanceUpdateResponse, error) {
 
-	params.Maintenance = params.withoutUnusedFilters().withoutUnusedEvery()
 	var result MaintenanceUpdateResponse
 
-	err := z.makeRequest(ctx, "maintenance.update", params, &result)
+	err := z.makeRequest(ctx, "maintenance.update", maintenancesToSend(params), &result)
 	if err != nil {
 		return nil, err
 	}

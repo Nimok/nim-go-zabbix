@@ -44,7 +44,7 @@ func TestCount(t *testing.T) {
 
 	var itemIDs []string
 	for i := range 3 {
-		resp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{zabbix.Item{
+		resp, err := client.ItemCreate(ctx, []zabbix.Item{{
 			HostID:    hostID,
 			Name:      fmt.Sprintf("Test Count %d", i),
 			Key:       fmt.Sprintf("test.count[%d]", i),
@@ -128,15 +128,15 @@ func TestCount(t *testing.T) {
 			return len(r), err
 		}, -1},
 		{"Template", func() (int, error) {
-			return client.TemplateCount(ctx, zabbix.TemplateGetParameters{})
+			return client.TemplateCount(ctx, zabbix.TemplateGetParams{})
 		}, func() (int, error) {
-			r, err := client.TemplateGet(ctx, zabbix.TemplateGetParameters{GetParams: ids})
+			r, err := client.TemplateGet(ctx, zabbix.TemplateGetParams{GetParams: ids})
 			return len(r), err
 		}, -1},
 		{"Proxy", func() (int, error) {
-			return client.ProxyCount(ctx, zabbix.ProxyGetParameters{})
+			return client.ProxyCount(ctx, zabbix.ProxyGetParams{})
 		}, func() (int, error) {
-			r, err := client.ProxyGet(ctx, zabbix.ProxyGetParameters{GetParams: ids})
+			r, err := client.ProxyGet(ctx, zabbix.ProxyGetParams{GetParams: ids})
 			return len(r), err
 		}, -1},
 	}

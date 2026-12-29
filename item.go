@@ -11,9 +11,21 @@ import (
 // not overwritten unintentionally on update. Set them with new, e.g. Item{Type: new(ItemTypeZabbixAgent)}.
 //
 // In ItemUpdate, a nil field is left unchanged, and an empty, non-nil list clears the list:
-// Tags: []Tag{} removes every tag. ItemGet returns empty lists as non-nil, so set the lists you don't
-// mean to change to nil before passing an item back: the server rejects, for example, any
-// Preprocessing for an item inherited from a template.
+// Tags: []Tag{} removes every tag.
+//
+// An item from ItemGet can be passed to ItemUpdate, and to ItemCreate to copy it. Both leave out the
+// read-only fields and the results of the Select parameters; ItemUpdate also leaves out HostID, because
+// an item can't move to another host.
+//
+// For a copy, fetch the item with Output, SelectTags and SelectPreprocessing set to
+// SelectExtendedOutput: what isn't fetched is missing from the copy. Clear ItemID and UUID. On the same
+// host, set a new Key and clear InventoryLink, and if the item is inherited from a template, clear
+// ValueMapID or set it to a value map of the host. On another host, set HostID and that host's own
+// InterfaceID, MasterItemID and ValueMapID.
+//
+// For an item inherited from a template (TemplateID isn't "0") or discovered by LLD (Flags is
+// ObjectOriginDiscovered), pass ItemUpdate only ItemID and the fields to change. The server rejects
+// the fields that come from the template or the item prototype, even with an unchanged value.
 type Item struct {
 	ItemID      string         `json:"itemid,omitempty"`      // read-only; required for update
 	HostID      string         `json:"hostid,omitempty"`      // required for create
@@ -24,45 +36,47 @@ type Item struct {
 	ValueType   *ItemValueType `json:"value_type,omitempty"`  // required for create; e.g. ItemValueTypeText
 	Status      *ItemStatus    `json:"status,omitempty"`      // e.g. ItemStatusEnabled or ItemStatusDisabled
 
-	Delay         string  `json:"delay,omitempty"`   // update interval, e.g. "1m"; required for most polled types
-	History       string  `json:"history,omitempty"` // e.g. "31d"
-	Trends        string  `json:"trends,omitempty"`  // e.g. "365d"; numeric items only
-	Units         *string `json:"units,omitempty"`
-	Description   *string `json:"description,omitempty"`
-	ValueMapID    string  `json:"valuemapid,omitempty"`
-	InventoryLink *int    `json:"inventory_link,omitempty"` // host inventory field the item fills; 0 none
-	Timeout       *string `json:"timeout,omitempty"`        // e.g. "5s"; "" uses the global timeout
-	UUID          string  `json:"uuid,omitempty"`           // template items only
+	Delay         string             `json:"delay,omitempty"`   // update interval, e.g. "1m"; required for most polled types
+	History       string             `json:"history,omitempty"` // e.g. "31d"
+	Trends        string             `json:"trends,omitempty"`  // e.g. "365d"; numeric items only
+	Units         *string            `json:"units,omitempty"`
+	Description   *string            `json:"description,omitempty"`
+	ValueMapID    string             `json:"valuemapid,omitempty"`
+	InventoryLink *ItemInventoryLink `json:"inventory_link,omitempty"` // host inventory field the item fills, e.g. ItemInventoryLinkOS
+	Timeout       *string            `json:"timeout,omitempty"`        // e.g. "5s"; "" uses the global timeout
+	LogTimeFmt    *string            `json:"logtimefmt,omitempty"`     // e.g. "yyyy-MM-dd hh:mm:ss"; ItemValueTypeLog only
+	UUID          string             `json:"uuid,omitempty"`           // template items only
 
-	MasterItemID string  `json:"master_itemid,omitempty"` // required for ItemTypeDependent
-	Params       string  `json:"params,omitempty"`        // formula (calculated), script (script/SSH/telnet), SQL (database monitor)
-	TrapperHosts *string `json:"trapper_hosts,omitempty"` // allowed hosts for trapper / HTTP agent with AllowTraps
-	AllowTraps   *int    `json:"allow_traps,omitempty"`   // HTTP agent; 0 no, 1 yes
-	SNMPOID      string  `json:"snmp_oid,omitempty"`      // required for ItemTypeSNMPAgent
-	IPMISensor   *string `json:"ipmi_sensor,omitempty"`   // required for ItemTypeIPMIAgent, unless Key is ipmi.get
-	AuthType     *int    `json:"authtype,omitempty"`      // e.g. ItemHTTPAuthBasic or ItemSSHAuthPublicKey
-	Username     *string `json:"username,omitempty"`
-	Password     *string `json:"password,omitempty"`
-	PublicKey    string  `json:"publickey,omitempty"`  // public key file name; required for ItemSSHAuthPublicKey
-	PrivateKey   string  `json:"privatekey,omitempty"` // private key file name; required for ItemSSHAuthPublicKey
+	MasterItemID string        `json:"master_itemid,omitempty"` // required for ItemTypeDependent
+	Params       string        `json:"params,omitempty"`        // formula (calculated), script (script/SSH/telnet), SQL (database monitor)
+	TrapperHosts *string       `json:"trapper_hosts,omitempty"` // allowed hosts for trapper / HTTP agent with AllowTraps
+	AllowTraps   *ItemOption   `json:"allow_traps,omitempty"`   // HTTP agent; ItemOptionOn also accepts pushed values
+	SNMPOID      string        `json:"snmp_oid,omitempty"`      // required for ItemTypeSNMPAgent
+	JMXEndpoint  string        `json:"jmx_endpoint,omitempty"`  // service URL for ItemTypeJMXAgent; can't be empty for that type
+	IPMISensor   *string       `json:"ipmi_sensor,omitempty"`   // required for ItemTypeIPMIAgent, unless Key is ipmi.get
+	AuthType     *ItemAuthType `json:"authtype,omitempty"`      // e.g. ItemHTTPAuthBasic or ItemSSHAuthPublicKey
+	Username     *string       `json:"username,omitempty"`
+	Password     *string       `json:"password,omitempty"`
+	PublicKey    string        `json:"publickey,omitempty"`  // public key file name; required for ItemSSHAuthPublicKey
+	PrivateKey   string        `json:"privatekey,omitempty"` // private key file name; required for ItemSSHAuthPublicKey
 
 	// HTTP agent
-	URL             string          `json:"url,omitempty"` // required for ItemTypeHTTPAgent
-	QueryFields     []ItemNameValue `json:"query_fields,omitzero"`
-	Headers         []ItemNameValue `json:"headers,omitzero"`
-	Posts           *string         `json:"posts,omitempty"`
-	PostType        *int            `json:"post_type,omitempty"`      // e.g. ItemPostTypeJSON
-	RequestMethod   *int            `json:"request_method,omitempty"` // e.g. ItemRequestMethodPOST
-	RetrieveMode    *int            `json:"retrieve_mode,omitempty"`  // e.g. ItemRetrieveModeHeaders
-	OutputFormat    *int            `json:"output_format,omitempty"`  // e.g. ItemOutputFormatJSON
-	StatusCodes     *string         `json:"status_codes,omitempty"`   // e.g. "200,201-210"
-	FollowRedirects *int            `json:"follow_redirects,omitempty"`
-	HTTPProxy       *string         `json:"http_proxy,omitempty"`
-	VerifyHost      *int            `json:"verify_host,omitempty"`
-	VerifyPeer      *int            `json:"verify_peer,omitempty"`
-	SSLCertFile     *string         `json:"ssl_cert_file,omitempty"`
-	SSLKeyFile      *string         `json:"ssl_key_file,omitempty"`
-	SSLKeyPassword  *string         `json:"ssl_key_password,omitempty"`
+	URL             string             `json:"url,omitempty"` // required for ItemTypeHTTPAgent
+	QueryFields     []ItemNameValue    `json:"query_fields,omitzero"`
+	Headers         []ItemNameValue    `json:"headers,omitzero"`
+	Posts           *string            `json:"posts,omitempty"`
+	PostType        *ItemPostType      `json:"post_type,omitempty"`        // e.g. ItemPostTypeJSON
+	RequestMethod   *ItemRequestMethod `json:"request_method,omitempty"`   // e.g. ItemRequestMethodPOST
+	RetrieveMode    *ItemRetrieveMode  `json:"retrieve_mode,omitempty"`    // e.g. ItemRetrieveModeHeaders
+	OutputFormat    *ItemOutputFormat  `json:"output_format,omitempty"`    // e.g. ItemOutputFormatJSON
+	StatusCodes     *string            `json:"status_codes,omitempty"`     // e.g. "200,201-210"
+	FollowRedirects *ItemOption        `json:"follow_redirects,omitempty"` // ItemOptionOn (default) or ItemOptionOff
+	HTTPProxy       *string            `json:"http_proxy,omitempty"`
+	VerifyHost      *ItemOption        `json:"verify_host,omitempty"` // ItemOptionOn or ItemOptionOff (default)
+	VerifyPeer      *ItemOption        `json:"verify_peer,omitempty"` // ItemOptionOn or ItemOptionOff (default)
+	SSLCertFile     *string            `json:"ssl_cert_file,omitempty"`
+	SSLKeyFile      *string            `json:"ssl_key_file,omitempty"`
+	SSLKeyPassword  *string            `json:"ssl_key_password,omitempty"`
 
 	// Script
 	Parameters []ItemNameValue `json:"parameters,omitzero"`
@@ -78,18 +92,20 @@ type Item struct {
 	Preprocessing []ItemPreprocessing `json:"preprocessing,omitzero"`
 
 	// Read-only
-	Flags      int    `json:"flags,omitempty"`
-	State      int    `json:"state,omitempty"` // e.g. ItemStateNotSupported
-	Error      string `json:"error,omitempty"`
-	TemplateID string `json:"templateid,omitempty"`
-	LastClock  int64  `json:"lastclock,omitempty"` // unix ts
-	LastNs     int    `json:"lastns,omitempty"`
-	LastValue  string `json:"lastvalue,omitempty"`
-	PrevValue  string `json:"prevvalue,omitempty"`
+	Flags      ObjectOrigin `json:"flags,omitempty"` // ObjectOriginPlain or ObjectOriginDiscovered
+	State      ItemState    `json:"state,omitempty"` // e.g. ItemStateNotSupported
+	Error      string       `json:"error,omitempty"`
+	TemplateID string       `json:"templateid,omitempty"`
+	LastClock  int64        `json:"lastclock,omitempty"` // unix ts
+	LastNs     int          `json:"lastns,omitempty"`
+	LastValue  string       `json:"lastvalue,omitempty"`
+	PrevValue  string       `json:"prevvalue,omitempty"`
 
 	// Returned by item.get when the matching Select* parameter is set
+	Hosts         []Host             `json:"hosts,omitempty"`         // SelectHosts: the host the item is on, or the template
+	Triggers      []Trigger          `json:"triggers,omitempty"`      // SelectTriggers
 	Interfaces    []HostInterface    `json:"interfaces,omitempty"`    // SelectInterfaces
-	ValueMap      *ItemValueMap      `json:"valuemap,omitempty"`      // SelectValueMap; nil if the item has no value map
+	ValueMap      *ValueMap          `json:"valuemap,omitempty"`      // SelectValueMap; nil if the item has no value map
 	DiscoveryRule *ItemDiscoveryRule `json:"discoveryRule,omitempty"` // SelectDiscoveryRule; nil if the item was not discovered
 	ItemDiscovery *ItemDiscovery     `json:"itemDiscovery,omitempty"` // SelectItemDiscovery (deprecated in 7.4); nil if the item was not discovered
 	DiscoveryData *ItemDiscovery     `json:"discoveryData,omitempty"` // SelectDiscoveryData (Zabbix 7.4+); nil if the item was not discovered
@@ -100,18 +116,18 @@ type Item struct {
 	TriggersCount int `json:"-" count:"triggers"` // SelectTriggers
 }
 
-// ItemValueMap is the value map used by an item.
-type ItemValueMap struct {
-	ValueMapID string                `json:"valuemapid,omitempty"`
-	Name       string                `json:"name,omitempty"`
-	Mappings   []ItemValueMapMapping `json:"mappings,omitempty"`
+// ValueMap is a value map. It belongs to a host or template, and items use it.
+type ValueMap struct {
+	ValueMapID string            `json:"valuemapid,omitempty"`
+	Name       string            `json:"name,omitempty"`
+	Mappings   []ValueMapMapping `json:"mappings,omitempty"`
 }
 
-// ItemValueMapMapping is a single value mapping in a value map.
-type ItemValueMapMapping struct {
-	Type     int    `json:"type"` // 0 equals (default), 1 >=, 2 <=, 3 range, 4 regexp, 5 default
-	Value    string `json:"value"`
-	NewValue string `json:"newvalue"`
+// ValueMapMapping is a single value mapping in a value map.
+type ValueMapMapping struct {
+	Type     ValueMapMappingType `json:"type"` // e.g. ValueMapMappingEquals
+	Value    string              `json:"value"`
+	NewValue string              `json:"newvalue"`
 }
 
 // ItemDiscoveryRule is an LLD rule: the one that created a discovered item, or one of the LLD rules
@@ -125,15 +141,15 @@ type ItemDiscoveryRule struct {
 
 // ItemDiscovery links a discovered item to the item prototype it was created from.
 type ItemDiscovery struct {
-	ItemDiscoveryID string `json:"itemdiscoveryid,omitempty"`
-	ItemID          string `json:"itemid,omitempty"`
-	ParentItemID    string `json:"parent_itemid,omitempty"` // ID of the item prototype
-	Key             string `json:"key_,omitempty"`
-	LastCheck       int64  `json:"lastcheck,omitempty"`  // unix ts
-	Status          int    `json:"status,omitempty"`     // 0 still discovered, 1 no longer discovered
-	TsDelete        int64  `json:"ts_delete,omitempty"`  // unix ts
-	TsDisable       int64  `json:"ts_disable,omitempty"` // unix ts
-	DisableSource   int    `json:"disable_source,omitempty"`
+	ItemDiscoveryID string          `json:"itemdiscoveryid,omitempty"`
+	ItemID          string          `json:"itemid,omitempty"`
+	ParentItemID    string          `json:"parent_itemid,omitempty"` // ID of the item prototype
+	Key             string          `json:"key_,omitempty"`
+	LastCheck       int64           `json:"lastcheck,omitempty"`      // unix ts
+	Status          DiscoveryStatus `json:"status,omitempty"`         // DiscoveryStatusDiscovered or DiscoveryStatusLost
+	TsDelete        int64           `json:"ts_delete,omitempty"`      // unix ts
+	TsDisable       int64           `json:"ts_disable,omitempty"`     // unix ts
+	DisableSource   DisableSource   `json:"disable_source,omitempty"` // DisableSourceLLD if LLD disabled the item
 }
 
 // ItemNameValue is used for HTTP agent headers and query fields, and script item parameters.
@@ -199,14 +215,6 @@ type ItemGetParams struct {
 	SelectInheritedTags any `json:"selectInheritedTags,omitempty"` // Zabbix 8.0+; older servers ignore it
 }
 
-type ItemCreateParams struct {
-	Item
-}
-
-type ItemUpdateParams struct {
-	Item
-}
-
 type ItemDeleteParams []string
 
 type ItemCreateResponse = ItemIDsResult
@@ -233,11 +241,27 @@ func (z *zabbixClient) ItemCount(ctx context.Context, params ItemGetParams) (int
 	return z.count(ctx, "item.get", params)
 }
 
-func (z *zabbixClient) ItemCreate(ctx context.Context, params ItemCreateParams) (*ItemCreateResponse, error) {
+// withoutReadOnly clears the fields only the server sets and the results of the Select parameters.
+// item.create and item.update reject them.
+func (i Item) withoutReadOnly() Item {
+	i.Flags, i.State, i.Error, i.TemplateID = 0, 0, "", ""
+	i.LastClock, i.LastNs, i.LastValue, i.PrevValue = 0, 0, "", ""
+	i.Hosts, i.Triggers, i.Interfaces, i.ValueMap, i.InheritedTags = nil, nil, nil, nil, nil
+	i.DiscoveryRule, i.ItemDiscovery, i.DiscoveryData = nil, nil, nil
+	return i
+}
+
+// ItemCreate creates the items in one request and returns their IDs in the same order. If the server
+// rejects one item, it creates none of them.
+func (z *zabbixClient) ItemCreate(ctx context.Context, params []Item) (*ItemCreateResponse, error) {
+	items := make([]Item, len(params))
+	for i, item := range params {
+		items[i] = item.withoutReadOnly()
+	}
 
 	var result ItemCreateResponse
 
-	err := z.makeRequest(ctx, "item.create", params, &result)
+	err := z.makeRequest(ctx, "item.create", items, &result)
 	if err != nil {
 		return nil, err
 	}
@@ -245,11 +269,19 @@ func (z *zabbixClient) ItemCreate(ctx context.Context, params ItemCreateParams) 
 	return &result, nil
 }
 
-func (z *zabbixClient) ItemUpdate(ctx context.Context, params ItemUpdateParams) (*ItemUpdateResponse, error) {
+// ItemUpdate updates the items in one request and returns their IDs in the same order. If the server
+// rejects one item, it changes none of them.
+func (z *zabbixClient) ItemUpdate(ctx context.Context, params []Item) (*ItemUpdateResponse, error) {
+	items := make([]Item, len(params))
+	for i, item := range params {
+		item = item.withoutReadOnly()
+		item.HostID = ""
+		items[i] = item
+	}
 
 	var result ItemUpdateResponse
 
-	err := z.makeRequest(ctx, "item.update", params, &result)
+	err := z.makeRequest(ctx, "item.update", items, &result)
 	if err != nil {
 		return nil, err
 	}

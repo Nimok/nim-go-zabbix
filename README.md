@@ -200,7 +200,7 @@ empty list (a `nil` list is unset). The server rejects an empty list where at le
 `Host.Groups` and `Maintenance.TimePeriods`.
 
 ```go
-_, err := client.ItemUpdate(ctx, zabbix.ItemUpdateParams{Item: zabbix.Item{
+_, err := client.ItemUpdate(ctx, []zabbix.Item{{
     ItemID:        "51066",
     Description:   new(""),                          // clear
     RequestMethod: new(zabbix.ItemRequestMethodGET), // set back to 0
@@ -220,10 +220,21 @@ also be passed back, with these limits:
 - An `InterfaceID` is only valid on the host it came from. Clear it to copy an interface to another existing host.
 - Of a host created by low-level discovery, the server only lets `HostUpdate` change `Status`, `Description`, `Tags`,
   `Macros`, `Inventory` and `Templates`. It rejects any other field, even an unchanged one.
-- `ItemUpdate` rejects an item as `ItemGet` returns it, because it contains read-only fields such as `HostID` and
-  `LastValue` ([#93](https://github.com/Nimok/nim-go-zabbix/issues/93)). Build a new `Item` instead.
-- `MaintenanceUpdate` rejects a maintenance fetched with `SelectHostGroups`, unless you set `ReturnedHostGroups` to
-  `nil`. Fetch time periods with `SelectTimeperiods: zabbix.SelectExtendedOutput` if you pass them back.
+- `ItemUpdate` leaves out the fields the server never accepts, such as `HostID` and `LastValue`. For an item inherited
+  from a template (`TemplateID` isn't `"0"`) or discovered by low-level discovery (`Flags` is
+  `zabbix.ObjectOriginDiscovered`), pass only `ItemID` and the fields to change: the server rejects the fields that come
+  from the template or the item prototype, even with an unchanged value.
+- `MaintenanceGet` returns host groups in `HostGroups`, and with their names in `ReturnedHostGroups`. Change `HostGroups`:
+  `MaintenanceUpdate` and `MaintenanceCreate` ignore the other one.
+- Fetch the time periods, tags and event names of a maintenance with `zabbix.SelectExtendedOutput` if you pass them back.
+  The server fills in defaults for missing fields, e.g. a period without its type becomes a one-time one.
+
+To copy an item, fetch it with `Output`, `SelectTags` and `SelectPreprocessing` set to `zabbix.SelectExtendedOutput`:
+what isn't fetched is missing from the copy. Clear its `ItemID` and `UUID` and pass it to `ItemCreate`:
+
+- On the same host, set a new `Key` and clear `InventoryLink`. For an item inherited from a template, also clear
+  `ValueMapID` or set it to a value map of the host.
+- On another host, set `HostID` and that host's own `InterfaceID`, `MasterItemID` and `ValueMapID`.
 
 To copy a host, fetch it with the selects for everything the copy needs, set `Templates` to `ParentTemplates` and `Groups`
 to `HostGroups`, and pass it to `HostCreate` with a new `Host` and `Name`. Set the values of secret macros and the PSK

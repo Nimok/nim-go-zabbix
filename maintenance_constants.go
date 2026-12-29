@@ -8,63 +8,79 @@ const (
 	MaintenanceTypeNoData   MaintenanceType = 1
 )
 
-// Maintenance tag evaluation type values (`tags_evaltype`).
+// MaintenanceTagsEvalType is how the problem tags of a maintenance combine (`tags_evaltype`).
+type MaintenanceTagsEvalType int
+
 const (
-	MaintenanceTagsEvalTypeAndOr = 0
-	MaintenanceTagsEvalTypeOr    = 2
+	MaintenanceTagsEvalTypeAndOr MaintenanceTagsEvalType = 0
+	MaintenanceTagsEvalTypeOr    MaintenanceTagsEvalType = 2
 )
 
-// Maintenance time period type values (`timeperiod_type`).
+// MaintenanceTimePeriodType is how often a maintenance time period occurs (`timeperiod_type`).
+type MaintenanceTimePeriodType int
+
 const (
-	MaintenanceTimePeriodOneTime = 0
-	MaintenanceTimePeriodDaily   = 2
-	MaintenanceTimePeriodWeekly  = 3
-	MaintenanceTimePeriodMonthly = 4
+	MaintenanceTimePeriodOneTime MaintenanceTimePeriodType = 0
+	MaintenanceTimePeriodDaily   MaintenanceTimePeriodType = 2
+	MaintenanceTimePeriodWeekly  MaintenanceTimePeriodType = 3
+	MaintenanceTimePeriodMonthly MaintenanceTimePeriodType = 4
 )
 
-// Maintenance problem tag operator values (`operator`).
+// MaintenanceTagOperator compares the tag of a problem with a problem tag of a maintenance (`operator`).
+type MaintenanceTagOperator int
+
 const (
-	MaintenanceTagOperatorEquals      = 0
-	MaintenanceTagOperatorNotEquals   = 1 // Zabbix 8.0+
-	MaintenanceTagOperatorContains    = 2
-	MaintenanceTagOperatorNotContains = 3 // Zabbix 8.0+
+	MaintenanceTagOperatorEquals      MaintenanceTagOperator = 0
+	MaintenanceTagOperatorNotEquals   MaintenanceTagOperator = 1 // Zabbix 8.0+
+	MaintenanceTagOperatorContains    MaintenanceTagOperator = 2
+	MaintenanceTagOperatorNotContains MaintenanceTagOperator = 3 // Zabbix 8.0+
 )
 
-// Maintenance event name operator values (`event_names` `operator`, Zabbix 8.0+).
+// MaintenanceEventNameOperator compares the event name of a problem with an event name of a
+// maintenance (`operator`, Zabbix 8.0+).
+type MaintenanceEventNameOperator int
+
 const (
-	MaintenanceEventNameOperatorContains    = 2
-	MaintenanceEventNameOperatorNotContains = 3
+	MaintenanceEventNameOperatorContains    MaintenanceEventNameOperator = 2
+	MaintenanceEventNameOperatorNotContains MaintenanceEventNameOperator = 3
 )
 
-// Maintenance weekly/monthly day-of-week bitmask values (`dayofweek`).
+// MaintenanceDayOfWeek is a bitmask of the weekdays of a weekly or monthly time period (`dayofweek`),
+// e.g. MaintenanceDayMonday | MaintenanceDayFriday.
+type MaintenanceDayOfWeek int
+
 const (
-	MaintenanceDayMonday    = 1
-	MaintenanceDayTuesday   = 2
-	MaintenanceDayWednesday = 4
-	MaintenanceDayThursday  = 8
-	MaintenanceDayFriday    = 16
-	MaintenanceDaySaturday  = 32
-	MaintenanceDaySunday    = 64
+	MaintenanceDayMonday    MaintenanceDayOfWeek = 1
+	MaintenanceDayTuesday   MaintenanceDayOfWeek = 2
+	MaintenanceDayWednesday MaintenanceDayOfWeek = 4
+	MaintenanceDayThursday  MaintenanceDayOfWeek = 8
+	MaintenanceDayFriday    MaintenanceDayOfWeek = 16
+	MaintenanceDaySaturday  MaintenanceDayOfWeek = 32
+	MaintenanceDaySunday    MaintenanceDayOfWeek = 64
 )
 
-// Maintenance monthly month bitmask values (`month`).
+// MaintenanceMonth is a bitmask of the months of a monthly time period (`month`),
+// e.g. MaintenanceMonthJanuary | MaintenanceMonthJuly.
+type MaintenanceMonth int
+
 const (
-	MaintenanceMonthJanuary   = 1
-	MaintenanceMonthFebruary  = 2
-	MaintenanceMonthMarch     = 4
-	MaintenanceMonthApril     = 8
-	MaintenanceMonthMay       = 16
-	MaintenanceMonthJune      = 32
-	MaintenanceMonthJuly      = 64
-	MaintenanceMonthAugust    = 128
-	MaintenanceMonthSeptember = 256
-	MaintenanceMonthOctober   = 512
-	MaintenanceMonthNovember  = 1024
-	MaintenanceMonthDecember  = 2048
-	MaintenanceMonthAll       = 4095
+	MaintenanceMonthJanuary   MaintenanceMonth = 1
+	MaintenanceMonthFebruary  MaintenanceMonth = 2
+	MaintenanceMonthMarch     MaintenanceMonth = 4
+	MaintenanceMonthApril     MaintenanceMonth = 8
+	MaintenanceMonthMay       MaintenanceMonth = 16
+	MaintenanceMonthJune      MaintenanceMonth = 32
+	MaintenanceMonthJuly      MaintenanceMonth = 64
+	MaintenanceMonthAugust    MaintenanceMonth = 128
+	MaintenanceMonthSeptember MaintenanceMonth = 256
+	MaintenanceMonthOctober   MaintenanceMonth = 512
+	MaintenanceMonthNovember  MaintenanceMonth = 1024
+	MaintenanceMonthDecember  MaintenanceMonth = 2048
+	MaintenanceMonthAll       MaintenanceMonth = 4095
 )
 
-// Maintenance monthly week selector values (`every` for monthly schedules).
+// Week of the month for MaintenanceTimePeriod.Every in monthly periods with DayOfWeek. Untyped, because
+// Every is a plain number of days or weeks in daily and weekly periods.
 const (
 	MaintenanceWeekFirst  = 1
 	MaintenanceWeekSecond = 2

@@ -201,7 +201,7 @@ func TestFetchedHostWithSelectsPassedBack(t *testing.T) {
 	if err != nil || len(hosts) != 1 || len(hosts[0].ParentTemplates) != 0 {
 		t.Fatalf("HostGet() = %+v, error %v; want 1 host without templates", hosts, err)
 	}
-	templates, err := client.TemplateGet(ctx, zabbix.TemplateGetParameters{GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput}, TemplateIDs: []string{want.TemplateID}})
+	templates, err := client.TemplateGet(ctx, zabbix.TemplateGetParams{GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput}, TemplateIDs: []string{want.TemplateID}})
 	if err != nil {
 		t.Fatalf("TemplateGet() error: %v", err)
 	}

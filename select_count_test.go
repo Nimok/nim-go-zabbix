@@ -31,7 +31,7 @@ func TestSelectCount(t *testing.T) {
 	// A proxy monitoring one host gives the proxy counts something to count.
 	const serverHost = "10084"
 	suffix := time.Now().Format("20060102150405.000000")
-	proxyResp, err := client.ProxyCreate(ctx, zabbix.ProxyCreateParameters{Proxy: zabbix.Proxy{Name: "test-select-count-" + suffix}})
+	proxyResp, err := client.ProxyCreate(ctx, []zabbix.Proxy{{Name: "test-select-count-" + suffix, OperatingMode: new(zabbix.ProxyOperatingModeActive)}})
 	if err != nil {
 		t.Fatalf("ProxyCreate() error: %v", err)
 	}
@@ -87,14 +87,14 @@ func TestSelectCount(t *testing.T) {
 		{"Template", "template.get", map[string]any{"templateids": templateIDs}, "templateid", "TemplateID",
 			[]count{{"DashboardsCount", "selectDashboards", "dashboards"}, {"DiscoveriesCount", "selectDiscoveries", "discoveries"},
 				{"DiscoveryRulesCount", "selectDiscoveryRules", "discoveryRules"}, {"GraphsCount", "selectGraphs", "graphs"},
-				{"HostsCount", "selectHosts", "hosts"}, {"HttpTestsCount", "selectHttpTests", "httpTests"},
+				{"HostsCount", "selectHosts", "hosts"}, {"HTTPTestsCount", "selectHttpTests", "httpTests"},
 				{"ItemsCount", "selectItems", "items"}, {"ParentTemplatesCount", "selectParentTemplates", "parentTemplates"},
-				{"TemplatesCount", "selectTemplates", "templates"}, {"TriggersCount", "selectTriggers", "triggers"}},
+				{"ChildTemplatesCount", "selectTemplates", "templates"}, {"TriggersCount", "selectTriggers", "triggers"}},
 			func() (any, error) {
-				return client.TemplateGet(ctx, zabbix.TemplateGetParameters{
+				return client.TemplateGet(ctx, zabbix.TemplateGetParams{
 					TemplateIDs:      templateIDs,
 					SelectDashboards: zabbix.SelectCount, SelectDiscoveries: zabbix.SelectCount, SelectDiscoveryRules: zabbix.SelectCount,
-					SelectGraphs: zabbix.SelectCount, SelectHosts: zabbix.SelectCount, SelectHttpTests: zabbix.SelectCount,
+					SelectGraphs: zabbix.SelectCount, SelectHosts: zabbix.SelectCount, SelectHTTPTests: zabbix.SelectCount,
 					SelectItems: zabbix.SelectCount, SelectParentTemplates: zabbix.SelectCount, SelectTemplates: zabbix.SelectCount,
 					SelectTriggers: zabbix.SelectCount,
 				})
@@ -119,7 +119,7 @@ func TestSelectCount(t *testing.T) {
 		{"Proxy", "proxy.get", map[string]any{"proxyids": []string{proxyID}}, "proxyid", "ProxyID",
 			[]count{{"AssignedHostsCount", "selectAssignedHosts", "assignedHosts"}, {"HostsCount", "selectHosts", "hosts"}},
 			func() (any, error) {
-				return client.ProxyGet(ctx, zabbix.ProxyGetParameters{
+				return client.ProxyGet(ctx, zabbix.ProxyGetParams{
 					ProxyIDs: []string{proxyID}, SelectAssignedHosts: zabbix.SelectCount, SelectHosts: zabbix.SelectCount})
 			}, map[string]int{proxyID + "/HostsCount": 1}},
 	}

@@ -42,8 +42,8 @@ func TestGetMaintenance(t *testing.T) {
 	// A fresh Zabbix has no maintenances, so create one with a host, a group and a tag
 	// for the select parameters to return.
 	now := time.Now().Unix()
-	resp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{
-		zabbix.Maintenance{
+	resp, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{
+		{
 			Name:            "Test Maintenance Get " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
@@ -99,6 +99,9 @@ func TestGetMaintenance(t *testing.T) {
 	if len(m.ReturnedHostGroups) != 1 || m.ReturnedHostGroups[0].GroupID != groupID {
 		t.Errorf("SelectHostGroups: hostgroups = %+v, want group %s", m.ReturnedHostGroups, groupID)
 	}
+	if len(m.HostGroups) != 1 || m.HostGroups[0].GroupID != groupID {
+		t.Errorf("SelectHostGroups: HostGroups = %+v, want group %s", m.HostGroups, groupID)
+	}
 	if len(m.Tags) != 1 || !hasTag(m.Tags, "service", zabbix.MaintenanceTagOperatorContains, "db") {
 		t.Errorf("SelectTags: tags = %+v, want [{Tag:service Operator:%d Value:db}]", m.Tags, zabbix.MaintenanceTagOperatorContains)
 	}
@@ -120,8 +123,8 @@ func TestUpdateMaintenance(t *testing.T) {
 	}
 
 	now := time.Now().Unix()
-	createResp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{
-		zabbix.Maintenance{
+	createResp, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{
+		{
 			Name:            "Test Maintenance Update " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
@@ -159,8 +162,8 @@ func TestUpdateMaintenance(t *testing.T) {
 	}()
 
 	updatedDescription := "after update"
-	_, err = client.MaintenanceUpdate(ctx, zabbix.MaintenanceUpdateParams{
-		zabbix.Maintenance{
+	_, err = client.MaintenanceUpdate(ctx, []zabbix.Maintenance{
+		{
 			MaintenanceID: createResp.MaintenanceIDs[0],
 			Description:   new(updatedDescription),
 		},
@@ -205,8 +208,8 @@ func TestDeleteMaintenance(t *testing.T) {
 	}
 
 	now := time.Now().Unix()
-	createResp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{
-		zabbix.Maintenance{
+	createResp, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{
+		{
 			Name:            "Test Maintenance Delete " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
@@ -297,8 +300,8 @@ func TestCreateMaintenance(t *testing.T) {
 	groupID := groups[0].GroupID
 
 	now := time.Now().Unix()
-	resp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{
-		zabbix.Maintenance{
+	resp, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{
+		{
 			Name:            "Test Maintenance Create " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
@@ -384,8 +387,8 @@ func TestMaintenanceTriggersAndEventNames(t *testing.T) {
 	targetID, otherID, unusedID := triggerIDs[0], triggerIDs[1], triggerIDs[2]
 
 	now := time.Now().Unix()
-	resp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{
-		zabbix.Maintenance{
+	resp, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{
+		{
 			Name:            "Test Maintenance Triggers " + time.Now().Format("20060102150405"),
 			ActiveSince:     now + 60,
 			ActiveTill:      now + 3600,
@@ -451,8 +454,8 @@ func TestMaintenanceTriggersAndEventNames(t *testing.T) {
 	}
 
 	// Update replaces the trigger list.
-	if _, err := client.MaintenanceUpdate(ctx, zabbix.MaintenanceUpdateParams{
-		zabbix.Maintenance{
+	if _, err := client.MaintenanceUpdate(ctx, []zabbix.Maintenance{
+		{
 			MaintenanceID: maintenanceID,
 			Triggers:      []zabbix.TriggerRef{{TriggerID: otherID}},
 		},
@@ -509,7 +512,7 @@ func sameEventNames(got, want []zabbix.MaintenanceEventName) bool {
 	return true
 }
 
-func hasTag(tags []zabbix.MaintenanceProblemTag, tag string, operator int, value string) bool {
+func hasTag(tags []zabbix.MaintenanceProblemTag, tag string, operator zabbix.MaintenanceTagOperator, value string) bool {
 	return slices.ContainsFunc(tags, func(t zabbix.MaintenanceProblemTag) bool {
 		return t.Tag == tag && t.Operator != nil && *t.Operator == operator && t.Value == value
 	})

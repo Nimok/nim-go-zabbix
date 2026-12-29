@@ -113,7 +113,7 @@ func TestMaintenanceTagOperatorEqualsIsStored(t *testing.T) {
 	}
 
 	now := time.Now().Unix()
-	resp, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{zabbix.Maintenance{
+	resp, err := client.MaintenanceCreate(ctx, []zabbix.Maintenance{{
 		Name:        "Test Maintenance Tag Equals " + time.Now().Format("20060102150405.000000"),
 		ActiveSince: now + 60,
 		ActiveTill:  now + 3600,
@@ -148,7 +148,7 @@ func TestMaintenanceTagOperatorEqualsIsStored(t *testing.T) {
 		t.Fatalf("expected 1 maintenance, got %d", len(maintenances))
 	}
 
-	want := map[string]int{"service": zabbix.MaintenanceTagOperatorEquals, "scope": zabbix.MaintenanceTagOperatorContains}
+	want := map[string]zabbix.MaintenanceTagOperator{"service": zabbix.MaintenanceTagOperatorEquals, "scope": zabbix.MaintenanceTagOperatorContains}
 	tags := maintenances[0].Tags
 	if len(tags) != len(want) {
 		t.Fatalf("tags = %+v, want %d tags", tags, len(want))

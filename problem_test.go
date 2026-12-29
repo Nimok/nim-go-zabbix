@@ -66,7 +66,7 @@ func TestProblemFilters(t *testing.T) {
 	}
 	hostID := hostResp.HostIDs[0]
 	defer client.HostDelete(ctx, hostResp.HostIDs)
-	itemResp, err := client.ItemCreate(ctx, zabbix.ItemCreateParams{Item: zabbix.Item{
+	itemResp, err := client.ItemCreate(ctx, []zabbix.Item{{
 		HostID: hostID, Name: "value", Key: "value",
 		Type: new(zabbix.ItemTypeTrapper), ValueType: new(zabbix.ItemValueTypeUnsigned),
 	}})
