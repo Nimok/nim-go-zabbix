@@ -145,8 +145,8 @@ func TestHostWritesLeaveOutReadOnlyFields(t *testing.T) {
 		if err := json.Unmarshal(sentParams(t, func(c Client) error { _, err := c.HostMassAdd(t.Context(), given); return err }), &sent); err != nil {
 			t.Fatal(err)
 		}
-		if got := sortedKeys(t, sent.Hosts[0]); !slices.Equal(got, settable) {
-			t.Errorf("sent the host fields %q\nwant %q", got, settable)
+		if got := sortedKeys(t, sent.Hosts[0]); !slices.Equal(got, []string{"hostid"}) {
+			t.Errorf("sent the host fields %q, want only hostid", got)
 		}
 		if got := sortedKeys(t, sent.Interfaces[0]); !slices.Equal(got, settableInterface) {
 			t.Errorf("sent the interface fields %q\nwant %q", got, settableInterface)
@@ -205,6 +205,37 @@ func TestHostSelectsHaveResultFields(t *testing.T) {
 			if !slices.Contains(results, key) {
 				t.Errorf("%s offers %s, but %s has no field for %q", tt.params.Name(), name, tt.result.Name(), key)
 			}
+		}
+	}
+}
+
+// TestHostUpdateRejectsForeignInterfaces checks that an interface of another host is reported. The
+// server deletes the interfaces of the updated host for it, without an error.
+func TestHostUpdateRejectsForeignInterfaces(t *testing.T) {
+	requests := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests++
+		w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"hostids":["1"]}}`))
+	}))
+	defer srv.Close()
+	client, err := NewClient(srv.URL, WithAPIToken("token"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		name string
+		i    HostInterface
+		ok   bool
+	}{
+		{"own", HostInterface{InterfaceID: "7", HostID: "1"}, true},
+		{"without its host", HostInterface{InterfaceID: "7"}, true},
+		{"copy", HostInterface{HostID: "2"}, true},
+		{"of another host", HostInterface{InterfaceID: "7", HostID: "2"}, false},
+	} {
+		requests = 0
+		_, err := client.HostUpdate(t.Context(), []Host{{HostID: "5"}, {HostID: "1", Interfaces: []HostInterface{tt.i}}})
+		if ok := err == nil; ok != tt.ok || (requests > 0) != tt.ok {
+			t.Errorf("%s: HostUpdate() error %v after %d requests, want success %v", tt.name, err, requests, tt.ok)
 		}
 	}
 }

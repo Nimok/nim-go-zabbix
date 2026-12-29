@@ -72,8 +72,8 @@ const (
 type HostMaintenanceStatus int
 
 const (
-	MaintenanceNone   HostMaintenanceStatus = 0
-	MaintenanceActive HostMaintenanceStatus = 1
+	HostMaintenanceStatusNone   HostMaintenanceStatus = 0
+	HostMaintenanceStatusActive HostMaintenanceStatus = 1
 )
 
 // ---------------------------

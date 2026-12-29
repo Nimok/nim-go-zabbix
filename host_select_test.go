@@ -196,7 +196,7 @@ func TestFetchedHostWithSelectsPassedBack(t *testing.T) {
 	if _, err := client.HostUpdate(ctx, []zabbix.Host{{HostID: copied.HostID, Templates: []zabbix.Template{}}}); err != nil {
 		t.Fatalf("HostUpdate() unlinking the templates: %v", err)
 	}
-	hosts, err := client.HostGet(ctx, zabbix.HostGetParams{GetParams: zabbix.GetParams{Output: []string{"hostid"}},
+	hosts, err := client.HostGet(ctx, zabbix.HostGetParams{GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput},
 		HostIDs: created.HostIDs, SelectItems: zabbix.SelectExtendedOutput, SelectParentTemplates: zabbix.SelectExtendedOutput})
 	if err != nil || len(hosts) != 1 || len(hosts[0].ParentTemplates) != 0 {
 		t.Fatalf("HostGet() = %+v, error %v; want 1 host without templates", hosts, err)

@@ -213,15 +213,22 @@ also be passed back, with these limits:
 
 - Get methods return empty lists as non-nil, so an update sends them too. Set the lists you don't mean to change to
   `nil`.
-- `HostUpdate` leaves the linked templates and host groups of a fetched host alone: `HostGet` returns them in
-  `ParentTemplates` and `HostGroups`, while create and update take them in `Templates` and `Groups`. To copy a host with
-  both, set `Templates` to `ParentTemplates` and `Groups` to `HostGroups` before calling `HostCreate`.
+- `HostGet` returns the linked templates and host groups in `ParentTemplates` and `HostGroups`, while create and update
+  take them in `Templates` and `Groups`. So `HostUpdate` leaves those of a fetched host alone, even if you change
+  `ParentTemplates` or `HostGroups`. To change them, set `Templates` or `Groups` to the complete new list: it replaces
+  the current one. `HostMassAdd` adds to it instead.
+- An `InterfaceID` is only valid on the host it came from. Clear it to copy an interface to another existing host.
 - Of a host created by low-level discovery, the server only lets `HostUpdate` change `Status`, `Description`, `Tags`,
   `Macros`, `Inventory` and `Templates`. It rejects any other field, even an unchanged one.
 - `ItemUpdate` rejects an item as `ItemGet` returns it, because it contains read-only fields such as `HostID` and
   `LastValue` ([#93](https://github.com/Nimok/nim-go-zabbix/issues/93)). Build a new `Item` instead.
 - `MaintenanceUpdate` rejects a maintenance fetched with `SelectHostGroups`, unless you set `ReturnedHostGroups` to
   `nil`. Fetch time periods with `SelectTimeperiods: zabbix.SelectExtendedOutput` if you pass them back.
+
+To copy a host, fetch it with the selects for everything the copy needs, set `Templates` to `ParentTemplates` and `Groups`
+to `HostGroups`, and pass it to `HostCreate` with a new `Host` and `Name`. Set the values of secret macros and the PSK
+again. The copy doesn't have the value maps, items, triggers, graphs and web scenarios of the host itself, nor inventory
+properties that `Inventory` has no field for.
 
 To change one macro of a host, get the host with `SelectMacros: zabbix.SelectExtendedOutput`, change that macro and pass the
 full list to `HostUpdate`; macros left out are deleted. The server never returns the value of a secret macro, so its

@@ -2,6 +2,7 @@ package zabbix
 
 import (
 	"context"
+	"fmt"
 	"slices"
 )
 
@@ -10,19 +11,27 @@ import (
 // In HostUpdate, a nil field is left unchanged. Fields that can be set to 0 or cleared are pointers:
 // Description: new("") clears the description. An empty, non-nil list clears the list: Tags: []Tag{}
 // removes every tag, and Interfaces: []HostInterface{} every interface. Groups can't be cleared: the
-// server rejects an empty list.
+// server rejects an empty list. A list that is set replaces the current one: Templates with one
+// template unlinks all others. Use HostMassAdd to add to the lists instead.
 //
 // The fields marked read-only are never sent, so a host from HostGet can be passed back. HostGet
 // returns the linked templates in ParentTemplates and the host groups in HostGroups, while create and
 // update take them in Templates and Groups. An update of a fetched host therefore leaves both as they
-// are. To copy a host with its templates and groups, set Templates to ParentTemplates and Groups to
-// HostGroups; only their IDs are sent.
+// are, even if you change ParentTemplates or HostGroups. To change them, set Templates or Groups to the
+// complete new list.
+//
+// To copy a host with its templates and groups, set Templates to ParentTemplates and Groups to
+// HostGroups; only their IDs are sent. Fetch the host with SelectInterfaces, SelectTags, SelectMacros
+// and SelectInventory too: what isn't fetched is missing from the copy. Set the values of secret macros
+// and the PSK again, because the server never returns them. A copy never has the value maps, items,
+// triggers, graphs and web scenarios of the host itself, nor inventory properties that Inventory has no
+// field for.
 //
 // Of a host that low-level discovery created (Flags is ObjectOriginDiscovered), the server only lets
 // HostUpdate change Status, Description, Tags, Macros, Inventory and Templates. It rejects any other
 // field, even when the value is the same, so don't pass such a host back as a whole.
 type Host struct {
-	HostID            string                `json:"hostid,omitempty"`             // ID of the host (read-only; required for update operations)
+	HostID            string                `json:"hostid,omitempty"`             // ID of the host; required for update operations, ignored by HostCreate
 	Host              string                `json:"host,omitempty"`               // Technical name of the host (required for create operations)
 	Description       *string               `json:"description,omitempty"`        // Description of the host
 	Flags             ObjectOrigin          `json:"flags,omitempty"`              // Origin of the host: ObjectOriginPlain or ObjectOriginDiscovered (read-only)
@@ -32,7 +41,7 @@ type Host struct {
 	IPMIPrivilege     IPMIPrivilege         `json:"ipmi_privilege,omitempty"`     // IPMI privilege level, e.g. IPMIPrivilegeAdmin; the server default is IPMIPrivilegeUser
 	IPMIUsername      *string               `json:"ipmi_username,omitempty"`      // IPMI username
 	MaintenanceFrom   int64                 `json:"maintenance_from,omitempty"`   // Starting time of the effective maintenance (read-only)
-	MaintenanceStatus HostMaintenanceStatus `json:"maintenance_status,omitempty"` // MaintenanceNone or MaintenanceActive (read-only)
+	MaintenanceStatus HostMaintenanceStatus `json:"maintenance_status,omitempty"` // HostMaintenanceStatusNone or HostMaintenanceStatusActive (read-only)
 	MaintenanceType   MaintenanceType       `json:"maintenance_type,omitempty"`   // Effective maintenance type, e.g. MaintenanceTypeNoData (read-only)
 	MaintenanceID     string                `json:"maintenanceid,omitempty"`      // ID of the maintenance currently in effect on the host (read-only)
 	Name              string                `json:"name,omitempty"`               // Visible name of the host (defaults to 'host' property value)
@@ -49,15 +58,15 @@ type Host struct {
 	ActiveAvailable   Availability          `json:"active_available,omitempty"`   // Availability of active checks, e.g. AvailabilityAvailable (read-only)
 	AssignedProxyID   string                `json:"assigned_proxyid,omitempty"`   // ID of the proxy assigned by Zabbix server if monitored by a proxy group (read-only)
 	Interfaces        []HostInterface       `json:"interfaces,omitzero"`          // Interfaces associated with the host
-	Groups            []HostGroup           `json:"groups,omitzero"`              // Host groups to set on create or update; only GroupID is sent (write-only: HostGet fills HostGroups; required for create operations)
-	HostGroups        []HostGroup           `json:"hostgroups,omitempty"`         // Host groups the host belongs to, as returned by host.get with SelectHostGroups (read-only)
+	Groups            []HostGroup           `json:"groups,omitzero"`              // Host groups to set on create, or to replace the current ones with on update; only GroupID is sent (write-only: HostGet fills HostGroups; required for create operations)
+	HostGroups        []HostGroup           `json:"hostgroups,omitempty"`         // Host groups the host belongs to, as returned by host.get with SelectHostGroups (read-only: change Groups instead)
 	Tags              []Tag                 `json:"tags,omitzero"`                // Tags associated with the host; HostGet fills them with SelectTags
-	Templates         []Template            `json:"templates,omitzero"`           // Templates to link on create or update; only TemplateID is sent (write-only: HostGet fills ParentTemplates)
+	Templates         []Template            `json:"templates,omitzero"`           // Templates to link on create, or to replace the current ones with on update; only TemplateID is sent (write-only: HostGet fills ParentTemplates)
 	Macros            []Macro               `json:"macros,omitzero"`              // User macros created for the host
 	Inventory         *Inventory            `json:"inventory,omitempty"`          // Inventory properties of the host
 
 	// Returned by host.get when the matching Select* parameter is set (read-only)
-	ParentTemplates []Template          `json:"parentTemplates,omitempty"` // SelectParentTemplates: the templates linked to the host
+	ParentTemplates []Template          `json:"parentTemplates,omitempty"` // SelectParentTemplates: the templates linked to the host; change Templates instead
 	Items           []Item              `json:"items,omitempty"`           // SelectItems
 	Triggers        []Trigger           `json:"triggers,omitempty"`        // SelectTriggers
 	Graphs          []Graph             `json:"graphs,omitempty"`          // SelectGraphs
@@ -144,7 +153,7 @@ type HostGetParams struct {
 }
 
 type HostMassAddParams struct {
-	Hosts      []Host          `json:"hosts"`            // set only HostID: the server rejects the other settable fields
+	Hosts      []Host          `json:"hosts"`            // the hosts to add to; only HostID is sent
 	Groups     []HostGroup     `json:"groups,omitempty"` // only GroupID is sent
 	Interfaces []HostInterface `json:"interfaces,omitempty"`
 	Macros     []Macro         `json:"macros,omitempty"`
@@ -164,11 +173,11 @@ type HostUpdateResponse struct {
 }
 
 type HostMassAddResponse struct {
-	HostIDs []string `json:"hostids"` // IDs of the created hosts
+	HostIDs []string `json:"hostids"` // IDs of the hosts that were given
 }
 
 // withoutReadOnly clears the fields only HostGet fills. The server doesn't ignore them all: it stores,
-// for example, the flags and maintenance status it is sent, and HostMassAdd rejects every one.
+// for example, the flags and maintenance status it is sent.
 func (h Host) withoutReadOnly() Host {
 	h.Flags, h.ActiveAvailable, h.AssignedProxyID = 0, 0, ""
 	h.MaintenanceID, h.MaintenanceStatus, h.MaintenanceType, h.MaintenanceFrom = "", 0, 0, 0
@@ -250,11 +259,28 @@ func (z *zabbixClient) HostDelete(ctx context.Context, params []string) (*HostDe
 	return &result, nil
 }
 
+// foreignInterface returns an error if an interface has the ID of an interface of another host. The
+// server doesn't report that: it skips the interface and deletes the host's own.
+func (h Host) foreignInterface() error {
+	for _, i := range h.Interfaces {
+		if i.InterfaceID != "" && i.HostID != "" && i.HostID != h.HostID {
+			return fmt.Errorf("host %q: interface %q belongs to host %q; clear its InterfaceID to add a copy of it", h.HostID, i.InterfaceID, i.HostID)
+		}
+	}
+	return nil
+}
+
 // HostUpdate changes the hosts in one request and returns their IDs in the order given. If one of
 // them is rejected, none is changed.
+//
+// It returns an error, and sends nothing, if an interface has an InterfaceID and the HostID of another
+// host.
 func (z *zabbixClient) HostUpdate(ctx context.Context, params []Host) (*HostUpdateResponse, error) {
 	hosts := make([]Host, len(params))
 	for i, h := range params {
+		if err := h.foreignInterface(); err != nil {
+			return nil, err
+		}
 		hosts[i] = h.forWrite()
 	}
 
@@ -286,10 +312,11 @@ func (z *zabbixClient) HostCount(ctx context.Context, params HostGetParams) (int
 	return z.count(ctx, "host.get", params)
 }
 
+// HostMassAdd adds groups, interfaces, macros and templates to the hosts. It keeps what they already have.
 func (z *zabbixClient) HostMassAdd(ctx context.Context, params HostMassAddParams) (*HostMassAddResponse, error) {
 	params.Hosts = slices.Clone(params.Hosts)
 	for i, h := range params.Hosts {
-		params.Hosts[i] = h.withoutReadOnly()
+		params.Hosts[i] = Host{HostID: h.HostID} // the server rejects every other property
 	}
 	params.Groups = groupIDsOnly(params.Groups)
 	params.Templates = templateIDsOnly(params.Templates)

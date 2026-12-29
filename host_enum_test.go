@@ -62,7 +62,7 @@ func TestHostEnums(t *testing.T) {
 			want.TLSConnect != 0 && (g.TLSConnect != want.TLSConnect || g.TLSAccept != want.TLSAccept) {
 			t.Errorf("after HostUpdate(%+v), HostGet() returned %+v", want, g)
 		}
-		if g.Flags != zabbix.ObjectOriginPlain || g.MaintenanceStatus != zabbix.MaintenanceNone || g.ActiveAvailable != zabbix.AvailabilityUnknown {
+		if g.Flags != zabbix.ObjectOriginPlain || g.MaintenanceStatus != zabbix.HostMaintenanceStatusNone || g.ActiveAvailable != zabbix.AvailabilityUnknown {
 			t.Errorf("new host has flags %d, maintenance status %d and availability %d, want all 0", g.Flags, g.MaintenanceStatus, g.ActiveAvailable)
 		}
 	}

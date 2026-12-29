@@ -93,9 +93,10 @@ const (
 // HostInterface represents a host interface in Zabbix.
 //
 // The fields marked read-only are never sent, so an interface from HostInterfaceGet can be passed back.
+// Its InterfaceID is only valid on the host it came from: clear it to copy the interface to another host.
 // Available, DisableUntil, Error and ErrorsFrom are the server's polling status.
 type HostInterface struct {
-	InterfaceID  string           `json:"interfaceid,omitempty"`   // Read-only; required for update operations
+	InterfaceID  string           `json:"interfaceid,omitempty"`   // Required for update operations
 	HostID       string           `json:"hostid"`                  // Required for create operations
 	Type         InterfaceType    `json:"type"`                    // Required for create operations
 	IP           string           `json:"ip"`                      // Required for create operations

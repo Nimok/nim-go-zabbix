@@ -26,7 +26,7 @@ func TestHostEnumDecoding(t *testing.T) {
 	}
 	h := hosts[0]
 	if h.Flags != ObjectOriginDiscovered || *h.Status != HostStatusUnmonitored || *h.InventoryMode != InventoryDisabled ||
-		*h.IPMIAuthType != IPMIAuthDefault || h.IPMIPrivilege != IPMIPrivilegeAdmin || h.MaintenanceStatus != MaintenanceActive ||
+		*h.IPMIAuthType != IPMIAuthDefault || h.IPMIPrivilege != IPMIPrivilegeAdmin || h.MaintenanceStatus != HostMaintenanceStatusActive ||
 		h.MaintenanceType != MaintenanceTypeNoData || *h.MonitoredBy != MonitoredByProxyGroup ||
 		h.ActiveAvailable != AvailabilityUnavailable || h.TLSAccept != TLSPSK|TLSCert {
 		t.Errorf("HostGet() decoded %+v", h)
