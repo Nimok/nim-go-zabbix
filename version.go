@@ -93,8 +93,8 @@ func (c *zabbixClient) APIInfoVersion(ctx context.Context) (string, error) {
 	return result, nil
 }
 
-// ServerVersion returns the Zabbix version detected by the last successful call
-// to Authenticate. It is the zero Version before then.
+// ServerVersion returns the Zabbix version last detected by Authenticate, also if the login or
+// token check after the detection failed. It is the zero Version before then.
 func (c *zabbixClient) ServerVersion() Version {
 	c.versionLock.RLock()
 	defer c.versionLock.RUnlock()

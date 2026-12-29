@@ -5,6 +5,9 @@ import "context"
 type LogoutSuccess bool
 
 func (z *zabbixClient) Logout(ctx context.Context) (LogoutSuccess, error) {
+	if z.apiToken != "" {
+		return true, nil
+	}
 
 	var result LogoutSuccess
 	params := []string{}

@@ -19,16 +19,25 @@ type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
+// jsonResponse returns a JSON-RPC response with member, its result or error.
+func jsonResponse(member string) *http.Response {
+	return &http.Response{StatusCode: http.StatusOK, Header: http.Header{},
+		Body: io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","id":1,` + member + `}`))}
+}
+
 // newRefresherClient returns a client on an in-memory server that counts the refreshes, for use with
-// synctest: each Authenticate with an API token is one request.
+// synctest: each Authenticate sends one apiinfo.version.
 func newRefresherClient(t *testing.T, opts ...ClientOption) (Client, *atomic.Int64) {
 	t.Helper()
 	var refreshes atomic.Int64
 	client, err := NewClient("http://zabbix.test", append([]ClientOption{WithAPIToken("t"),
-		WithHTTPClient(&http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
-			refreshes.Add(1)
-			return &http.Response{StatusCode: http.StatusOK, Header: http.Header{},
-				Body: io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","result":"8.0.0","id":1}`))}, nil
+		WithHTTPClient(&http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			body, _ := io.ReadAll(r.Body)
+			if bytes.Contains(body, []byte(`"apiinfo.version"`)) {
+				refreshes.Add(1)
+				return jsonResponse(`"result":"8.0.0"`), nil
+			}
+			return jsonResponse(`"result":{"userid":"1"}`), nil
 		})})}, opts...)...)
 	if err != nil {
 		t.Fatal(err)

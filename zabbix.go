@@ -57,8 +57,11 @@ func (e *APIError) Is(target error) bool {
 
 type Client interface {
 	// Authenticate detects the Zabbix server version (see ServerVersion) and then logs in,
-	// or with an API token, starts using that token. A failed version detection fails the
+	// or with an API token, checks that token. A failed version detection fails the
 	// call. The token refresher calls it again, which also picks up a server upgrade.
+	//
+	// With an API token, it returns the server's error if the token doesn't exist, is disabled
+	// or has expired. The client keeps using the token, so calls work again once the token does.
 	//
 	// With a username and password, a client that still has a live session keeps it (and
 	// extends it) instead of logging in again, so repeated calls don't leave sessions open
@@ -68,7 +71,8 @@ type Client interface {
 	Authenticate(ctx context.Context) error
 
 	// StartTokenRefresher calls Authenticate every refreshInterval in the background, until
-	// StopTokenRefresher is called. Errors go to the callback set with WithErrorCallback.
+	// StopTokenRefresher is called. Errors, e.g. that an API token has stopped working, go to the
+	// callback set with WithErrorCallback.
 	//
 	// It returns an error if refreshInterval isn't positive, and ErrTokenRefresherRunning if the
 	// refresher is already running; to change the interval, stop it first.
@@ -134,6 +138,9 @@ type Client interface {
 	TrendGet(ctx context.Context, params TrendGetParams) ([]Trend, error)
 	TrendCount(ctx context.Context, params TrendGetParams) (int, error)
 
+	// Logout ends the client's session on the server. A running token refresher logs in again at
+	// its next tick, so stop it first. With an API token there is no session to end: Logout
+	// returns true without calling the server, and the client can still be used.
 	Logout(ctx context.Context) (LogoutSuccess, error)
 }
 
