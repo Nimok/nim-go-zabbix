@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"slices"
 	"testing"
@@ -228,13 +229,20 @@ func (a *rawAPI) createTemplate(t *testing.T, params map[string]any) string {
 
 func (a *rawAPI) call(t *testing.T, method string, params, result any) {
 	t.Helper()
+	if err := a.try(method, params, result); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// try is call for requests that may fail.
+func (a *rawAPI) try(method string, params, result any) error {
 	body, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "method": method, "params": params, "id": 1})
 	if err != nil {
-		t.Fatal(err)
+		return err
 	}
 	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
-		t.Fatal(err)
+		return err
 	}
 	req.Header.Set("Content-Type", "application/json-rpc")
 	if a.token != "" {
@@ -242,7 +250,7 @@ func (a *rawAPI) call(t *testing.T, method string, params, result any) {
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		t.Fatalf("%s: %v", method, err)
+		return fmt.Errorf("%s: %w", method, err)
 	}
 	defer resp.Body.Close()
 
@@ -254,14 +262,15 @@ func (a *rawAPI) call(t *testing.T, method string, params, result any) {
 		} `json:"error"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
-		t.Fatalf("%s: decode: %v", method, err)
+		return fmt.Errorf("%s: decode: %w", method, err)
 	}
 	if out.Error != nil {
-		t.Fatalf("%s: %s %s", method, out.Error.Message, out.Error.Data)
+		return fmt.Errorf("%s: %s %s", method, out.Error.Message, out.Error.Data)
 	}
 	if result != nil {
 		if err := json.Unmarshal(out.Result, result); err != nil {
-			t.Fatalf("%s: decode result: %v", method, err)
+			return fmt.Errorf("%s: decode result: %w", method, err)
 		}
 	}
+	return nil
 }

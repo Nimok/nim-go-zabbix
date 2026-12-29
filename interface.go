@@ -1,6 +1,9 @@
 package zabbix
 
-import "context"
+import (
+	"context"
+	"slices"
+)
 
 // InterfaceType represents the type of interface.
 type InterfaceType int
@@ -88,6 +91,9 @@ const (
 )
 
 // HostInterface represents a host interface in Zabbix.
+//
+// Available, DisableUntil, Error and ErrorsFrom are the server's polling status. The server rejects
+// them in every write, so they're never sent and an interface from HostInterfaceGet can be passed back.
 type HostInterface struct {
 	InterfaceID  string           `json:"interfaceid,omitempty"`   // Read-only; required for update operations
 	HostID       string           `json:"hostid"`                  // Required for create operations
@@ -126,6 +132,22 @@ type InterfaceDetails struct {
 	AuthProtocol   *AuthProtocol  `json:"authprotocol,omitempty"`    // SNMPv3 only
 	PrivProtocol   *PrivProtocol  `json:"privprotocol,omitempty"`    // SNMPv3 only
 	ContextName    *string        `json:"contextname,omitempty"`     // SNMPv3 only
+}
+
+// withoutStatus clears the read-only polling status, which the server rejects.
+func (i HostInterface) withoutStatus() HostInterface {
+	i.Available, i.DisableUntil, i.Error, i.ErrorsFrom = 0, 0, "", 0
+	return i
+}
+
+// interfacesWithoutStatus returns interfaces without their polling status. A nil list stays nil and
+// an empty one stays empty: in HostUpdate they mean "unchanged" and "delete all".
+func interfacesWithoutStatus(interfaces []HostInterface) []HostInterface {
+	interfaces = slices.Clone(interfaces)
+	for i := range interfaces {
+		interfaces[i] = interfaces[i].withoutStatus()
+	}
+	return interfaces
 }
 
 type HostInterfaceGetParams struct {
@@ -181,7 +203,7 @@ func (z *zabbixClient) HostInterfaceCreate(ctx context.Context, params HostInter
 
 	var result HostInterfaceCreateResponse
 
-	err := z.makeRequest(ctx, "hostinterface.create", params, &result)
+	err := z.makeRequest(ctx, "hostinterface.create", params.withoutStatus(), &result)
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +224,7 @@ func (z *zabbixClient) HostInterfaceUpdate(ctx context.Context, params HostInter
 
 	var result HostInterfaceUpdateResponse
 
-	err := z.makeRequest(ctx, "hostinterface.update", params, &result)
+	err := z.makeRequest(ctx, "hostinterface.update", params.withoutStatus(), &result)
 	if err != nil {
 		return nil, err
 	}

@@ -53,8 +53,8 @@ func TestHostCreateAndDelete(t *testing.T) {
 		Macros: []zabbix.Macro{
 			{
 				Macro:       "{$MACRO_NAME}",
-				Value:       "macro value",
-				Description: "Test macro",
+				Value:       new("macro value"),
+				Description: new("Test macro"),
 			},
 		},
 	}
@@ -122,8 +122,8 @@ func TestHostCreateAndUpdate(t *testing.T) {
 		Macros: []zabbix.Macro{
 			{
 				Macro:       "{$MACRO_NAME}",
-				Value:       "macro value",
-				Description: "Test macro",
+				Value:       new("macro value"),
+				Description: new("Test macro"),
 			},
 		},
 	}
@@ -210,8 +210,8 @@ func TestHostCreateFailMissingPort(t *testing.T) {
 		Macros: []zabbix.Macro{
 			{
 				Macro:       "{$MACRO_NAME}",
-				Value:       "macro value",
-				Description: "Test macro",
+				Value:       new("macro value"),
+				Description: new("Test macro"),
 			},
 		},
 	}
@@ -339,7 +339,7 @@ func TestHostCreateMonitoredByProxy(t *testing.T) {
 		Macros: []zabbix.Macro{
 			{
 				Macro: "{$SNMP_COMMUNITY}",
-				Value: community,
+				Value: new(community),
 			},
 		},
 		MonitoredBy: &monitoredBy,
@@ -419,8 +419,8 @@ func TestHostCreateAndMassAdd(t *testing.T) {
 		Macros: []zabbix.Macro{
 			{
 				Macro:       "{$MACRO_NAME}",
-				Value:       "macro value",
-				Description: "Test macro",
+				Value:       new("macro value"),
+				Description: new("Test macro"),
 			},
 		},
 	}
@@ -451,8 +451,8 @@ func TestHostCreateAndMassAdd(t *testing.T) {
 		Macros: []zabbix.Macro{
 			{
 				Macro:       "{$MACRO_NAME}",
-				Value:       "macro value",
-				Description: "Test macro",
+				Value:       new("macro value"),
+				Description: new("Test macro"),
 			},
 		},
 	}
@@ -471,12 +471,12 @@ func TestHostCreateAndMassAdd(t *testing.T) {
 		Macros: []zabbix.Macro{
 			{
 				Macro: "{$TEST1}",
-				Value: "MACROTEST1",
+				Value: new("MACROTEST1"),
 			},
 			{
 				Macro:       "{$TEST2}",
-				Value:       "MACROTEST2",
-				Description: "Test macro 2",
+				Value:       new("MACROTEST2"),
+				Description: new("Test macro 2"),
 			},
 		},
 	})
