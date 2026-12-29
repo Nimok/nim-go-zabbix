@@ -147,7 +147,14 @@ after the upgrade. A user with such a role can still log in, but every call then
 
 ## Running the tests
 
-The tests are integration tests and need a running Zabbix. With Docker running:
+The unit tests run without a Zabbix server:
+
+```
+go test ./...       # or: make test-unit
+```
+
+The integration tests are behind the `integration` build tag and need a running Zabbix.
+With Docker running:
 
 ```
 make test-integration                     # fresh Zabbix 7.2, run all tests, tear down
@@ -158,7 +165,7 @@ To iterate on a single test, keep the stack up:
 
 ```
 make zabbix-up ZABBIX_VERSION=7.4   # fresh, empty DB; waits until the API accepts logins
-go test -run TestHostGet ./...      # or run from your IDE
+go test -tags integration -run TestHostGet ./...   # or run from your IDE (add -tags integration)
 make zabbix-down
 ```
 

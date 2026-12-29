@@ -7,12 +7,12 @@ export TESTING_ZABBIX_USER ?= Admin
 export TESTING_ZABBIX_PASS ?= zabbix
 export TESTING_ZABBIX_VERSION ?= $(ZABBIX_VERSION)
 
-.PHONY: test test-integration zabbix-up zabbix-down zabbix-logs zabbix-logs-once
+.PHONY: test test-unit test-integration zabbix-up zabbix-down zabbix-logs zabbix-logs-once
 
 # Fresh Zabbix, run the tests, tear down (also on failure).
 # make test-integration ZABBIX_VERSION=8.0
 test-integration: zabbix-up
-	@status=0; go test ./... -v -count=1 || status=$$?; \
+	@status=0; go test ./... -v -count=1 -tags integration || status=$$?; \
 	$(MAKE) --no-print-directory zabbix-down; exit $$status
 
 # Start a fresh Zabbix (empty DB) and wait until the API accepts logins.
@@ -29,6 +29,10 @@ zabbix-logs:
 
 # Run the tests against an already running Zabbix (make zabbix-up first).
 test:
+	go test ./... -count=1 -tags integration
+
+# Run only the unit tests; no Zabbix needed.
+test-unit:
 	go test ./... -count=1
 
 zabbix-logs-once:
