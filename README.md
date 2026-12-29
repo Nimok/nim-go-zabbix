@@ -1,10 +1,9 @@
 # nim-go-zabbix
 
-
 ## Overview
 
-GO package that enables easy integration with Zabbix API v7.
-Made to be useful in both long running applications and scripts.
+Go package that enables easy integration with the Zabbix API, for Zabbix 7.0 to 8.0.
+Made to be useful in both long-running applications and scripts.
 
 ## Install
 
@@ -14,33 +13,58 @@ go get github.com/nimok/nim-go-zabbix
 
 Requires Go 1.26 or later.
 
-Optional fields where the zero value is meaningful (e.g. `Item.Type`) are pointers. Set them with the built-in
-`new`, e.g. `zabbix.Item{Type: new(zabbix.ItemTypeZabbixAgent)}`. The older `zabbix.Ptr` helper is deprecated.
-
-Update methods leave unset fields unchanged. To clear a text field, set it to `new("")`; to clear a list, set it to an
-empty list (a `nil` list is unset). The server rejects an empty list where at least one entry is required, e.g.
-`Host.Groups` and `Maintenance.TimePeriods`.
+## Quickstart
 
 ```go
-_, err := client.ItemUpdate(ctx, zabbix.ItemUpdateParams{Item: zabbix.Item{
-    ItemID:        "51066",
-    Description:   new(""),                          // clear
-    RequestMethod: new(zabbix.ItemRequestMethodGET), // set back to 0
-    Tags:          []zabbix.Tag{},                   // remove all tags
-}})
+package main
+
+import (
+	"context"
+	"log"
+
+	zabbix "github.com/nimok/nim-go-zabbix"
+)
+
+func main() {
+	// Create context for usage in requests
+	ctx := context.Background()
+
+	// Create client with username/password as authentication method
+	client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
+		zabbix.WithUserPass("bestUsername", "excellentPassword"))
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Login
+	err = client.Authenticate(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Get hosts with a filter
+	hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{
+		GetParameters: zabbix.GetParameters{
+			Filter: map[string]any{"host": "Zabbix server"},
+			Output: zabbix.SelectExtendedOutput,
+		},
+	})
+	if err != nil {
+		log.Println(err)
+	}
+
+	// Do something with your host/hosts
+	for _, host := range hosts {
+		log.Println(host.HostID)
+	}
+
+	// End the session (not for a client with an API token)
+	_, err = client.Logout(ctx)
+	if err != nil {
+		log.Println(err)
+	}
+}
 ```
-
-Get methods return empty lists as non-nil, so passing an object back to an update sends them too. Set the lists you
-don't mean to change to `nil`, or build a new object with only the ID and the fields to change. Otherwise the server
-can reject the update, e.g. when an item inherited from a template is sent with `Preprocessing`.
-
-To change one macro of a host, get the host with `SelectMacros: zabbix.SelectExtendedOutput`, change that macro and pass the
-full list to `HostUpdate`; macros left out are deleted. The server never returns the value of a secret macro, so its
-`Value` is `nil`. The secret is kept if you leave the macro's `HostMacroID` and `Type` as they are. If you change the
-`Type`, set a new `Value` too: changing it to text without one erases the secret, without an error.
-
-A `HostMacroID` is only valid on the host it came from. To copy macros to another existing host, clear it and give
-secret macros a `Value`.
 
 ## Features
 
@@ -64,6 +88,10 @@ if err != nil {
     log.Fatal(err)
 }
 ```
+
+Call `Authenticate` with either method before other calls. With an API token it doesn't check the token, so a wrong
+token fails at the first call after it. Don't call `Logout` with an API token: there is no session to end, and the
+server returns an error ([#96](https://github.com/Nimok/nim-go-zabbix/issues/96)).
 
 Keeps a login session alive in a long-running application by refreshing it at an interval. The refresher logs in
 again if the session has ended.
@@ -147,10 +175,63 @@ n, err := client.ItemCount(ctx, zabbix.ItemGetParams{HostIDs: []string{"10084"}}
 A select parameter set to `zabbix.SelectCount` returns the number of related objects in the result's count
 field instead, e.g. `SelectInterfaces: zabbix.SelectCount` fills `Host.InterfacesCount`.
 
+## Setting and updating fields
+
+Optional fields where the zero value is meaningful (e.g. `Item.Type`) are pointers. Set them with the built-in
+`new`, e.g. `zabbix.Item{Type: new(zabbix.ItemTypeZabbixAgent)}`. The older `zabbix.Ptr` helper is deprecated.
+
+Update methods leave unset fields unchanged. To clear a text field, set it to `new("")`; to clear a list, set it to an
+empty list (a `nil` list is unset). The server rejects an empty list where at least one entry is required, e.g.
+`Host.Groups` and `Maintenance.TimePeriods`.
+
+```go
+_, err := client.ItemUpdate(ctx, zabbix.ItemUpdateParams{Item: zabbix.Item{
+    ItemID:        "51066",
+    Description:   new(""),                          // clear
+    RequestMethod: new(zabbix.ItemRequestMethodGET), // set back to 0
+    Tags:          []zabbix.Tag{},                   // remove all tags
+}})
+```
+
+The safest update is a new object with only the ID and the fields to change, as above. An object from a Get method can
+also be passed back, with these limits:
+
+- Get methods return empty lists as non-nil, so an update sends them too. Set the lists you don't mean to change to
+  `nil`.
+- `ItemUpdate` rejects an item as `ItemGet` returns it, because it contains read-only fields such as `HostID` and
+  `LastValue` ([#93](https://github.com/Nimok/nim-go-zabbix/issues/93)). Build a new `Item` instead.
+- `MaintenanceUpdate` rejects a maintenance fetched with `SelectHostGroups`, unless you set `ReturnedHostGroups` to
+  `nil`. Fetch time periods with `SelectTimeperiods: zabbix.SelectExtendedOutput` if you pass them back.
+
+To change one macro of a host, get the host with `SelectMacros: zabbix.SelectExtendedOutput`, change that macro and pass the
+full list to `HostUpdate`; macros left out are deleted. The server never returns the value of a secret macro, so its
+`Value` is `nil`. The secret is kept if you leave the macro's `HostMacroID` and `Type` as they are. If you change the
+`Type`, set a new `Value` too: changing it to text without one erases the secret, without an error.
+
+A `HostMacroID` is only valid on the host it came from. To copy macros to another existing host, clear it and give
+secret macros a `Value`.
+
+## Supported API methods
+
+| Zabbix API | Client methods |
+|---|---|
+| `apiinfo` | `APIInfoVersion` |
+| `history` | `HistoryGet`, `HistoryCount`, `HistoryClear`, `HistoryPush` |
+| `host` | `HostGet`, `HostCount`, `HostCreate`, `HostUpdate`, `HostDelete`, `HostMassAdd` |
+| `hostgroup` | `HostgroupGet`, `HostgroupCount` |
+| `hostinterface` | `HostInterfaceGet`, `HostInterfaceCount`; before Zabbix 8.0 also `HostInterfaceCreate`, `HostInterfaceUpdate`, `HostInterfaceDelete` |
+| `item` | `ItemGet`, `ItemCount`, `ItemCreate`, `ItemUpdate`, `ItemDelete` |
+| `maintenance` | `MaintenanceGet`, `MaintenanceCount`, `MaintenanceCreate`, `MaintenanceUpdate`, `MaintenanceDelete` |
+| `problem` | `ProblemGet`, `ProblemCount` |
+| `proxy` | `ProxyGet`, `ProxyCount`, `ProxyCreate`, `ProxyDelete` |
+| `template` | `TemplateGet`, `TemplateCount` |
+| `token` | `TokenCreate`, `TokenGenerate`, `TokenDelete` |
+| `trend` | `TrendGet`, `TrendCount` |
+| `user` | `Authenticate`, `Logout` |
+
 ## Supported Zabbix versions
 
-CI runs the integration tests against Zabbix 7.0, 7.2, 7.4 and 8.0. Support for 8.0 is in progress, tracked in
-[#46](https://github.com/Nimok/nim-go-zabbix/issues/46).
+CI runs the integration tests against Zabbix 7.0, 7.2, 7.4 and 8.0.
 
 Zabbix 8.0 removed the `hostinterface` write methods, so `HostInterfaceCreate`, `HostInterfaceUpdate` and
 `HostInterfaceDelete` return `zabbix.ErrMethodRemoved` there. Manage interfaces through the host instead; this works
@@ -167,84 +248,9 @@ after the upgrade. A user with such a role can still log in, but every call then
 (Users → User roles), or set the role's `rules.api.access` to 1 through `role.update`. Also new in 8.0: an API
 "Allow list" with no methods denies every method; before 8.0 it allowed all of them.
 
-## Running the tests
+## Contributing
 
-The tests are integration tests and need a running Zabbix. With Docker running:
-
-```
-make test-integration                     # fresh Zabbix 7.2, run all tests, tear down
-make test-integration ZABBIX_VERSION=8.0  # same, against another version
-```
-
-To iterate on a single test, keep the stack up:
-
-```
-make zabbix-up ZABBIX_VERSION=7.4   # fresh, empty DB; waits until the API accepts logins
-go test -run TestHostGet ./...      # or run from your IDE
-make zabbix-down
-```
-
-The stack's database is on tmpfs, so `zabbix-up` always starts clean and switching versions
-(downgrades included) just works. The frontend is on http://localhost:8282 (Admin / zabbix).
-The tests default to that instance; set `TESTING_ZABBIX_URL`, `TESTING_ZABBIX_USER` and
-`TESTING_ZABBIX_PASS` (or put them in a `.env` file) to point them elsewhere. Set
-`TESTING_ZABBIX_VERSION=8.0` to also assert the server's version (`make` does this for you).
-
-## Quickstart
-
-```go 
-package main
-
-import (
-	"context"
-	"log"
-
-	zabbix "github.com/nimok/nim-go-zabbix"
-)
-
-func main() {
-	// Create context for usage in requests
-	ctx := context.Background()
-
-	// Create client with username/password as authentication method
-	client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
-		zabbix.WithUserPass("bestUsername", "excellentPassword"))
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	// Login
-	err = client.Authenticate(ctx)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	// Setup filter based GET
-	filter := make(map[string]any, 0)
-	filter["host"] = "Zabbix server"
-
-	hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{
-		GetParameters: zabbix.GetParameters{
-			Filter: filter,
-			Output: "extend",
-		},
-	})
-	if err != nil {
-		log.Println(err)
-	}
-
-	// Do something with your host/hosts
-	for _, host := range hosts {
-		log.Println(host.HostID)
-	}
-
-	_, err = client.Logout(ctx)
-	if err != nil {
-		log.Println(err)
-	}
-}
-
-```
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to run the tests.
 
 ## License
 
