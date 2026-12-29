@@ -90,10 +90,10 @@ type Client interface {
 	APIInfoVersion(ctx context.Context) (string, error)
 	ServerVersion() Version
 
-	HostGet(ctx context.Context, params HostGetParameters) ([]Host, error)
-	HostCount(ctx context.Context, params HostGetParameters) (int, error)
+	HostGet(ctx context.Context, params HostGetParams) ([]Host, error)
+	HostCount(ctx context.Context, params HostGetParams) (int, error)
 	HostCreate(ctx context.Context, params []Host) (*HostCreateResponse, error)
-	HostUpdate(ctx context.Context, params Host) (*HostUpdateResponse, error)
+	HostUpdate(ctx context.Context, params []Host) (*HostUpdateResponse, error)
 	HostDelete(ctx context.Context, params []string) (*HostDeleteResponse, error)
 	HostMassAdd(ctx context.Context, params HostMassAddParams) (*HostMassAddResponse, error)
 
@@ -103,8 +103,8 @@ type Client interface {
 	HostInterfaceUpdate(ctx context.Context, params HostInterface) (*HostInterfaceUpdateResponse, error)
 	HostInterfaceDelete(ctx context.Context, params []string) (*HostInterfaceDeleteResponse, error)
 
-	HostgroupGet(ctx context.Context, params HostGroupGetParameters) ([]HostGroup, error)
-	HostgroupCount(ctx context.Context, params HostGroupGetParameters) (int, error)
+	HostGroupGet(ctx context.Context, params HostGroupGetParams) ([]HostGroup, error)
+	HostGroupCount(ctx context.Context, params HostGroupGetParams) (int, error)
 
 	ProblemGet(ctx context.Context, params ProblemGetParams) ([]Problem, error)
 	ProblemCount(ctx context.Context, params ProblemGetParams) (int, error)

@@ -160,8 +160,8 @@ func TestHostUpdateClearsFields(t *testing.T) {
 		{"description", zabbix.Host{Description: new("")}, `""`},
 		{"ipmi_username", zabbix.Host{IPMIUsername: new("")}, `""`},
 		{"ipmi_password", zabbix.Host{IPMIPassword: new("")}, `""`},
-		{"tls_issuer", zabbix.Host{TlsIssuer: new("")}, `""`},
-		{"tls_subject", zabbix.Host{TlsSubject: new("")}, `""`},
+		{"tls_issuer", zabbix.Host{TLSIssuer: new("")}, `""`},
+		{"tls_subject", zabbix.Host{TLSSubject: new("")}, `""`},
 		{"tags", zabbix.Host{Tags: []zabbix.Tag{}}, `[]`},
 		{"macros", zabbix.Host{Macros: []zabbix.Macro{}}, `[]`},
 		{"parentTemplates", zabbix.Host{Templates: []zabbix.Template{}}, `[]`},
@@ -174,7 +174,7 @@ func TestHostUpdateClearsFields(t *testing.T) {
 		return got[0]
 	}, func(h zabbix.Host) error {
 		h.HostID = hostID
-		_, err := client.HostUpdate(t.Context(), h)
+		_, err := client.HostUpdate(t.Context(), []zabbix.Host{h})
 		return err
 	})
 }
@@ -184,15 +184,15 @@ func TestHostUpdateClearsInventory(t *testing.T) {
 	hostID := clearTestHost(t, api, map[string]any{"inventory_mode": 0,
 		"inventory": map[string]any{"macaddress_a": "a", "macaddress_b": "b"}})
 	runClearTests(t, []clearTest[zabbix.Inventory]{
-		{"macaddress_a", zabbix.Inventory{MacAddressA: new("")}, `""`},
-		{"macaddress_b", zabbix.Inventory{MacAddressB: new("")}, `""`},
+		{"macaddress_a", zabbix.Inventory{MACAddressA: new("")}, `""`},
+		{"macaddress_b", zabbix.Inventory{MACAddressB: new("")}, `""`},
 	}, func(t *testing.T) map[string]json.RawMessage {
 		t.Helper()
 		var got []struct{ Inventory map[string]json.RawMessage }
 		api.call(t, "host.get", map[string]any{"hostids": hostID, "selectInventory": "extend"}, &got)
 		return got[0].Inventory
 	}, func(i zabbix.Inventory) error {
-		_, err := client.HostUpdate(t.Context(), zabbix.Host{HostID: hostID, Inventory: &i})
+		_, err := client.HostUpdate(t.Context(), []zabbix.Host{{HostID: hostID, Inventory: &i}})
 		return err
 	})
 }
@@ -204,7 +204,7 @@ func TestDisableInventoryOfFetchedHost(t *testing.T) {
 	hostID := clearTestHost(t, api, map[string]any{"inventory_mode": 0})
 	get := func() zabbix.Host {
 		t.Helper()
-		hosts, err := client.HostGet(t.Context(), zabbix.HostGetParameters{HostIDs: []string{hostID}, SelectInventory: zabbix.SelectExtendedOutput,
+		hosts, err := client.HostGet(t.Context(), zabbix.HostGetParams{HostIDs: []string{hostID}, SelectInventory: zabbix.SelectExtendedOutput,
 			GetParams: zabbix.GetParams{Output: []string{"hostid", "host", "inventory_mode"}}})
 		if err != nil || len(hosts) != 1 {
 			t.Fatalf("HostGet() = %d hosts, error %v; want 1", len(hosts), err)
@@ -217,7 +217,7 @@ func TestDisableInventoryOfFetchedHost(t *testing.T) {
 		t.Fatal("HostGet() returned no inventory; the test needs one")
 	}
 	host.InventoryMode = new(zabbix.InventoryDisabled)
-	if _, err := client.HostUpdate(t.Context(), host); err != nil {
+	if _, err := client.HostUpdate(t.Context(), []zabbix.Host{host}); err != nil {
 		t.Fatalf("HostUpdate() disabling the inventory: %v", err)
 	}
 	if mode := get().InventoryMode; mode == nil || *mode != zabbix.InventoryDisabled {
@@ -236,8 +236,8 @@ func TestDisableInventoryOfFetchedHost(t *testing.T) {
 	}
 
 	// A property with a value is a mistake the server should report.
-	host.HostID, host.Inventory = hostID, &zabbix.Inventory{MacAddressA: new("a")}
-	if _, err := client.HostUpdate(t.Context(), host); err == nil {
+	host.HostID, host.Inventory = hostID, &zabbix.Inventory{MACAddressA: new("a")}
+	if _, err := client.HostUpdate(t.Context(), []zabbix.Host{host}); err == nil {
 		t.Error("HostUpdate() with a disabled inventory and a property set: no error, want the server's")
 	}
 }
@@ -272,7 +272,7 @@ func TestHostUpdateDowngradesSNMPv3(t *testing.T) {
 			return err
 		}
 		change(&interfaces[0].Details)
-		_, err = client.HostUpdate(t.Context(), zabbix.Host{HostID: hostID, Interfaces: interfaces})
+		_, err = client.HostUpdate(t.Context(), []zabbix.Host{{HostID: hostID, Interfaces: interfaces}})
 		return err
 	})
 }

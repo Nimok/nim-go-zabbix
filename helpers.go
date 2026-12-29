@@ -4,13 +4,22 @@ package zabbix
 // Host status and inventory
 // ---------------------------
 
-const (
-	HostStatusMonitored   = 0
-	HostStatusUnmonitored = 1
+// HostStatus is whether a host is monitored (`status`).
+type HostStatus int
 
-	InventoryDisabled = -1
-	InventoryManual   = 0
-	InventoryAuto     = 1
+const (
+	HostStatusMonitored   HostStatus = 0
+	HostStatusUnmonitored HostStatus = 1
+	HostStatusTemplate    HostStatus = 3 // read-only; a template, returned with HostGetParams.TemplatedHosts
+)
+
+// InventoryMode is how a host's inventory is filled (`inventory_mode`).
+type InventoryMode int
+
+const (
+	InventoryDisabled InventoryMode = -1
+	InventoryManual   InventoryMode = 0
+	InventoryAuto     InventoryMode = 1 // items with an inventory link fill it
 )
 
 // ---------------------------
@@ -31,57 +40,65 @@ const (
 // IPMI settings
 // ---------------------------
 
-const (
-	IPMIAuthDefault = -1
-	IPMINoAuth      = 0
-	IPMIMD2         = 1
-	IPMIMD5         = 2
-	IPMIStraight    = 4
-	IPMIOEM         = 5
-	IPMIRMCPPlus    = 6
+// IPMIAuthType is the IPMI authentication algorithm of a host (`ipmi_authtype`).
+type IPMIAuthType int
 
-	IPMIPrivilegeCallback = 1
-	IPMIPrivilegeUser     = 2
-	IPMIPrivilegeOperator = 3
-	IPMIPrivilegeAdmin    = 4
-	IPMIPrivilegeOEM      = 5
+const (
+	IPMIAuthDefault IPMIAuthType = -1
+	IPMINoAuth      IPMIAuthType = 0
+	IPMIMD2         IPMIAuthType = 1
+	IPMIMD5         IPMIAuthType = 2
+	IPMIStraight    IPMIAuthType = 4
+	IPMIOEM         IPMIAuthType = 5
+	IPMIRMCPPlus    IPMIAuthType = 6
 )
 
-// ---------------------------
-// SNMP security level
-// ---------------------------
+// IPMIPrivilege is the IPMI privilege level of a host (`ipmi_privilege`).
+type IPMIPrivilege int
 
 const (
-	SNMPSecurityNoAuthNoPriv = 0
-	SNMPSecurityAuthNoPriv   = 1
-	SNMPSecurityAuthPriv     = 2
+	IPMIPrivilegeCallback IPMIPrivilege = 1
+	IPMIPrivilegeUser     IPMIPrivilege = 2
+	IPMIPrivilegeOperator IPMIPrivilege = 3
+	IPMIPrivilegeAdmin    IPMIPrivilege = 4
+	IPMIPrivilegeOEM      IPMIPrivilege = 5
 )
 
 // ---------------------------
 // Host maintenance status
 // ---------------------------
 
+// HostMaintenanceStatus is whether a host is in maintenance now (`maintenance_status`).
+type HostMaintenanceStatus int
+
 const (
-	MaintenanceNone   = 0
-	MaintenanceActive = 1
+	HostMaintenanceStatusNone   HostMaintenanceStatus = 0
+	HostMaintenanceStatusActive HostMaintenanceStatus = 1
 )
 
 // ---------------------------
 // Monitoring method
 // ---------------------------
 
+// MonitoredBy is what monitors a host (`monitored_by`).
+type MonitoredBy int
+
 const (
-	MonitoredByServer     = 0
-	MonitoredByProxy      = 1
-	MonitoredByProxyGroup = 2
+	MonitoredByServer     MonitoredBy = 0
+	MonitoredByProxy      MonitoredBy = 1
+	MonitoredByProxyGroup MonitoredBy = 2
 )
 
 // ---------------------------
 // Availability (read-only)
 // ---------------------------
 
+// Availability is whether a host's active checks reach the server (`active_available`). The
+// availability of an interface is an InterfaceState.
+type Availability int
+
 const (
-	AvailabilityUnknown     = 0
-	AvailabilityAvailable   = 1
-	AvailabilityUnavailable = 2
+	AvailabilityUnknown     Availability = 0
+	AvailabilityAvailable   Availability = 1
+	AvailabilityUnavailable Availability = 2
 )

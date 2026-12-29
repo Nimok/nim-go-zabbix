@@ -19,14 +19,14 @@ var countSelects = []struct {
 	result any    // result type
 	key    string // key the server returns the count under
 }{
-	{HostGetParameters{}, "selectDiscoveries", Host{}, "discoveries"},
-	{HostGetParameters{}, "selectDiscoveryRules", Host{}, "discoveryRules"},
-	{HostGetParameters{}, "selectGraphs", Host{}, "graphs"},
-	{HostGetParameters{}, "selectHttpTests", Host{}, "httpTests"},
-	{HostGetParameters{}, "selectInterfaces", Host{}, "interfaces"},
-	{HostGetParameters{}, "selectItems", Host{}, "items"},
-	{HostGetParameters{}, "selectParentTemplates", Host{}, "parentTemplates"},
-	{HostGetParameters{}, "selectTriggers", Host{}, "triggers"},
+	{HostGetParams{}, "selectDiscoveries", Host{}, "discoveries"},
+	{HostGetParams{}, "selectDiscoveryRules", Host{}, "discoveryRules"},
+	{HostGetParams{}, "selectGraphs", Host{}, "graphs"},
+	{HostGetParams{}, "selectHttpTests", Host{}, "httpTests"},
+	{HostGetParams{}, "selectInterfaces", Host{}, "interfaces"},
+	{HostGetParams{}, "selectItems", Host{}, "items"},
+	{HostGetParams{}, "selectParentTemplates", Host{}, "parentTemplates"},
+	{HostGetParams{}, "selectTriggers", Host{}, "triggers"},
 	{TemplateGetParams{}, "selectDashboards", Template{}, "dashboards"},
 	{TemplateGetParams{}, "selectDiscoveries", Template{}, "discoveries"},
 	{TemplateGetParams{}, "selectDiscoveryRules", Template{}, "discoveryRules"},
@@ -37,7 +37,7 @@ var countSelects = []struct {
 	{TemplateGetParams{}, "selectParentTemplates", Template{}, "parentTemplates"},
 	{TemplateGetParams{}, "selectTemplates", Template{}, "templates"},
 	{TemplateGetParams{}, "selectTriggers", Template{}, "triggers"},
-	{HostGroupGetParameters{}, "selectHosts", HostGroup{}, "hosts"},
+	{HostGroupGetParams{}, "selectHosts", HostGroup{}, "hosts"},
 	{HostInterfaceGetParams{}, "selectItems", HostInterface{}, "items"},
 	{ItemGetParams{}, "selectTriggers", Item{}, "triggers"},
 	{ProxyGetParams{}, "selectAssignedHosts", Proxy{}, "assignedHosts"},
@@ -99,7 +99,7 @@ func TestSelectCountDecoding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hosts, err := client.HostGet(context.Background(), HostGetParameters{SelectInterfaces: SelectCount, SelectItems: SelectCount})
+	hosts, err := client.HostGet(context.Background(), HostGetParams{SelectInterfaces: SelectCount, SelectItems: SelectCount})
 	if err != nil {
 		t.Fatalf("HostGet() error: %v", err)
 	}

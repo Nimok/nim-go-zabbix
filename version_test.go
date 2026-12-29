@@ -178,7 +178,7 @@ func TestAuthenticateDetectsVersion(t *testing.T) {
 	}
 
 	// Authenticated calls must still carry the token.
-	if _, err := client.HostGet(context.Background(), HostGetParameters{}); err != nil {
+	if _, err := client.HostGet(context.Background(), HostGetParams{}); err != nil {
 		t.Fatalf("HostGet() error: %v", err)
 	}
 	if h, _ := fake.header("host.get"); h != "Bearer secret-token" {

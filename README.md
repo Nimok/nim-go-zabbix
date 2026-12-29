@@ -43,7 +43,7 @@ func main() {
 	}
 
 	// Get hosts with a filter
-	hosts, err := client.HostGet(ctx, zabbix.HostGetParameters{
+	hosts, err := client.HostGet(ctx, zabbix.HostGetParams{
 		GetParams: zabbix.GetParams{
 			Filter: map[string]any{"host": "Zabbix server"},
 			Output: zabbix.SelectExtendedOutput,
@@ -141,7 +141,7 @@ client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
 Returns errors from the Zabbix API as `*zabbix.APIError`, with the code, message and details:
 
 ```go
-_, err := client.HostUpdate(ctx, zabbix.Host{HostID: "10084", Name: "New name"})
+_, err := client.HostUpdate(ctx, []zabbix.Host{{HostID: "10084", Name: "New name"}})
 var apiErr *zabbix.APIError
 if errors.As(err, &apiErr) {
     log.Println(apiErr.Code, apiErr.Data)
@@ -193,7 +193,7 @@ Optional fields where the zero value is meaningful (e.g. `Item.Type`) are pointe
 `new`, e.g. `zabbix.Item{Type: new(zabbix.ItemTypeZabbixAgent)}`.
 
 Many fields with a fixed set of values have their own type and constants, e.g. `zabbix.SeverityHigh` for
-`Problem.Severity`. Combine the constants of a bitmask with `|`, e.g. `TlsAccept: zabbix.TLSPSK | zabbix.TLSCert`.
+`Problem.Severity`. Combine the constants of a bitmask with `|`, e.g. `TLSAccept: zabbix.TLSPSK | zabbix.TLSCert`.
 
 Update methods leave unset fields unchanged. To clear a text field, set it to `new("")`; to clear a list, set it to an
 empty list (a `nil` list is unset). The server rejects an empty list where at least one entry is required, e.g.
@@ -213,6 +213,13 @@ also be passed back, with these limits:
 
 - Get methods return empty lists as non-nil, so an update sends them too. Set the lists you don't mean to change to
   `nil`.
+- `HostGet` returns the linked templates and host groups in `ParentTemplates` and `HostGroups`, while create and update
+  take them in `Templates` and `Groups`. So `HostUpdate` leaves those of a fetched host alone, even if you change
+  `ParentTemplates` or `HostGroups`. To change them, set `Templates` or `Groups` to the complete new list: it replaces
+  the current one. `HostMassAdd` adds to it instead.
+- An `InterfaceID` is only valid on the host it came from. Clear it to copy an interface to another existing host.
+- Of a host created by low-level discovery, the server only lets `HostUpdate` change `Status`, `Description`, `Tags`,
+  `Macros`, `Inventory` and `Templates`. It rejects any other field, even an unchanged one.
 - `ItemUpdate` leaves out the fields the server never accepts, such as `HostID` and `LastValue`. For an item inherited
   from a template (`TemplateID` isn't `"0"`) or discovered by low-level discovery (`Flags` is
   `zabbix.ObjectOriginDiscovered`), pass only `ItemID` and the fields to change: the server rejects the fields that come
@@ -229,6 +236,11 @@ what isn't fetched is missing from the copy. Clear its `ItemID` and `UUID` and p
   `ValueMapID` or set it to a value map of the host.
 - On another host, set `HostID` and that host's own `InterfaceID`, `MasterItemID` and `ValueMapID`.
 
+To copy a host, fetch it with the selects for everything the copy needs, set `Templates` to `ParentTemplates` and `Groups`
+to `HostGroups`, and pass it to `HostCreate` with a new `Host` and `Name`. Set the values of secret macros and the PSK
+again. The copy doesn't have the value maps, items, triggers, graphs and web scenarios of the host itself, nor inventory
+properties that `Inventory` has no field for.
+
 To change one macro of a host, get the host with `SelectMacros: zabbix.SelectExtendedOutput`, change that macro and pass the
 full list to `HostUpdate`; macros left out are deleted. The server never returns the value of a secret macro, so its
 `Value` is `nil`. The secret is kept if you leave the macro's `HostMacroID` and `Type` as they are. If you change the
@@ -244,7 +256,7 @@ secret macros a `Value`.
 | `apiinfo` | `APIInfoVersion` |
 | `history` | `HistoryGet`, `HistoryCount`, `HistoryClear`, `HistoryPush` |
 | `host` | `HostGet`, `HostCount`, `HostCreate`, `HostUpdate`, `HostDelete`, `HostMassAdd` |
-| `hostgroup` | `HostgroupGet`, `HostgroupCount` |
+| `hostgroup` | `HostGroupGet`, `HostGroupCount` |
 | `hostinterface` | `HostInterfaceGet`, `HostInterfaceCount`; before Zabbix 8.0 also `HostInterfaceCreate`, `HostInterfaceUpdate`, `HostInterfaceDelete` |
 | `item` | `ItemGet`, `ItemCount`, `ItemCreate`, `ItemUpdate`, `ItemDelete` |
 | `maintenance` | `MaintenanceGet`, `MaintenanceCount`, `MaintenanceCreate`, `MaintenanceUpdate`, `MaintenanceDelete` |

@@ -2,14 +2,15 @@ package zabbix
 
 import "context"
 
-// Hostgroup represents a host group in Zabbix.
+// HostGroup represents a host group in Zabbix.
 type HostGroup struct {
-	GroupID string `json:"groupid,omitempty"` // ID of the host group; read-only, required for update operations
-	Name    string `json:"name,omitempty"`    // Name of the host group; required for create operations
-	Flags   int    `json:"flags,omitempty"`   // Origin of the host group; read-only
-	UUID    string `json:"uuid,omitempty"`    // Universal unique identifier; auto-generated if not provided
+	GroupID string       `json:"groupid,omitempty"` // ID of the host group; read-only, required for update operations
+	Name    string       `json:"name,omitempty"`    // Name of the host group; required for create operations
+	Flags   ObjectOrigin `json:"flags,omitempty"`   // Origin of the host group: ObjectOriginPlain or ObjectOriginDiscovered; read-only
+	UUID    string       `json:"uuid,omitempty"`    // Universal unique identifier; auto-generated if not provided
 
 	// Returned by hostgroup.get when the matching Select* parameter is set (read-only)
+	Hosts            []Host               `json:"hosts,omitempty"`            // SelectHosts
 	DiscoveryRules   []ItemDiscoveryRule  `json:"discoveryRules,omitempty"`   // SelectDiscoveryRules: the LLD rules that discovered the group
 	DiscoveryData    []HostGroupDiscovery `json:"discoveryData,omitempty"`    // SelectDiscoveryData (Zabbix 7.4+)
 	GroupDiscoveries []HostGroupDiscovery `json:"groupDiscoveries,omitempty"` // SelectGroupDiscoveries (deprecated in 7.4; always empty from 7.4 on)
@@ -22,15 +23,15 @@ type HostGroup struct {
 // HostGroupDiscovery links a discovered host group to a host group prototype it was created from.
 // A group can be discovered by several prototypes.
 type HostGroupDiscovery struct {
-	GroupDiscoveryID       string `json:"groupdiscoveryid,omitempty"` // Zabbix 7.4+
-	ParentGroupPrototypeID string `json:"parent_group_prototypeid,omitempty"`
-	Name                   string `json:"name,omitempty"`      // name of the group prototype, e.g. "web-{#NAME}"
-	LastCheck              int64  `json:"lastcheck,omitempty"` // unix ts; before Zabbix 7.4 only
-	Status                 int    `json:"status,omitempty"`    // 0 still discovered, 1 no longer discovered
-	TsDelete               int64  `json:"ts_delete,omitempty"` // unix ts
+	GroupDiscoveryID       string          `json:"groupdiscoveryid,omitempty"` // Zabbix 7.4+
+	ParentGroupPrototypeID string          `json:"parent_group_prototypeid,omitempty"`
+	Name                   string          `json:"name,omitempty"`      // name of the group prototype, e.g. "web-{#NAME}"
+	LastCheck              int64           `json:"lastcheck,omitempty"` // unix ts; before Zabbix 7.4 only
+	Status                 DiscoveryStatus `json:"status,omitempty"`    // DiscoveryStatusDiscovered or DiscoveryStatusLost
+	TsDelete               int64           `json:"ts_delete,omitempty"` // unix ts
 }
 
-type HostGroupGetParameters struct {
+type HostGroupGetParams struct {
 	GetParams
 
 	GraphIDs                      []string `json:"graphids,omitempty"`
@@ -53,7 +54,6 @@ type HostGroupGetParameters struct {
 	WithTriggers                  bool     `json:"with_triggers,omitempty"`
 	SelectDiscoveryRules          any      `json:"selectDiscoveryRules,omitempty"` // Result goes to HostGroup.DiscoveryRules
 	SelectDiscoveryData           any      `json:"selectDiscoveryData,omitempty"`  // Zabbix 7.4+; result goes to HostGroup.DiscoveryData. 7.0 rejects it.
-	SelectHostPrototypes          any      `json:"selectHostPrototypes,omitempty"`
 	SelectHosts                   any      `json:"selectHosts,omitempty"`
 	LimitSelects                  int      `json:"limitSelects,omitempty"`
 
@@ -64,7 +64,7 @@ type HostGroupGetParameters struct {
 	SelectGroupDiscoveries any `json:"selectGroupDiscoveries,omitempty"`
 }
 
-func (z *zabbixClient) HostgroupGet(ctx context.Context, params HostGroupGetParameters) ([]HostGroup, error) {
+func (z *zabbixClient) HostGroupGet(ctx context.Context, params HostGroupGetParams) ([]HostGroup, error) {
 
 	var result []HostGroup
 
@@ -76,8 +76,8 @@ func (z *zabbixClient) HostgroupGet(ctx context.Context, params HostGroupGetPara
 	return result, nil
 }
 
-// HostgroupCount returns the number of host groups HostgroupGet would return for params
+// HostGroupCount returns the number of host groups HostGroupGet would return for params
 // (hostgroup.get with countOutput).
-func (z *zabbixClient) HostgroupCount(ctx context.Context, params HostGroupGetParameters) (int, error) {
+func (z *zabbixClient) HostGroupCount(ctx context.Context, params HostGroupGetParams) (int, error) {
 	return z.count(ctx, "hostgroup.get", params)
 }
