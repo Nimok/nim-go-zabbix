@@ -15,8 +15,7 @@ import (
 
 // TestGetThenUpdateRoundTrip passes objects from the Get methods straight back to Update, and items
 // and maintenances also to Create, as when copying them. Get fills every field the server returns,
-// including empty and 0 ones, and the server must accept them. Fields it never accepts back are
-// cleared first.
+// including empty and 0 ones, and the server must accept them.
 func TestGetThenUpdateRoundTrip(t *testing.T) {
 	ctx := t.Context()
 	client, err := zabbix.NewClient(url, zabbix.WithAPIToken(token))
@@ -78,6 +77,8 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 		key    string
 		params map[string]any
 	}
+	toNumber := []any{map[string]any{"type": 1, "params": "2", "error_handler": 0}}      // custom multiplier
+	push := map[string][]string{"with a value": {"1", "2"}, "not supported": {"1", "x"}} // by name; x is not a number
 	items := []itemCase{
 		{"agent", "agent.ping", map[string]any{"type": 0, "value_type": 3, "delay": "1h", "interfaceid": interfaceIDs[1]}},
 		{"trapper", "round.trapper", map[string]any{"type": 2, "value_type": 4, "preprocessing": []any{
@@ -95,6 +96,8 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 		{"IPMI", "round.ipmi", map[string]any{"type": 12, "value_type": 0, "delay": "1h", "ipmi_sensor": "x", "interfaceid": interfaceIDs[3]}},
 		{"JMX", `jmx["java.lang:type=Memory","x"]`, map[string]any{"type": 16, "value_type": 0, "delay": "1h", "interfaceid": interfaceIDs[4]}},
 		{"SSH", "ssh.run[x]", map[string]any{"type": 13, "value_type": 4, "delay": "1h", "username": "u", "params": "ls", "interfaceid": interfaceIDs[1]}},
+		{"with a value", "round.value", map[string]any{"type": 2, "value_type": 0, "preprocessing": toNumber}},
+		{"not supported", "round.notsupported", map[string]any{"type": 2, "value_type": 0, "preprocessing": toNumber}},
 		{"script", "round.script", map[string]any{"type": 21, "value_type": 4, "delay": "1h", "params": "return 1"}},
 	}
 	if client.ServerVersion().AtLeast(8, 0) {
@@ -121,21 +124,42 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 			get := func() zabbix.Item {
 				t.Helper()
 				got, err := client.ItemGet(ctx, zabbix.ItemGetParams{GetParams: extend, ItemIDs: item.ItemIDs,
-					SelectTags: zabbix.SelectExtendedOutput, SelectPreprocessing: zabbix.SelectExtendedOutput})
+					SelectTags: zabbix.SelectExtendedOutput, SelectPreprocessing: zabbix.SelectExtendedOutput,
+					SelectInterfaces: zabbix.SelectExtendedOutput})
 				if err != nil || len(got) != 1 {
 					t.Fatalf("ItemGet() = %d items, error %v; want 1", len(got), err)
 				}
 				return got[0]
 			}
 			before := get()
-			update := before
-			update.HostID, update.TemplateID, update.LastValue, update.PrevValue = "", "", "", "" // item.update rejects them
-			if _, err := client.ItemUpdate(ctx, []zabbix.Item{update}); err != nil {
+			if push[tt.name] != nil {
+				values := zabbix.HistoryPushParams{}
+				for _, v := range push[tt.name] {
+					values = append(values, zabbix.HistoryPushValue{ItemID: before.ItemID, Value: v})
+				}
+				pushTestHistory(t, ctx, client, values)
+				received := func(i zabbix.Item) bool {
+					if tt.name == "not supported" {
+						return i.LastClock != 0 && i.State == zabbix.ItemStateNotSupported && i.Error != ""
+					}
+					return i.LastClock != 0 && i.PrevValue == "2"
+				}
+				for deadline := time.Now().Add(30 * time.Second); !received(before); before = get() {
+					if time.Now().After(deadline) {
+						t.Fatalf("the server did not process the values within 30s: state %d, last value %q", before.State, before.LastValue)
+					}
+					time.Sleep(200 * time.Millisecond)
+				}
+			}
+			if before.InterfaceID != "0" && len(before.Interfaces) != 1 {
+				t.Fatalf("ItemGet() returned %d interfaces, want 1", len(before.Interfaces))
+			}
+			if _, err := client.ItemUpdate(ctx, []zabbix.Item{before}); err != nil {
 				t.Fatalf("ItemUpdate() with the item from ItemGet: %v", err)
 			}
 			checkUnchanged(t, before, get())
 
-			clone := update
+			clone := before
 			clone.ItemID, clone.HostID = "", cloneHostID
 			clone.InterfaceID = cloneInterfaceIDs[interfaceTypes[before.InterfaceID]]
 			if _, err := client.ItemCreate(ctx, []zabbix.Item{clone}); err != nil {

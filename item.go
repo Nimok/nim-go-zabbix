@@ -11,9 +11,17 @@ import (
 // not overwritten unintentionally on update. Set them with new, e.g. Item{Type: new(ItemTypeZabbixAgent)}.
 //
 // In ItemUpdate, a nil field is left unchanged, and an empty, non-nil list clears the list:
-// Tags: []Tag{} removes every tag. ItemGet returns empty lists as non-nil, so set the lists you don't
-// mean to change to nil before passing an item back: the server rejects, for example, any
-// Preprocessing for an item inherited from a template.
+// Tags: []Tag{} removes every tag.
+//
+// An item from ItemGet can be passed to ItemUpdate, and to ItemCreate to copy it. Both leave out the
+// read-only fields and the results of the Select parameters; ItemUpdate also leaves out HostID, because
+// an item can't move to another host. For a copy, clear ItemID and UUID. On another host, also set
+// HostID and that host's own InterfaceID, MasterItemID and ValueMapID. Item has no field for
+// logtimefmt and jmx_endpoint, so a copy gets the server's defaults for them.
+//
+// For an item inherited from a template (TemplateID isn't "0") or discovered by LLD (Flags is
+// ObjectOriginDiscovered), pass ItemUpdate only ItemID and the fields to change. The server rejects
+// the fields that come from the template or the item prototype, even with an unchanged value.
 type Item struct {
 	ItemID      string         `json:"itemid,omitempty"`      // read-only; required for update
 	HostID      string         `json:"hostid,omitempty"`      // required for create
@@ -225,13 +233,27 @@ func (z *zabbixClient) ItemCount(ctx context.Context, params ItemGetParams) (int
 	return z.count(ctx, "item.get", params)
 }
 
+// withoutReadOnly clears the fields only the server sets and the results of the Select parameters.
+// item.create and item.update reject them.
+func (i Item) withoutReadOnly() Item {
+	i.Flags, i.State, i.Error, i.TemplateID = 0, 0, "", ""
+	i.LastClock, i.LastNs, i.LastValue, i.PrevValue = 0, 0, "", ""
+	i.Interfaces, i.ValueMap, i.InheritedTags = nil, nil, nil
+	i.DiscoveryRule, i.ItemDiscovery, i.DiscoveryData = nil, nil, nil
+	return i
+}
+
 // ItemCreate creates the items in one request and returns their IDs in the same order. If the server
 // rejects one item, it creates none of them.
 func (z *zabbixClient) ItemCreate(ctx context.Context, params []Item) (*ItemCreateResponse, error) {
+	items := make([]Item, len(params))
+	for i, item := range params {
+		items[i] = item.withoutReadOnly()
+	}
 
 	var result ItemCreateResponse
 
-	err := z.makeRequest(ctx, "item.create", params, &result)
+	err := z.makeRequest(ctx, "item.create", items, &result)
 	if err != nil {
 		return nil, err
 	}
@@ -242,10 +264,16 @@ func (z *zabbixClient) ItemCreate(ctx context.Context, params []Item) (*ItemCrea
 // ItemUpdate updates the items in one request and returns their IDs in the same order. If the server
 // rejects one item, it changes none of them.
 func (z *zabbixClient) ItemUpdate(ctx context.Context, params []Item) (*ItemUpdateResponse, error) {
+	items := make([]Item, len(params))
+	for i, item := range params {
+		item = item.withoutReadOnly()
+		item.HostID = ""
+		items[i] = item
+	}
 
 	var result ItemUpdateResponse
 
-	err := z.makeRequest(ctx, "item.update", params, &result)
+	err := z.makeRequest(ctx, "item.update", items, &result)
 	if err != nil {
 		return nil, err
 	}
