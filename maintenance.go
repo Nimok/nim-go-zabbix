@@ -101,6 +101,8 @@ type MaintenanceIDsResult struct {
 	MaintenanceIDs []string `json:"maintenanceids"`
 }
 
+// MaintenanceGetParams are the parameters of MaintenanceGet and MaintenanceCount. The server doesn't
+// support SelectCount for the select parameters of maintenances: it returns nothing or an error.
 type MaintenanceGetParams struct {
 	GetParams
 
@@ -109,10 +111,10 @@ type MaintenanceGetParams struct {
 	MaintenanceIDs []string `json:"maintenanceids,omitempty"`
 	TriggerIDs     []string `json:"triggerids,omitempty"` // maintenances that target these triggers; Zabbix 8.0+
 
-	SelectHostGroups  any `json:"selectHostGroups,omitempty"` // Result goes to Maintenance.ReturnedHostGroups
-	SelectHosts       any `json:"selectHosts,omitempty"`
+	SelectHostGroups  any `json:"selectHostGroups,omitempty"` // result goes to Maintenance.ReturnedHostGroups
+	SelectHosts       any `json:"selectHosts,omitempty"`      // result goes to Maintenance.Hosts, which only keeps the host ID
 	SelectTags        any `json:"selectTags,omitempty"`
-	SelectTimeperiods any `json:"selectTimeperiods,omitempty"`
+	SelectTimePeriods any `json:"selectTimeperiods,omitempty"`
 	SelectTriggers    any `json:"selectTriggers,omitempty"`   // Zabbix 8.0+; result goes to Maintenance.Triggers
 	SelectEventNames  any `json:"selectEventNames,omitempty"` // Zabbix 8.0+; result goes to Maintenance.EventNames
 }

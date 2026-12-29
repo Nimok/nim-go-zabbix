@@ -169,7 +169,7 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 				t.Helper()
 				params := zabbix.MaintenanceGetParams{GetParams: extend, MaintenanceIDs: m.MaintenanceIDs,
 					SelectHosts: []string{"hostid"}, SelectHostGroups: zabbix.SelectExtendedOutput,
-					SelectTags: zabbix.SelectExtendedOutput, SelectTimeperiods: zabbix.SelectExtendedOutput}
+					SelectTags: zabbix.SelectExtendedOutput, SelectTimePeriods: zabbix.SelectExtendedOutput}
 				if client.ServerVersion().AtLeast(8, 0) {
 					params.SelectTriggers, params.SelectEventNames = []string{"triggerid"}, zabbix.SelectExtendedOutput
 				}

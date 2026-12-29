@@ -56,7 +56,7 @@ func TestMaintenanceTimePeriodTypes(t *testing.T) {
 			}
 
 			got := getMaintenances(t, client, zabbix.MaintenanceGetParams{MaintenanceIDs: []string{id},
-				GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput}, SelectTimeperiods: zabbix.SelectExtendedOutput,
+				GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput}, SelectTimePeriods: zabbix.SelectExtendedOutput,
 				SelectHosts: []string{"hostid"}, SelectTags: zabbix.SelectExtendedOutput})[0]
 			want := tt.period
 			want.Every, want.Period = max(want.Every, 1), max(want.Period, zabbix.MaintenanceDefaultPeriodSeconds) // the defaults
