@@ -14,14 +14,20 @@ const (
 // Macro represents a user macro in Zabbix.
 //
 // The server never returns the value of a secret macro, so Value is nil when read. HostUpdate keeps
-// the secret as long as the macro has its HostMacroID; without it, the server rejects the update.
+// the secret if the macro has its HostMacroID and its Type stays MacroTypeSecret. Without the ID, the
+// server rejects the update. When you change the Type, set a new Value too: changing it to
+// MacroTypeText without one erases the secret, without an error.
 //
 // HostUpdate replaces the host's macros with the given list. A macro given with its HostMacroID is
 // updated in place, and its nil fields are left unchanged. A macro given without it is created, and
 // needs a Value. The server refuses to change a macro that low-level discovery created: to replace
 // it with a regular one, give the new macro without HostMacroID.
+//
+// A HostMacroID is only valid on the host it was read from, while that macro exists. To copy macros
+// to another existing host, or to restore deleted ones, clear HostMacroID and give secret macros a
+// Value; otherwise HostUpdate fails with "No permissions to referred object or it does not exist!".
 type Macro struct {
-	HostMacroID string     `json:"hostmacroid,omitempty"` // ID of the host macro; read-only, not sent on create
+	HostMacroID string     `json:"hostmacroid,omitempty"` // Read-only; only sent by HostUpdate
 	Macro       string     `json:"macro"`                 // e.g. "{$SNMP_COMMUNITY}"
 	Value       *string    `json:"value,omitempty"`       // Required to create a macro; nil when read from a secret macro
 	Type        *MacroType `json:"type,omitempty"`        // e.g. MacroTypeSecret; nil leaves the server default (text) or the current type

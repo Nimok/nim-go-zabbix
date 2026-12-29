@@ -100,8 +100,8 @@ func TestHostUpdateKeepsSecretMacro(t *testing.T) {
 	}
 }
 
-// resolveMacros returns what the server resolves the host's {$PLAIN} and {$SECRET} macros to, which is
-// the only way to see a secret macro's value. The server reads its configuration with a delay, so it
+// resolveMacros returns what the server resolves the host's {$PLAIN} and {$SECRET} macros to, since
+// the API never returns a secret macro's value. The server reads its configuration with a delay, so it
 // waits until {$PLAIN} is wantPlain.
 func resolveMacros(t *testing.T, api *rawAPI, hostID, wantPlain string) (plain, secret string) {
 	t.Helper()

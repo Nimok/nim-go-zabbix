@@ -34,9 +34,13 @@ Get methods return empty lists as non-nil, so passing an object back to an updat
 don't mean to change to `nil`, or build a new object with only the ID and the fields to change. Otherwise the server
 can reject the update, e.g. when an item inherited from a template is sent with `Preprocessing`.
 
-To change one macro of a host, get the host with `SelectMacros`, change that macro and pass the full list to
-`HostUpdate`; macros left out are deleted. The server never returns the value of a secret macro, so its `Value` is
-`nil`. The secret is kept as long as the macro has its `HostMacroID`.
+To change one macro of a host, get the host with `SelectMacros: zabbix.SelectExtendedOutput`, change that macro and pass the
+full list to `HostUpdate`; macros left out are deleted. The server never returns the value of a secret macro, so its
+`Value` is `nil`. The secret is kept if you leave the macro's `HostMacroID` and `Type` as they are. If you change the
+`Type`, set a new `Value` too: changing it to text without one erases the secret, without an error.
+
+A `HostMacroID` is only valid on the host it came from. To copy macros to another existing host, clear it and give
+secret macros a `Value`.
 
 ## Features
 
