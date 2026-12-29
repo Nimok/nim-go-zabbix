@@ -61,7 +61,7 @@ func TestProblemGetTypes(t *testing.T) {
 		Action:     EventUpdateAcknowledge | EventUpdateSuppress,
 		Severities: []Severity{SeverityNotClassified, SeverityHigh},
 		EvalType:   new(TagEvalTypeAndOr),
-		Tags:       []ProblemGetTag{{Tag: "a", Operator: new(TagFilterOperatorContains)}},
+		Tags:       []TagFilter{{Tag: "a", Operator: new(TagFilterOperatorContains)}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -79,5 +79,23 @@ func TestProblemGetTypes(t *testing.T) {
 	}
 	if !reflect.DeepEqual(problems, want) {
 		t.Errorf("got %+v, want %+v", problems, want)
+	}
+}
+
+// TestTagFilterRequests checks the tag filters each get method sends.
+func TestTagFilterRequests(t *testing.T) {
+	tags := []TagFilter{{Tag: "a", Value: "b", Operator: new(TagFilterOperatorContains)}, {Tag: "c"}}
+	for _, params := range []any{
+		ProblemGetParams{EvalType: new(TagEvalTypeAndOr), Tags: tags},
+		ItemGetParams{EvalType: new(TagEvalTypeAndOr), Tags: tags},
+		TemplateGetParameters{EvalType: new(TagEvalTypeAndOr), Tags: tags},
+	} {
+		got, err := json.Marshal(params)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := `{"evaltype":0,"tags":[{"tag":"a","value":"b","operator":0},{"tag":"c"}]}`; string(got) != want {
+			t.Errorf("%T sends %s, want %s", params, got, want)
+		}
 	}
 }

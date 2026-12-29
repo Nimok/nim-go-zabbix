@@ -150,13 +150,6 @@ type ItemPreprocessing struct {
 	ErrorHandlerParams string                        `json:"error_handler_params"` // for SetValue (may be empty) and SetError; always sent: both require it, and the other handlers accept it empty
 }
 
-// ItemGetTag is a tag filter for item.get.
-type ItemGetTag struct {
-	Tag      string             `json:"tag"`                // tag name
-	Value    string             `json:"value,omitempty"`    // tag value
-	Operator *TagFilterOperator `json:"operator,omitempty"` // e.g. TagFilterOperatorEquals; nil means the server default (Contains)
-}
-
 // Common API return payload for item.create/update/delete.
 type ItemIDsResult struct {
 	ItemIDs []string `json:"itemids"`
@@ -184,7 +177,7 @@ type ItemGetParams struct {
 
 	// Tag search rules and tags
 	EvalType *TagEvalType `json:"evaltype,omitempty"` // TagEvalTypeAndOr (default) or TagEvalTypeOr
-	Tags     []ItemGetTag `json:"tags,omitempty"`
+	Tags     []TagFilter  `json:"tags,omitempty"`
 
 	// InheritedTags makes Tags also match the tags of the item's host and templates
 	// (Zabbix 8.0+; older servers ignore it and match the item's own tags only).

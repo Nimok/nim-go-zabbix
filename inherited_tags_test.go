@@ -119,7 +119,7 @@ func TestItemGetInheritedTags(t *testing.T) {
 			t.Helper()
 			items, err := client.ItemGet(ctx, zabbix.ItemGetParams{
 				ItemIDs:       []string{itemID},
-				Tags:          []zabbix.ItemGetTag{{Tag: hostTag.Tag}},
+				Tags:          []zabbix.TagFilter{{Tag: hostTag.Tag}},
 				InheritedTags: inherited,
 			})
 			if err != nil {
@@ -181,7 +181,7 @@ func TestTemplateGetInheritedTags(t *testing.T) {
 			t.Helper()
 			templates, err := client.TemplateGet(ctx, zabbix.TemplateGetParameters{
 				TemplateIDs:   []string{parentID, childID},
-				Tags:          []map[string]string{{"tag": parentTag.Tag}},
+				Tags:          []zabbix.TagFilter{{Tag: parentTag.Tag}},
 				InheritedTags: inherited,
 			})
 			if err != nil {

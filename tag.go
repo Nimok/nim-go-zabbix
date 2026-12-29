@@ -15,7 +15,15 @@ type InheritedTag struct {
 	ObjectID string `json:"objectid"` // ID of that template or host
 }
 
-// TagEvalType is how the tag filters of a get method combine (`evaltype`).
+// TagFilter is a tag filter of a get method.
+type TagFilter struct {
+	Tag      string             `json:"tag"`                // tag name (exact match)
+	Value    string             `json:"value,omitempty"`    // tag value, compared using Operator
+	Operator *TagFilterOperator `json:"operator,omitempty"` // e.g. TagFilterOperatorEquals; nil means the server default (Contains)
+}
+
+// TagEvalType is how the tag filters of a get method combine (`evaltype`). With either type, several
+// NotEquals or NotContains filters on the same tag name must all match.
 type TagEvalType int
 
 const (

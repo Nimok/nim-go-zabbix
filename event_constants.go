@@ -48,5 +48,5 @@ const (
 	EventUpdateRankToSymptom         EventUpdateAction = 256
 	EventUpdateMaintenanceSuppress   EventUpdateAction = 512  // Zabbix 8.0+
 	EventUpdateMaintenanceUnsuppress EventUpdateAction = 1024 // Zabbix 8.0+
-	EventUpdateCEP                   EventUpdateAction = 2048 // Zabbix 8.0+; made by a CEP rule
+	EventUpdateCEP                   EventUpdateAction = 2048 // Zabbix 8.0+; made by a CEP rule. ProblemGetParams.Action can't combine it with the maintenance ones
 )

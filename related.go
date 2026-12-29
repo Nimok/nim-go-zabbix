@@ -5,12 +5,12 @@ package zabbix
 
 // Trigger is a trigger related to a host, template or item.
 type Trigger struct {
-	TriggerID   string        `json:"triggerid"`
-	Description string        `json:"description"` // name of the trigger
-	Expression  string        `json:"expression"`  // with function IDs, e.g. "{13152}>5"
-	Priority    Severity      `json:"priority"`    // e.g. SeverityHigh
-	Status      TriggerStatus `json:"status"`      // TriggerStatusEnabled or TriggerStatusDisabled
-	Value       TriggerValue  `json:"value"`       // TriggerValueOK or TriggerValueProblem
+	TriggerID   string         `json:"triggerid,omitempty"`
+	Description string         `json:"description,omitempty"` // name of the trigger
+	Expression  string         `json:"expression,omitempty"`  // with function IDs, e.g. "{13152}>5"
+	Priority    *Severity      `json:"priority,omitempty"`    // e.g. SeverityHigh
+	Status      *TriggerStatus `json:"status,omitempty"`      // TriggerStatusEnabled or TriggerStatusDisabled
+	Value       TriggerValue   `json:"value,omitempty"`       // TriggerValueOK or TriggerValueProblem (read-only)
 }
 
 // TriggerStatus is whether a trigger is enabled (`status`).
@@ -31,17 +31,17 @@ const (
 
 // Graph is a graph related to a host or template.
 type Graph struct {
-	GraphID string `json:"graphid"`
-	Name    string `json:"name"`
+	GraphID string `json:"graphid,omitempty"`
+	Name    string `json:"name,omitempty"`
 }
 
 // HTTPTest is a web scenario related to a host or template.
 type HTTPTest struct {
-	HTTPTestID string         `json:"httptestid"`
-	HostID     string         `json:"hostid"`
-	Name       string         `json:"name"`
-	Delay      string         `json:"delay"`  // execution interval, e.g. "1m"
-	Status     HTTPTestStatus `json:"status"` // HTTPTestStatusEnabled or HTTPTestStatusDisabled
+	HTTPTestID string          `json:"httptestid,omitempty"`
+	HostID     string          `json:"hostid,omitempty"`
+	Name       string          `json:"name,omitempty"`
+	Delay      string          `json:"delay,omitempty"`  // execution interval, e.g. "1m"
+	Status     *HTTPTestStatus `json:"status,omitempty"` // HTTPTestStatusEnabled or HTTPTestStatusDisabled
 }
 
 // HTTPTestStatus is whether a web scenario is enabled (`status`).

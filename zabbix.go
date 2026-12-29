@@ -24,8 +24,8 @@ const (
 )
 
 const (
-	GetParametersSortOrderASC  = "ASC"
-	GetParametersSortOrderDESC = "DESC"
+	SortOrderASC  = "ASC"
+	SortOrderDESC = "DESC"
 )
 
 // DefaultTimeout is how long a request may take, including reading the response, unless

@@ -64,7 +64,7 @@ func TestHostgroupGetSorted(t *testing.T) {
 			Output:    []string{"groupid", "name"},
 			Filter:    map[string]any{"name": want},
 			Sortfield: []string{"name"},
-			Sortorder: zabbix.GetParametersSortOrderDESC,
+			Sortorder: zabbix.SortOrderDESC,
 		},
 	})
 	if err != nil {

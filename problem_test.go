@@ -113,10 +113,13 @@ func TestProblemFilters(t *testing.T) {
 		t.Errorf("update = %+v, want action %d from severity %d to %d", a, action, zabbix.SeverityAverage, zabbix.SeverityHigh)
 	}
 
-	tag := func(op zabbix.TagFilterOperator, value string) []zabbix.ProblemGetTag {
-		return []zabbix.ProblemGetTag{{Tag: "service", Operator: &op, Value: value}}
+	api.call(t, "event.acknowledge", map[string]any{"eventids": p.EventID, "action": zabbix.EventUpdateMessage, "message": "checking"}, nil)
+
+	tag := func(op zabbix.TagFilterOperator, value string) []zabbix.TagFilter {
+		return []zabbix.TagFilter{{Tag: "service", Operator: &op, Value: value}}
 	}
-	twoTags := append(tag(zabbix.TagFilterOperatorEquals, "database"), zabbix.ProblemGetTag{Tag: "other", Operator: new(zabbix.TagFilterOperatorExists)})
+	bothNot := append(tag(zabbix.TagFilterOperatorNotEquals, "database"), tag(zabbix.TagFilterOperatorNotEquals, "web")...)
+	twoTags := append(tag(zabbix.TagFilterOperatorEquals, "database"), zabbix.TagFilter{Tag: "other", Operator: new(zabbix.TagFilterOperatorExists)})
 	for _, tt := range []struct {
 		name   string
 		params zabbix.ProblemGetParams
@@ -127,6 +130,8 @@ func TestProblemFilters(t *testing.T) {
 		{"severity", zabbix.ProblemGetParams{Severities: []zabbix.Severity{zabbix.SeverityHigh}}, 1},
 		{"other severity", zabbix.ProblemGetParams{Severities: []zabbix.Severity{zabbix.SeverityNotClassified, zabbix.SeverityAverage}}, 0},
 		{"action", zabbix.ProblemGetParams{Action: zabbix.EventUpdateAcknowledge}, 1},
+		{"actions of one update", zabbix.ProblemGetParams{Action: zabbix.EventUpdateAcknowledge | zabbix.EventUpdateSeverity}, 1},
+		{"actions of two updates", zabbix.ProblemGetParams{Action: zabbix.EventUpdateAcknowledge | zabbix.EventUpdateMessage}, 0},
 		{"other action", zabbix.ProblemGetParams{Action: zabbix.EventUpdateSuppress}, 0},
 		{"tag contains", zabbix.ProblemGetParams{Tags: tag(zabbix.TagFilterOperatorContains, "data")}, 1},
 		{"tag equals", zabbix.ProblemGetParams{Tags: tag(zabbix.TagFilterOperatorEquals, "data")}, 0},
@@ -134,6 +139,7 @@ func TestProblemFilters(t *testing.T) {
 		{"tag not equals", zabbix.ProblemGetParams{Tags: tag(zabbix.TagFilterOperatorNotEquals, "data")}, 1},
 		{"tag exists", zabbix.ProblemGetParams{Tags: tag(zabbix.TagFilterOperatorExists, "")}, 1},
 		{"tag not exists", zabbix.ProblemGetParams{Tags: tag(zabbix.TagFilterOperatorNotExists, "")}, 0},
+		{"all of the negative filters on a tag", zabbix.ProblemGetParams{EvalType: new(zabbix.TagEvalTypeOr), Tags: bothNot}, 0},
 		{"all tags", zabbix.ProblemGetParams{EvalType: new(zabbix.TagEvalTypeAndOr), Tags: twoTags}, 0},
 		{"any tag", zabbix.ProblemGetParams{EvalType: new(zabbix.TagEvalTypeOr), Tags: twoTags}, 1},
 	} {

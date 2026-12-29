@@ -2,12 +2,6 @@ package zabbix
 
 import "context"
 
-type ProblemGetTag struct {
-	Tag      string             `json:"tag"`                // tag name (exact match)
-	Value    string             `json:"value,omitempty"`    // tag value (operator-dependent match)
-	Operator *TagFilterOperator `json:"operator,omitempty"` // e.g. TagFilterOperatorEquals; nil means the server default (Contains)
-}
-
 type ProblemGetParams struct {
 	GetParams
 
@@ -21,14 +15,14 @@ type ProblemGetParams struct {
 	Source       *EventSource      `json:"source,omitempty"`       // default EventSourceTrigger
 	Object       *EventObject      `json:"object,omitempty"`       // default EventObjectTrigger
 	Acknowledged *bool             `json:"acknowledged,omitempty"` // true=only acked, false=only unacked
-	Action       EventUpdateAction `json:"action,omitempty"`       // only problems with these updates; bitmask, e.g. EventUpdateAcknowledge | EventUpdateSuppress
+	Action       EventUpdateAction `json:"action,omitempty"`       // only problems where one update did all of these; bitmask, e.g. EventUpdateAcknowledge | EventUpdateMessage
 	Suppressed   *bool             `json:"suppressed,omitempty"`   // true=only suppressed
 	Symptom      *bool             `json:"symptom,omitempty"`      // true=symptom, false=cause
-	Severities   []Severity        `json:"severities,omitempty"`   // applies only to EventObjectTrigger
+	Severities   []Severity        `json:"severities,omitempty"`   // applies to EventObjectTrigger and EventObjectService
 
 	// Tag search rules and tags
-	EvalType *TagEvalType    `json:"evaltype,omitempty"` // TagEvalTypeAndOr (default) or TagEvalTypeOr
-	Tags     []ProblemGetTag `json:"tags,omitempty"`
+	EvalType *TagEvalType `json:"evaltype,omitempty"` // TagEvalTypeAndOr (default) or TagEvalTypeOr
+	Tags     []TagFilter  `json:"tags,omitempty"`
 
 	// Time / range filters
 	Recent      *bool  `json:"recent,omitempty"`       // include recently RESOLVED
@@ -45,6 +39,8 @@ type ProblemGetParams struct {
 }
 
 // Problem represents one entry returned by problem.get.
+//
+// A field left out of Output has its zero value, e.g. SeverityNotClassified or false.
 type Problem struct {
 	// Core problem fields (IDs and timestamps are strings in Zabbix JSON)
 	EventID       string      `json:"eventid"`       // ID
