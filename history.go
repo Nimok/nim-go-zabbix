@@ -8,19 +8,18 @@ import (
 // History represents one value returned by history.get.
 //
 // The fields returned depend on the requested history type: all types return ItemID, Clock, Ns
-// and Value, log history (ItemValueTypeLog) also returns ID, Timestamp, Source, Severity and
+// and Value, log history (ItemValueTypeLog) also returns Timestamp, Source, Severity and
 // LogEventID. Binary history values are base64 encoded. JSON history (ItemValueTypeJSON, Zabbix
 // 8.0+) returns the document as a string, re-serialised by the server, so compare it as JSON
 // rather than byte for byte.
 type History struct {
 	ItemID string `json:"itemid,omitempty"`
-	Clock  string `json:"clock,omitempty"` // unix ts
-	Ns     string `json:"ns,omitempty"`
+	Clock  int64  `json:"clock"` // unix ts
+	Ns     int    `json:"ns"`    // nanoseconds after Clock
 	Value  string `json:"value,omitempty"`
 
 	// Log history only
-	ID         string      `json:"id,omitempty"`
-	Timestamp  string      `json:"timestamp,omitempty"` // log entry time, unix ts
+	Timestamp  int64       `json:"timestamp,omitempty"` // log entry time, unix ts; 0 if the entry has none
 	Source     string      `json:"source,omitempty"`
 	Severity   LogSeverity `json:"severity,omitempty"` // e.g. LogSeverityError
 	LogEventID string      `json:"logeventid,omitempty"`
@@ -74,9 +73,6 @@ func (s HistoryValueSize) MarshalJSON() ([]byte, error) {
 	return json.Marshal(int(s))
 }
 
-// HistoryClearParams is a list of item IDs whose history should be cleared.
-type HistoryClearParams []string
-
 type HistoryClearResponse struct {
 	ItemIDs []string `json:"itemids"`
 }
@@ -91,8 +87,6 @@ type HistoryPushValue struct {
 	Clock  int64  `json:"clock,omitempty"` // unix ts; defaults to the current time
 	Ns     int    `json:"ns,omitempty"`
 }
-
-type HistoryPushParams []HistoryPushValue
 
 // HistoryPushResult is the per-value result of history.push, in the same order as the pushed values.
 type HistoryPushResult struct {
@@ -121,8 +115,6 @@ func (z *zabbixClient) HistoryGet(ctx context.Context, params HistoryGetParams) 
 	return result, nil
 }
 
-// HistoryCount returns the number of history values HistoryGet would return for params
-// (history.get with countOutput).
 func (z *zabbixClient) HistoryCount(ctx context.Context, params HistoryGetParams) (int, error) {
 	params.MaxValueSize = nil // limits value size only; history.get rejects it for most history types
 	return z.count(ctx, "history.get", params)
@@ -138,7 +130,7 @@ func (z *zabbixClient) acceptsMaxValueSize(history *ItemValueType) bool {
 	return v.IsZero() || v.AtLeast(8, 0)
 }
 
-func (z *zabbixClient) HistoryClear(ctx context.Context, params HistoryClearParams) (*HistoryClearResponse, error) {
+func (z *zabbixClient) HistoryClear(ctx context.Context, params []string) (*HistoryClearResponse, error) {
 
 	var result HistoryClearResponse
 
@@ -150,7 +142,7 @@ func (z *zabbixClient) HistoryClear(ctx context.Context, params HistoryClearPara
 	return &result, nil
 }
 
-func (z *zabbixClient) HistoryPush(ctx context.Context, params HistoryPushParams) (*HistoryPushResponse, error) {
+func (z *zabbixClient) HistoryPush(ctx context.Context, params []HistoryPushValue) (*HistoryPushResponse, error) {
 
 	var result HistoryPushResponse
 

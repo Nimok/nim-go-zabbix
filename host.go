@@ -18,10 +18,11 @@ import (
 // returns the linked templates in ParentTemplates and the host groups in HostGroups, while create and
 // update take them in Templates and Groups. An update of a fetched host therefore leaves both as they
 // are, even if you change ParentTemplates or HostGroups. To change them, set Templates or Groups to the
-// complete new list.
+// complete new list. HostGet returns empty lists as non-nil, so an update sends them too: set the lists
+// you don't mean to change to nil.
 //
-// To copy a host with its templates and groups, set Templates to ParentTemplates and Groups to
-// HostGroups; only their IDs are sent. Fetch the host with SelectInterfaces, SelectTags, SelectMacros
+// To copy a host, pass it to HostCreate with a new Host and Name, Templates set to ParentTemplates and
+// Groups set to HostGroups; only the IDs of those are sent. Fetch the host with SelectInterfaces, SelectTags, SelectMacros
 // and SelectInventory too: what isn't fetched is missing from the copy. Set the values of secret macros
 // and the PSK again, because the server never returns them. A copy never has the value maps, items,
 // triggers, graphs and web scenarios of the host itself, nor inventory properties that Inventory has no
@@ -227,8 +228,6 @@ func (h Host) forWrite() Host {
 	return h
 }
 
-// HostCreate creates the hosts in one request and returns their IDs in the order given. If one of
-// them is rejected, none is created.
 func (z *zabbixClient) HostCreate(ctx context.Context, params []Host) (*HostCreateResponse, error) {
 	hosts := make([]Host, len(params))
 	for i, h := range params {
@@ -270,11 +269,6 @@ func (h Host) foreignInterface() error {
 	return nil
 }
 
-// HostUpdate changes the hosts in one request and returns their IDs in the order given. If one of
-// them is rejected, none is changed.
-//
-// It returns an error, and sends nothing, if an interface has an InterfaceID and the HostID of another
-// host.
 func (z *zabbixClient) HostUpdate(ctx context.Context, params []Host) (*HostUpdateResponse, error) {
 	hosts := make([]Host, len(params))
 	for i, h := range params {
@@ -306,13 +300,10 @@ func (z *zabbixClient) HostGet(ctx context.Context, params HostGetParams) ([]Hos
 	return result, nil
 }
 
-// HostCount returns the number of hosts HostGet would return for params
-// (host.get with countOutput).
 func (z *zabbixClient) HostCount(ctx context.Context, params HostGetParams) (int, error) {
 	return z.count(ctx, "host.get", params)
 }
 
-// HostMassAdd adds groups, interfaces, macros and templates to the hosts. It keeps what they already have.
 func (z *zabbixClient) HostMassAdd(ctx context.Context, params HostMassAddParams) (*HostMassAddResponse, error) {
 	params.Hosts = slices.Clone(params.Hosts)
 	for i, h := range params.Hosts {

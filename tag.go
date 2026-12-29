@@ -1,6 +1,6 @@
 package zabbix
 
-// Tag represents a host tag in Zabbix.
+// Tag is a tag of a host, item, template or problem.
 type Tag struct {
 	Tag   string `json:"tag"`
 	Value string `json:"value,omitempty"`

@@ -79,9 +79,6 @@ func ParseVersion(s string) (Version, error) {
 	return Version{Major: major, Minor: minor, Patch: patch}, nil
 }
 
-// APIInfoVersion calls apiinfo.version and returns the raw version string.
-// The method is available without authentication, and Zabbix rejects it when
-// credentials are sent, so it never carries the bearer token.
 func (c *zabbixClient) APIInfoVersion(ctx context.Context) (string, error) {
 	var result string
 
@@ -93,8 +90,6 @@ func (c *zabbixClient) APIInfoVersion(ctx context.Context) (string, error) {
 	return result, nil
 }
 
-// ServerVersion returns the Zabbix version last detected by Authenticate, also if the login or
-// token check after the detection failed. It is the zero Version before then.
 func (c *zabbixClient) ServerVersion() Version {
 	c.versionLock.RLock()
 	defer c.versionLock.RUnlock()

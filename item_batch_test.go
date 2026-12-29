@@ -23,7 +23,7 @@ func TestItemBatch(t *testing.T) {
 	getItems := func(t *testing.T) []zabbix.Item {
 		t.Helper()
 		items, err := client.ItemGet(ctx, zabbix.ItemGetParams{HostIDs: []string{hostID},
-			GetParams: zabbix.GetParams{Output: []string{"itemid", "key_", "name"}, Sortfield: []string{"itemid"}}})
+			GetParams: zabbix.GetParams{Output: []string{"itemid", "key_", "name"}, SortField: []string{"itemid"}}})
 		if err != nil {
 			t.Fatalf("ItemGet() error: %v", err)
 		}

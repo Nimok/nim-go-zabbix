@@ -30,8 +30,8 @@ func TestGetProblems(t *testing.T) {
 		GetParams: zabbix.GetParams{
 			Output:    "extend",
 			Limit:     10,
-			Sortfield: []string{"eventid"},
-			Sortorder: "DESC",
+			SortField: []string{"eventid"},
+			SortOrder: "DESC",
 		},
 		Recent: &recent,
 		HostIDs: []string{
@@ -88,7 +88,7 @@ func TestProblemFilters(t *testing.T) {
 		if time.Now().After(deadline) {
 			t.Fatal("no problem after 90s")
 		}
-		pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{{ItemID: itemResp.ItemIDs[0], Value: "1"}})
+		pushTestHistory(t, ctx, client, []zabbix.HistoryPushValue{{ItemID: itemResp.ItemIDs[0], Value: "1"}})
 		time.Sleep(time.Second)
 		if problems, err = client.ProblemGet(ctx, params); err != nil {
 			t.Fatalf("ProblemGet() error: %v", err)
@@ -98,6 +98,10 @@ func TestProblemFilters(t *testing.T) {
 	if p.Source != zabbix.EventSourceTrigger || p.Object != zabbix.EventObjectTrigger || p.ObjectID != trigger.TriggerIDs[0] ||
 		p.Severity != zabbix.SeverityAverage || p.Acknowledged || p.Suppressed {
 		t.Errorf("new problem = %+v", p)
+	}
+	// Generous, because the clock of the server can differ from the one here.
+	if age := time.Since(time.Unix(p.Clock, int64(p.Ns))).Abs(); age > time.Hour || p.RClock != 0 {
+		t.Errorf("new problem has clock %d.%d and r_clock %d, want about now and 0", p.Clock, p.Ns, p.RClock)
 	}
 
 	action := zabbix.EventUpdateAcknowledge | zabbix.EventUpdateSeverity
@@ -109,11 +113,15 @@ func TestProblemFilters(t *testing.T) {
 	if p.Severity != zabbix.SeverityHigh || !p.Acknowledged || len(p.Acknowledges) != 1 {
 		t.Fatalf("updated problem = %+v", p)
 	}
-	if a := p.Acknowledges[0]; a.Action != action || a.OldSeverity != zabbix.SeverityAverage || a.NewSeverity != zabbix.SeverityHigh {
+	if a := p.Acknowledges[0]; a.Action != action || a.OldSeverity != zabbix.SeverityAverage || a.NewSeverity != zabbix.SeverityHigh || a.Clock < p.Clock {
 		t.Errorf("update = %+v, want action %d from severity %d to %d", a, action, zabbix.SeverityAverage, zabbix.SeverityHigh)
 	}
 
 	api.call(t, "event.acknowledge", map[string]any{"eventids": p.EventID, "action": zabbix.EventUpdateMessage, "message": "checking"}, nil)
+	counted, err := client.ProblemGet(ctx, zabbix.ProblemGetParams{HostIDs: []string{hostID}, SelectAcknowledges: zabbix.SelectCount})
+	if err != nil || len(counted) != 1 || counted[0].AcknowledgesCount != 2 {
+		t.Errorf("ProblemGet() with SelectCount = %+v, %v; want 1 problem with 2 updates", counted, err)
+	}
 
 	tag := func(op zabbix.TagFilterOperator, value string) []zabbix.TagFilter {
 		return []zabbix.TagFilter{{Tag: "service", Operator: &op, Value: value}}

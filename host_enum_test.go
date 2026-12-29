@@ -134,7 +134,7 @@ func TestDiscoveredHost(t *testing.T) {
 	}
 
 	// By default, discovery disables what it no longer finds right away.
-	pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{{ItemID: lld.RuleID, Value: `[]`}})
+	pushTestHistory(t, ctx, client, []zabbix.HistoryPushValue{{ItemID: lld.RuleID, Value: `[]`}})
 	for deadline := time.Now().Add(60 * time.Second); ; time.Sleep(time.Second) {
 		host, _, groupDiscovery = get()
 		d := host.HostDiscovery

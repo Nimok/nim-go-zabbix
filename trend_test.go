@@ -83,7 +83,7 @@ func TestGetTrend(t *testing.T) {
 	hourStart := now - now%3600
 	firstHour := hourStart - 2*3600
 	secondHour := hourStart - 3600
-	pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{
+	pushTestHistory(t, ctx, client, []zabbix.HistoryPushValue{
 		{ItemID: itemID, Value: "1", Clock: firstHour + 10},
 		{ItemID: itemID, Value: "3", Clock: firstHour + 20},
 		{ItemID: itemID, Value: "10", Clock: secondHour + 10},
@@ -98,7 +98,7 @@ func TestGetTrend(t *testing.T) {
 
 	var first *zabbix.Trend
 	for i := range trends {
-		if trends[i].Clock == strconv.FormatInt(firstHour, 10) {
+		if trends[i].Clock == firstHour {
 			first = &trends[i]
 		}
 	}
@@ -110,7 +110,7 @@ func TestGetTrend(t *testing.T) {
 	minValue, errMin := strconv.ParseFloat(first.ValueMin, 64)
 	avgValue, errAvg := strconv.ParseFloat(first.ValueAvg, 64)
 	maxValue, errMax := strconv.ParseFloat(first.ValueMax, 64)
-	if first.ItemID != itemID || first.Num != "2" || errMin != nil || errAvg != nil || errMax != nil ||
+	if first.ItemID != itemID || first.Num != 2 || errMin != nil || errAvg != nil || errMax != nil ||
 		minValue != 1 || avgValue != 2 || maxValue != 3 {
 		t.Logf("Trend not decoded: got=%+v", *first)
 		t.FailNow()
@@ -128,7 +128,7 @@ func TestGetTrend(t *testing.T) {
 		t.FailNow()
 	}
 
-	if len(filtered) != 1 || filtered[0].Clock != strconv.FormatInt(secondHour, 10) || filtered[0].Num != "1" {
+	if len(filtered) != 1 || filtered[0].Clock != secondHour || filtered[0].Num != 1 {
 		t.Logf("Unexpected filtered trends: %+v", filtered)
 		t.FailNow()
 	}

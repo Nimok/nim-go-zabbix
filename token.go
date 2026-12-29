@@ -25,8 +25,6 @@ type TokenCreateResponse struct {
 	TokenIDs []string `json:"tokenids"`
 }
 
-type TokenGenerateParams []string
-
 type TokenGenerateResponse struct {
 	TokenID string `json:"tokenid"`
 	Token   string `json:"token"`
@@ -36,8 +34,6 @@ type TokenDeleteResponse struct {
 	TokenIDs []string `json:"tokenids"`
 }
 
-// TokenCreate creates the tokens in one request and returns their IDs in the same order. If the
-// server rejects one of them, it creates none. Get the secrets with TokenGenerate.
 func (z *zabbixClient) TokenCreate(ctx context.Context, params []Token) (*TokenCreateResponse, error) {
 
 	var result TokenCreateResponse
@@ -50,7 +46,7 @@ func (z *zabbixClient) TokenCreate(ctx context.Context, params []Token) (*TokenC
 	return &result, nil
 }
 
-func (z *zabbixClient) TokenGenerate(ctx context.Context, params TokenGenerateParams) ([]TokenGenerateResponse, error) {
+func (z *zabbixClient) TokenGenerate(ctx context.Context, params []string) ([]TokenGenerateResponse, error) {
 
 	var result []TokenGenerateResponse
 
@@ -62,7 +58,6 @@ func (z *zabbixClient) TokenGenerate(ctx context.Context, params TokenGeneratePa
 	return result, nil
 }
 
-// TokenDelete deletes the tokens with the given IDs.
 func (z *zabbixClient) TokenDelete(ctx context.Context, params []string) (*TokenDeleteResponse, error) {
 
 	var result TokenDeleteResponse

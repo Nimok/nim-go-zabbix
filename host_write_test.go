@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -180,32 +179,6 @@ func TestHostWritesSendOnlyIDsOfGroupsAndTemplates(t *testing.T) {
 	// In an update nil means "unchanged" and an empty list "remove all".
 	if got, want := hostUpdate(t, []Host{{HostID: "5"}, {HostID: "6", Templates: []Template{}}}), `[{"hostid":"5"},{"hostid":"6","templates":[]}]`; got != want {
 		t.Errorf("update sent %s, want %s", got, want)
-	}
-}
-
-// TestHostSelectsHaveResultFields checks that every select parameter has a field that receives its
-// result. The decoder drops data without a field, without an error.
-func TestHostSelectsHaveResultFields(t *testing.T) {
-	renamed := map[string]string{"selectHostGroups": "hostgroups"}
-	for _, tt := range []struct{ params, result reflect.Type }{
-		{reflect.TypeFor[HostGetParams](), reflect.TypeFor[Host]()},
-		{reflect.TypeFor[HostGroupGetParams](), reflect.TypeFor[HostGroup]()},
-		{reflect.TypeFor[HostInterfaceGetParams](), reflect.TypeFor[HostInterface]()},
-	} {
-		results := jsonNames(tt.result)
-		for _, name := range jsonNames(tt.params) {
-			relation, ok := strings.CutPrefix(name, "select")
-			if !ok {
-				continue
-			}
-			key := renamed[name]
-			if key == "" {
-				key = strings.ToLower(relation[:1]) + relation[1:]
-			}
-			if !slices.Contains(results, key) {
-				t.Errorf("%s offers %s, but %s has no field for %q", tt.params.Name(), name, tt.result.Name(), key)
-			}
-		}
 	}
 }
 

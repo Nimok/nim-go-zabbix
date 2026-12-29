@@ -87,58 +87,136 @@ type Client interface {
 	// wait for a running error callback, so the callback may call it.
 	StopTokenRefresher()
 
+	// APIInfoVersion calls apiinfo.version and returns the raw version string.
+	// The method is available without authentication, and Zabbix rejects it when
+	// credentials are sent, so it never carries the bearer token.
 	APIInfoVersion(ctx context.Context) (string, error)
+	// ServerVersion returns the Zabbix version last detected by Authenticate, also if the login or
+	// token check after the detection failed. It is the zero Version before then.
 	ServerVersion() Version
 
 	HostGet(ctx context.Context, params HostGetParams) ([]Host, error)
+	// HostCount returns the number of hosts HostGet would return for params
+	// (host.get with countOutput).
 	HostCount(ctx context.Context, params HostGetParams) (int, error)
+	// HostCreate creates the hosts in one request and returns their IDs in the order given. If the
+	// server rejects one of them, it creates none. See Host for how to copy a host from HostGet.
 	HostCreate(ctx context.Context, params []Host) (*HostCreateResponse, error)
+	// HostUpdate changes the hosts in one request and returns their IDs in the order given. If the
+	// server rejects one of them, it changes none. Fields that aren't set stay unchanged, but a list
+	// that is set replaces the current one. See Host and Macro before you pass a host from HostGet back.
+	//
+	// It returns an error, and sends nothing, if an interface has an InterfaceID and the HostID of
+	// another host.
 	HostUpdate(ctx context.Context, params []Host) (*HostUpdateResponse, error)
 	HostDelete(ctx context.Context, params []string) (*HostDeleteResponse, error)
+	// HostMassAdd adds groups, interfaces, macros and templates to the hosts. It keeps what they
+	// already have.
 	HostMassAdd(ctx context.Context, params HostMassAddParams) (*HostMassAddResponse, error)
 
 	HostInterfaceGet(ctx context.Context, params HostInterfaceGetParams) ([]HostInterface, error)
+	// HostInterfaceCount returns the number of host interfaces HostInterfaceGet would return for params
+	// (hostinterface.get with countOutput).
 	HostInterfaceCount(ctx context.Context, params HostInterfaceGetParams) (int, error)
+	// HostInterfaceCreate adds an interface to a host.
+	//
+	// Deprecated: Zabbix 8.0 removed hostinterface.create, so this returns ErrMethodRemoved there. Use
+	// HostMassAdd with Interfaces, which works on every version.
 	HostInterfaceCreate(ctx context.Context, params HostInterface) (*HostInterfaceCreateResponse, error)
+	// HostInterfaceUpdate changes an interface of a host.
+	//
+	// Deprecated: Zabbix 8.0 removed hostinterface.update, so this returns ErrMethodRemoved there. Use
+	// HostUpdate with the host's full interface list, which works on every version: interfaces given
+	// with their InterfaceID are updated in place, and interfaces left out are deleted.
 	HostInterfaceUpdate(ctx context.Context, params HostInterface) (*HostInterfaceUpdateResponse, error)
+	// HostInterfaceDelete deletes the interfaces with the given IDs.
+	//
+	// Deprecated: Zabbix 8.0 removed hostinterface.delete, so this returns ErrMethodRemoved there. Use
+	// HostUpdate with only the interfaces to keep, which works on every version.
 	HostInterfaceDelete(ctx context.Context, params []string) (*HostInterfaceDeleteResponse, error)
 
 	HostGroupGet(ctx context.Context, params HostGroupGetParams) ([]HostGroup, error)
+	// HostGroupCount returns the number of host groups HostGroupGet would return for params
+	// (hostgroup.get with countOutput).
 	HostGroupCount(ctx context.Context, params HostGroupGetParams) (int, error)
 
 	ProblemGet(ctx context.Context, params ProblemGetParams) ([]Problem, error)
+	// ProblemCount returns the number of problems ProblemGet would return for params
+	// (problem.get with countOutput).
 	ProblemCount(ctx context.Context, params ProblemGetParams) (int, error)
 
 	ProxyGet(ctx context.Context, params ProxyGetParams) ([]Proxy, error)
+	// ProxyCount returns the number of proxies ProxyGet would return for params
+	// (proxy.get with countOutput).
 	ProxyCount(ctx context.Context, params ProxyGetParams) (int, error)
+	// ProxyCreate creates the proxies in one request and returns their IDs in the order given. If the
+	// server rejects one of them, it creates none.
+	//
+	// To copy a proxy from ProxyGet, clear ProxyID and change Name. Also:
+	//   - Set Hosts to nil, unless the hosts should move to the copy.
+	//   - Set TLSPSKIdentity and TLSPSK if the proxy uses a PSK: the server never returns them.
+	//   - Fetch the proxy with SelectAPM on Zabbix 8.0+. Without it the copy has APM disabled.
 	ProxyCreate(ctx context.Context, params []Proxy) (*ProxyCreateResponse, error)
 	ProxyDelete(ctx context.Context, params []string) (*ProxyDeleteResponse, error)
 
 	TemplateGet(ctx context.Context, params TemplateGetParams) ([]Template, error)
+	// TemplateCount returns the number of templates TemplateGet would return for params
+	// (template.get with countOutput).
 	TemplateCount(ctx context.Context, params TemplateGetParams) (int, error)
 
+	// TokenCreate creates the tokens in one request and returns their IDs in the order given. If the
+	// server rejects one of them, it creates none. Get the secrets with TokenGenerate.
 	TokenCreate(ctx context.Context, params []Token) (*TokenCreateResponse, error)
-	TokenGenerate(ctx context.Context, params TokenGenerateParams) ([]TokenGenerateResponse, error)
+	// TokenGenerate generates a new secret for each of the tokens with the given IDs.
+	TokenGenerate(ctx context.Context, params []string) ([]TokenGenerateResponse, error)
+	// TokenDelete deletes the tokens with the given IDs.
 	TokenDelete(ctx context.Context, params []string) (*TokenDeleteResponse, error)
 
 	MaintenanceGet(ctx context.Context, params MaintenanceGetParams) ([]Maintenance, error)
+	// MaintenanceCount returns the number of maintenances MaintenanceGet would return for params
+	// (maintenance.get with countOutput).
 	MaintenanceCount(ctx context.Context, params MaintenanceGetParams) (int, error)
+	// MaintenanceCreate creates the maintenances in one request and returns their IDs in the order
+	// given. If the server rejects one of them, it creates none. To copy a maintenance from
+	// MaintenanceGet, clear its MaintenanceID and change its Name. The copy only has what was fetched,
+	// so set SelectHostGroups, SelectHosts, SelectTags and SelectTimePeriods, and on Zabbix 8.0+
+	// SelectTriggers and SelectEventNames.
 	MaintenanceCreate(ctx context.Context, params []Maintenance) (*MaintenanceCreateResponse, error)
+	// MaintenanceUpdate changes the maintenances in one request and returns their IDs in the order
+	// given. If the server rejects one of them, it changes none. Fields that aren't set stay unchanged,
+	// but a list that is set replaces the current one. See Maintenance before you pass a maintenance
+	// from MaintenanceGet back.
 	MaintenanceUpdate(ctx context.Context, params []Maintenance) (*MaintenanceUpdateResponse, error)
+	// MaintenanceDelete deletes the maintenances with the given IDs.
 	MaintenanceDelete(ctx context.Context, params []string) (*MaintenanceDeleteResponse, error)
 
 	ItemGet(ctx context.Context, params ItemGetParams) ([]Item, error)
+	// ItemCount returns the number of items ItemGet would return for params
+	// (item.get with countOutput).
 	ItemCount(ctx context.Context, params ItemGetParams) (int, error)
+	// ItemCreate creates the items in one request and returns their IDs in the order given. If the
+	// server rejects one of them, it creates none. See Item for how to copy an item from ItemGet.
 	ItemCreate(ctx context.Context, params []Item) (*ItemCreateResponse, error)
+	// ItemUpdate changes the items in one request and returns their IDs in the order given. If the
+	// server rejects one of them, it changes none. Fields that aren't set stay unchanged, but a list
+	// that is set replaces the current one. See Item before you pass an item from ItemGet back.
 	ItemUpdate(ctx context.Context, params []Item) (*ItemUpdateResponse, error)
+	// ItemDelete deletes the items with the given IDs.
 	ItemDelete(ctx context.Context, params []string) (*ItemDeleteResponse, error)
 
 	HistoryGet(ctx context.Context, params HistoryGetParams) ([]History, error)
+	// HistoryCount returns the number of history values HistoryGet would return for params
+	// (history.get with countOutput).
 	HistoryCount(ctx context.Context, params HistoryGetParams) (int, error)
-	HistoryClear(ctx context.Context, params HistoryClearParams) (*HistoryClearResponse, error)
-	HistoryPush(ctx context.Context, params HistoryPushParams) (*HistoryPushResponse, error)
+	// HistoryClear deletes the history of the items with the given IDs.
+	HistoryClear(ctx context.Context, params []string) (*HistoryClearResponse, error)
+	// HistoryPush sends values to items; see HistoryPushValue for which items take them. If the server
+	// rejects a value, it still accepts the others and there is no error: check Error of every entry in Data.
+	HistoryPush(ctx context.Context, params []HistoryPushValue) (*HistoryPushResponse, error)
 
 	TrendGet(ctx context.Context, params TrendGetParams) ([]Trend, error)
+	// TrendCount returns the number of trends TrendGet would return for params
+	// (trend.get with countOutput).
 	TrendCount(ctx context.Context, params TrendGetParams) (int, error)
 
 	// Logout ends the client's session on the server. A running token refresher logs in again at

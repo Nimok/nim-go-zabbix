@@ -3,6 +3,8 @@ name: Zabbix API Integration Tests
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
 
 env:
     TESTING_ZABBIX_URL: "http://localhost:8282/api_jsonrpc.php"

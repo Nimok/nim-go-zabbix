@@ -135,7 +135,7 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 			}
 			before := get()
 			if push[tt.name] != nil {
-				values := zabbix.HistoryPushParams{}
+				values := []zabbix.HistoryPushValue{}
 				for _, v := range push[tt.name] {
 					values = append(values, zabbix.HistoryPushValue{ItemID: before.ItemID, Value: v})
 				}

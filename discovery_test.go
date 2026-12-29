@@ -117,13 +117,18 @@ func createTestLLD(t *testing.T, ctx context.Context, client zabbix.Client) test
 	}, &ids)
 	lld.HostPrototypeID = ids.HostIDs[0]
 
-	pushTestHistory(t, ctx, client, zabbix.HistoryPushParams{
-		{ItemID: lld.RuleID, Value: `[{"{#NAME}":"` + suffix + `"}]`},
-	})
+	push := func() {
+		pushTestHistory(t, ctx, client, []zabbix.HistoryPushValue{
+			{ItemID: lld.RuleID, Value: `[{"{#NAME}":"` + suffix + `"}]`},
+		})
+	}
+	push()
 
-	// LLD runs asynchronously on the server.
+	// LLD runs asynchronously on the server. Shortly after its start, a server can accept a value without
+	// ever processing it, so push it again now and then.
 	name := "test-discovery-" + suffix
 	deadline := time.Now().Add(60 * time.Second)
+	nextPush := time.Now().Add(10 * time.Second)
 	for {
 		hosts, err := client.HostGet(ctx, zabbix.HostGetParams{
 			GetParams:        zabbix.GetParams{Filter: map[string]any{"host": name}},
@@ -143,6 +148,11 @@ func createTestLLD(t *testing.T, ctx context.Context, client zabbix.Client) test
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("Host %s was not discovered within 60s", name)
+		}
+		if time.Now().After(nextPush) {
+			t.Logf("Host %s is not discovered yet, pushing the value again", name)
+			push()
+			nextPush = time.Now().Add(10 * time.Second)
 		}
 		time.Sleep(time.Second)
 	}
