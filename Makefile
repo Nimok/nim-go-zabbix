@@ -1,8 +1,11 @@
 ZABBIX_VERSION ?= 7.2
+# Port of the frontend. Each port is a stack of its own, so stacks on different ports can run side by side.
+ZABBIX_PORT ?= 8282
 COMPOSE := docker compose -f docker/docker-compose-testing.yml
 
 export ZABBIX_VERSION
-export TESTING_ZABBIX_URL ?= http://localhost:8282/api_jsonrpc.php
+export ZABBIX_PORT
+export TESTING_ZABBIX_URL ?= http://localhost:$(ZABBIX_PORT)/api_jsonrpc.php
 export TESTING_ZABBIX_USER ?= Admin
 export TESTING_ZABBIX_PASS ?= zabbix
 export TESTING_ZABBIX_VERSION ?= $(ZABBIX_VERSION)

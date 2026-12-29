@@ -31,9 +31,18 @@ runs the tests and to gopls (`"buildFlags": ["-tags=integration"]`).
 Start a new test file that uses the live Zabbix with `//go:build integration`. Without it, the file doesn't compile in
 `go test ./...`, because the connection settings are defined in `zabbix_test.go`, which has the tag.
 
+To run several stacks at once, for example one per git worktree or per Zabbix version, give each its own port:
+
+```
+make test-integration ZABBIX_VERSION=7.0 ZABBIX_PORT=8283
+```
+
+Pass the same `ZABBIX_PORT` to the other `make` targets to reach that stack. If you run `go test` directly, set
+`TESTING_ZABBIX_URL=http://localhost:8283/api_jsonrpc.php` instead.
+
 The stack's database is on tmpfs, so `zabbix-up` always starts clean and switching versions
-(downgrades included) just works. The frontend is on http://localhost:8282 (Admin / zabbix).
-The tests default to that instance; set `TESTING_ZABBIX_URL`, `TESTING_ZABBIX_USER` and
+(downgrades included) just works. The frontend is on http://localhost:8282 (Admin / zabbix), or on the port you set.
+The tests default to port 8282; set `TESTING_ZABBIX_URL`, `TESTING_ZABBIX_USER` and
 `TESTING_ZABBIX_PASS` (or put them in a `.env` file) to point them elsewhere. Set
 `TESTING_ZABBIX_VERSION=8.0` to also assert the server's version (`make` does this for you).
 
