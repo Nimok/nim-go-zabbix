@@ -91,3 +91,31 @@ func TestAPIErrors(t *testing.T) {
 		t.Errorf("HostDelete() error = %v, want an APIError with code -32602 (invalid params)", err)
 	}
 }
+
+// TestSessionTerminated checks that the error of a call after the session has ended on the server can
+// be recognised, and that Authenticate then logs in again.
+func TestSessionTerminated(t *testing.T) {
+	ctx := t.Context()
+	client, err := zabbix.NewClient(url, zabbix.WithUserPass(user, passwd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Authenticate(ctx); err != nil {
+		t.Fatalf("Authenticate() error: %v", err)
+	}
+	(&rawAPI{token: zabbix.SessionToken(client)}).call(t, "user.logout", []string{}, nil)
+
+	_, err = client.HostGet(ctx, zabbix.HostGetParameters{})
+	var apiErr *zabbix.APIError
+	if !errors.Is(err, zabbix.ErrSessionTerminated) || !errors.As(err, &apiErr) {
+		t.Errorf("HostGet() error = %v, want an APIError that matches ErrSessionTerminated", err)
+	}
+
+	if err := client.Authenticate(ctx); err != nil {
+		t.Fatalf("Authenticate() after the session ended: %v", err)
+	}
+	defer client.Logout(context.Background())
+	if _, err := client.HostGet(ctx, zabbix.HostGetParameters{}); err != nil {
+		t.Errorf("HostGet() after logging in again: %v", err)
+	}
+}

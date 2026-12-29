@@ -43,6 +43,18 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("API error: %d - %s %s", e.Code, e.Message, e.Data)
 }
 
+// ErrSessionTerminated matches, with errors.Is, the APIError the server returns when the client's
+// session has ended, e.g. because it timed out or was logged out. Call Authenticate to log in again;
+// the client doesn't do that by itself, unless the token refresher is running.
+var ErrSessionTerminated = errors.New("session terminated")
+
+// Is makes errors.Is recognise ErrSessionTerminated. The server uses the same code for other errors,
+// so the text has to match too; it is the same in every supported version and never translated.
+func (e *APIError) Is(target error) bool {
+	return target == ErrSessionTerminated &&
+		e.Code == -32602 && e.Data == "Session terminated, re-login, please."
+}
+
 type Client interface {
 	// Authenticate detects the Zabbix server version (see ServerVersion) and then logs in,
 	// or with an API token, starts using that token. A failed version detection fails the

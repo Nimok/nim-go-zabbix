@@ -149,6 +149,19 @@ if errors.As(err, &apiErr) {
 }
 ```
 
+When a login session has ended on the server, calls fail with an error that matches `zabbix.ErrSessionTerminated`. The
+client doesn't log in again by itself, unless the token refresher is running; call `Authenticate` to do so:
+
+```go
+hosts, err := client.HostGet(ctx, params)
+if errors.Is(err, zabbix.ErrSessionTerminated) {
+    if err := client.Authenticate(ctx); err != nil {
+        return err
+    }
+    hosts, err = client.HostGet(ctx, params)
+}
+```
+
 Detects the Zabbix server version when authenticating, so you can branch on it:
 
 ```go
