@@ -218,7 +218,8 @@ and for roles created after the upgrade on an upgraded one. Such a user can log 
 
 ## Upgrading
 
-[CHANGELOG.md](CHANGELOG.md) lists the changes in each release and how to migrate from v0.0.7.
+[CHANGELOG.md](CHANGELOG.md) lists the changes in each release. [MIGRATION.md](MIGRATION.md) explains how to migrate from
+v0.0.7 to v0.1.0.
 
 ## Contributing
 
