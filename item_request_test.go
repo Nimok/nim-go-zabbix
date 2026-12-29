@@ -54,7 +54,7 @@ func TestItemWritesLeaveOutReadOnlyFields(t *testing.T) {
 			filled := func() []Item {
 				items := make([]Item, 2)
 				for i := range items {
-					fill(reflect.ValueOf(&items[i]).Elem(), 0)
+					fillItemField(reflect.ValueOf(&items[i]).Elem(), 0)
 					if tt.skip != "" {
 						reflect.ValueOf(&items[i]).Elem().FieldByName(tt.skip).SetZero()
 					}
@@ -96,8 +96,8 @@ func TestItemSelectsHaveResultFields(t *testing.T) {
 	}
 }
 
-// fill sets v and everything in it to a non-zero value, down to a few levels: types can contain themselves.
-func fill(v reflect.Value, depth int) {
+// fillItemField sets v and everything in it to a non-zero value, down to a few levels: types can contain themselves.
+func fillItemField(v reflect.Value, depth int) {
 	if depth > 4 {
 		return
 	}
@@ -110,13 +110,13 @@ func fill(v reflect.Value, depth int) {
 		v.SetBool(true)
 	case reflect.Pointer:
 		v.Set(reflect.New(v.Type().Elem()))
-		fill(v.Elem(), depth+1)
+		fillItemField(v.Elem(), depth+1)
 	case reflect.Slice:
 		v.Set(reflect.MakeSlice(v.Type(), 1, 1))
-		fill(v.Index(0), depth+1)
+		fillItemField(v.Index(0), depth+1)
 	case reflect.Struct:
 		for i := range v.NumField() {
-			fill(v.Field(i), depth+1)
+			fillItemField(v.Field(i), depth+1)
 		}
 	}
 }

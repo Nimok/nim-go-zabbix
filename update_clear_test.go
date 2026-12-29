@@ -82,7 +82,7 @@ func TestItemUpdateClearsFields(t *testing.T) {
 				{"description", zabbix.Item{Description: new("")}, `""`},
 				{"units", zabbix.Item{Units: new("")}, `""`},
 				{"trapper_hosts", zabbix.Item{TrapperHosts: new("")}, `""`},
-				{"inventory_link", zabbix.Item{InventoryLink: new(0)}, `"0"`},
+				{"inventory_link", zabbix.Item{InventoryLink: new(zabbix.ItemInventoryLinkNone)}, `"0"`},
 				{"tags", zabbix.Item{Tags: []zabbix.Tag{}}, `[]`},
 				{"preprocessing", zabbix.Item{Preprocessing: []zabbix.ItemPreprocessing{}}, `[]`},
 			}},

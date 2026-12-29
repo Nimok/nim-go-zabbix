@@ -153,7 +153,7 @@ func TestGetItemSelects(t *testing.T) {
 			withValueMap = true
 		}
 
-		if item.Flags != 4 && // 4 = discovered item
+		if item.Flags != zabbix.ObjectOriginDiscovered &&
 			(item.DiscoveryRule != nil || item.ItemDiscovery != nil) {
 			t.Logf("Item %s is not discovered but has discovery data: rule=%+v discovery=%+v", item.ItemID, item.DiscoveryRule, item.ItemDiscovery)
 			t.FailNow()
