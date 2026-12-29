@@ -1,3 +1,5 @@
+//go:build integration
+
 package zabbix_test
 
 import (
@@ -140,15 +142,6 @@ func TestServerVersion(t *testing.T) {
 		}
 	}
 	t.Logf("running against Zabbix %v", v)
-}
-
-func TestClientWithoutAnyAuthMethod(t *testing.T) {
-	_, err := zabbix.NewClient("any url")
-	if err == nil {
-		t.Log("client should not be allowed to be created without auth")
-		t.FailNow()
-	}
-
 }
 
 func TestClientWithUserPass(t *testing.T) {

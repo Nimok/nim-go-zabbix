@@ -9,10 +9,10 @@ export TESTING_ZABBIX_VERSION ?= $(ZABBIX_VERSION)
 
 .PHONY: test test-integration zabbix-up zabbix-down zabbix-logs zabbix-logs-once
 
-# Fresh Zabbix, run the tests, tear down (also on failure).
+# Fresh Zabbix, run all tests, tear down (also on failure).
 # make test-integration ZABBIX_VERSION=8.0
 test-integration: zabbix-up
-	@status=0; go test ./... -v -count=1 || status=$$?; \
+	@status=0; go test -tags integration ./... -v -count=1 || status=$$?; \
 	$(MAKE) --no-print-directory zabbix-down; exit $$status
 
 # Start a fresh Zabbix (empty DB) and wait until the API accepts logins.
@@ -27,9 +27,9 @@ zabbix-down:
 zabbix-logs:
 	$(COMPOSE) logs -f
 
-# Run the tests against an already running Zabbix (make zabbix-up first).
+# Run all tests against an already running Zabbix (make zabbix-up first).
 test:
-	go test ./... -count=1
+	go test -tags integration ./... -count=1
 
 zabbix-logs-once:
 	$(COMPOSE) logs --no-color

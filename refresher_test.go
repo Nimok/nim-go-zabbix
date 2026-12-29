@@ -271,3 +271,9 @@ func TestNewClientHTTPClient(t *testing.T) {
 		}
 	}
 }
+
+func TestClientWithoutAnyAuthMethod(t *testing.T) {
+	if _, err := NewClient("http://zabbix.test"); err == nil {
+		t.Error("NewClient() without credentials returned no error")
+	}
+}

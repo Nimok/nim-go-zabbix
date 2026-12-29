@@ -1,3 +1,5 @@
+//go:build integration
+
 package zabbix_test
 
 import (
