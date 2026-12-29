@@ -16,14 +16,14 @@ type TokenCreateResponse struct {
 	TokenIDs []string `json:"tokenids"`
 }
 
-type TokenGenerateParameters []string
+type TokenGenerateParams []string
 
 type TokenGenerateResponse struct {
-	TokenId string `json:"tokenid"`
+	TokenID string `json:"tokenid"`
 	Token   string `json:"token"`
 }
 
-type TokenDeleteParameters []string
+type TokenDeleteParams []string
 
 type TokenDeleteResponse struct {
 	TokenIDs []string `json:"tokenids"`
@@ -43,7 +43,7 @@ func (z *zabbixClient) TokenCreate(ctx context.Context, params []Token) (*TokenC
 	return &result, nil
 }
 
-func (z *zabbixClient) TokenGenerate(ctx context.Context, params TokenGenerateParameters) ([]TokenGenerateResponse, error) {
+func (z *zabbixClient) TokenGenerate(ctx context.Context, params TokenGenerateParams) ([]TokenGenerateResponse, error) {
 
 	var result []TokenGenerateResponse
 
@@ -55,7 +55,7 @@ func (z *zabbixClient) TokenGenerate(ctx context.Context, params TokenGeneratePa
 	return result, nil
 }
 
-func (z *zabbixClient) TokenDelete(ctx context.Context, params TokenDeleteParameters) (*TokenDeleteResponse, error) {
+func (z *zabbixClient) TokenDelete(ctx context.Context, params TokenDeleteParams) (*TokenDeleteResponse, error) {
 
 	var result TokenDeleteResponse
 

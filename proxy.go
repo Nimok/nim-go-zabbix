@@ -18,16 +18,16 @@ type Proxy struct {
 	TLSAccept            TLSMode `json:"tls_accept,omitempty"`             // Connections from the proxy: bitmask of TLSNoEncryption (default), TLSPSK and TLSCert
 	TLSIssuer            string  `json:"tls_issuer,omitempty"`             // Certificate issuer
 	TLSSubject           string  `json:"tls_subject,omitempty"`            // Certificate subject
-	TLSPskIdentity       string  `json:"tls_psk_identity,omitempty"`       // PSK identity; write-only, required if TLSConnect or TLSAccept includes PSK
-	TLSPsk               string  `json:"tls_psk,omitempty"`                // Pre-shared key (PSK); write-only, required if TLSConnect or TLSAccept includes PSK
+	TLSPSKIdentity       string  `json:"tls_psk_identity,omitempty"`       // PSK identity; write-only, required if TLSConnect or TLSAccept includes PSK
+	TLSPSK               string  `json:"tls_psk,omitempty"`                // Pre-shared key (PSK); write-only, required if TLSConnect or TLSAccept includes PSK
 	CustomTimeouts       int     `json:"custom_timeouts,omitempty"`        // Whether to override global item timeouts; 0 (default) use global settings, 1 override timeouts
 	TimeoutZabbixAgent   string  `json:"timeout_zabbix_agent,omitempty"`   // Timeout for Zabbix agent checks; required if CustomTimeouts is 1
 	TimeoutSimpleCheck   string  `json:"timeout_simple_check,omitempty"`   // Timeout for simple checks; required if CustomTimeouts is 1
-	TimeoutSnmpAgent     string  `json:"timeout_snmp_agent,omitempty"`     // Timeout for SNMP agent checks; required if CustomTimeouts is 1
+	TimeoutSNMPAgent     string  `json:"timeout_snmp_agent,omitempty"`     // Timeout for SNMP agent checks; required if CustomTimeouts is 1
 	TimeoutExternalCheck string  `json:"timeout_external_check,omitempty"` // Timeout for external checks; required if CustomTimeouts is 1
-	TimeoutDbMonitor     string  `json:"timeout_db_monitor,omitempty"`     // Timeout for database monitoring; required if CustomTimeouts is 1
-	TimeoutHttpAgent     string  `json:"timeout_http_agent,omitempty"`     // Timeout for HTTP agent checks; required if CustomTimeouts is 1
-	TimeoutSshAgent      string  `json:"timeout_ssh_agent,omitempty"`      // Timeout for SSH agent checks; required if CustomTimeouts is 1
+	TimeoutDBMonitor     string  `json:"timeout_db_monitor,omitempty"`     // Timeout for database monitoring; required if CustomTimeouts is 1
+	TimeoutHTTPAgent     string  `json:"timeout_http_agent,omitempty"`     // Timeout for HTTP agent checks; required if CustomTimeouts is 1
+	TimeoutSSHAgent      string  `json:"timeout_ssh_agent,omitempty"`      // Timeout for SSH agent checks; required if CustomTimeouts is 1
 	TimeoutTelnetAgent   string  `json:"timeout_telnet_agent,omitempty"`   // Timeout for Telnet agent checks; required if CustomTimeouts is 1
 	TimeoutScript        string  `json:"timeout_script,omitempty"`         // Timeout for script checks; required if CustomTimeouts is 1
 	TimeoutBrowser       string  `json:"timeout_browser,omitempty"`        // Timeout for browser checks; required if CustomTimeouts is 1
@@ -40,7 +40,7 @@ type Proxy struct {
 	TimeoutTelemetryQuery string `json:"timeout_telemetry_query,omitempty"`
 
 	// Application performance monitoring settings. Zabbix 8.0+: set on create to configure APM;
-	// returned by ProxyGet only with SelectApm. Older servers reject it ("unexpected parameter").
+	// returned by ProxyGet only with SelectAPM. Older servers reject it ("unexpected parameter").
 	APM *ProxyAPM `json:"apm,omitempty"`
 
 	// Hosts the proxy monitors directly, without a proxy group; returned by ProxyGet with SelectHosts.
@@ -86,12 +86,12 @@ const (
 	ProxyAPMSignalLogs    = 2
 )
 
-type ProxyGetParameters struct {
+type ProxyGetParams struct {
 	GetParams
 
 	ProxyIDs            []string `json:"proxyids,omitempty"`
 	ProxyGroupIDs       []string `json:"proxy_groupids,omitempty"`
-	SelectApm           any      `json:"selectApm,omitempty"`           // fills Proxy.APM; Zabbix 8.0+, older servers reject it ("unexpected parameter")
+	SelectAPM           any      `json:"selectApm,omitempty"`           // fills Proxy.APM; Zabbix 8.0+, older servers reject it ("unexpected parameter")
 	SelectAssignedHosts any      `json:"selectAssignedHosts,omitempty"` // result goes to Proxy.AssignedHosts
 	SelectHosts         any      `json:"selectHosts,omitempty"`         // result goes to Proxy.Hosts
 }
@@ -104,7 +104,7 @@ type ProxyDeleteResponse struct {
 	ProxyIDs []string `json:"proxyids"` // IDs of the deleted proxies
 }
 
-func (z *zabbixClient) ProxyGet(ctx context.Context, params ProxyGetParameters) ([]Proxy, error) {
+func (z *zabbixClient) ProxyGet(ctx context.Context, params ProxyGetParams) ([]Proxy, error) {
 
 	var result []Proxy
 
@@ -118,7 +118,7 @@ func (z *zabbixClient) ProxyGet(ctx context.Context, params ProxyGetParameters) 
 
 // ProxyCount returns the number of proxies ProxyGet would return for params
 // (proxy.get with countOutput).
-func (z *zabbixClient) ProxyCount(ctx context.Context, params ProxyGetParameters) (int, error) {
+func (z *zabbixClient) ProxyCount(ctx context.Context, params ProxyGetParams) (int, error) {
 	return z.count(ctx, "proxy.get", params)
 }
 

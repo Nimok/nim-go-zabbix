@@ -39,7 +39,7 @@ func TestProxyGet(t *testing.T) {
 	filter := make(map[string]any, 0)
 	filter["name"] = proxyName
 
-	proxies, err := client.ProxyGet(ctx, zabbix.ProxyGetParameters{
+	proxies, err := client.ProxyGet(ctx, zabbix.ProxyGetParams{
 		GetParams: zabbix.GetParams{
 			Filter: filter,
 			Output: "extend",
@@ -150,11 +150,11 @@ func TestProxyAPMAndTelemetryTimeout(t *testing.T) {
 		CustomTimeouts:        1,
 		TimeoutZabbixAgent:    "3s",
 		TimeoutSimpleCheck:    "3s",
-		TimeoutSnmpAgent:      "3s",
+		TimeoutSNMPAgent:      "3s",
 		TimeoutExternalCheck:  "3s",
-		TimeoutDbMonitor:      "3s",
-		TimeoutHttpAgent:      "3s",
-		TimeoutSshAgent:       "3s",
+		TimeoutDBMonitor:      "3s",
+		TimeoutHTTPAgent:      "3s",
+		TimeoutSSHAgent:       "3s",
 		TimeoutTelnetAgent:    "3s",
 		TimeoutScript:         "3s",
 		TimeoutBrowser:        "3s",
@@ -174,12 +174,12 @@ func TestProxyAPMAndTelemetryTimeout(t *testing.T) {
 		}
 	})
 
-	get := func(selectApm any) zabbix.Proxy {
+	get := func(selectAPM any) zabbix.Proxy {
 		t.Helper()
-		proxies, err := client.ProxyGet(ctx, zabbix.ProxyGetParameters{
+		proxies, err := client.ProxyGet(ctx, zabbix.ProxyGetParams{
 			GetParams: zabbix.GetParams{Output: "extend"},
 			ProxyIDs:  createResp.ProxyIDs,
-			SelectApm: selectApm,
+			SelectAPM: selectAPM,
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -195,7 +195,7 @@ func TestProxyAPMAndTelemetryTimeout(t *testing.T) {
 		t.Errorf("TimeoutTelemetryQuery = %q, want %q", p.TimeoutTelemetryQuery, "7s")
 	}
 	if p.APM == nil {
-		t.Fatal("APM not returned with SelectApm")
+		t.Fatal("APM not returned with SelectAPM")
 	}
 	if p.APM.DataCollectionStatus == nil || *p.APM.DataCollectionStatus != zabbix.ProxyAPMDataCollectionEnabled {
 		t.Errorf("DataCollectionStatus = %v, want %d", p.APM.DataCollectionStatus, zabbix.ProxyAPMDataCollectionEnabled)
@@ -208,7 +208,7 @@ func TestProxyAPMAndTelemetryTimeout(t *testing.T) {
 	}
 
 	if p := get(nil); p.APM != nil {
-		t.Errorf("APM = %+v without SelectApm, want nil", p.APM)
+		t.Errorf("APM = %+v without SelectAPM, want nil", p.APM)
 	}
 }
 
@@ -262,7 +262,7 @@ func TestProxyCopy(t *testing.T) {
 	}
 	get := func(id string) zabbix.Proxy {
 		t.Helper()
-		proxies, err := client.ProxyGet(t.Context(), zabbix.ProxyGetParameters{ProxyIDs: []string{id},
+		proxies, err := client.ProxyGet(t.Context(), zabbix.ProxyGetParams{ProxyIDs: []string{id},
 			GetParams: zabbix.GetParams{Output: zabbix.SelectExtendedOutput}, SelectHosts: zabbix.SelectExtendedOutput,
 			SelectAssignedHosts: zabbix.SelectExtendedOutput})
 		if err != nil || len(proxies) != 1 {

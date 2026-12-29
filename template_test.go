@@ -27,7 +27,7 @@ func TestTemplateGet(t *testing.T) {
 	filter := make(map[string]any, 0)
 	filter["host"] = "Zabbix server health"
 
-	template, err := client.TemplateGet(ctx, zabbix.TemplateGetParameters{
+	template, err := client.TemplateGet(ctx, zabbix.TemplateGetParams{
 		GetParams: zabbix.GetParams{
 			Filter: filter,
 			Output: "extend",
@@ -87,13 +87,13 @@ func TestTemplateGetSelects(t *testing.T) {
 	valueMapID := createObject("valuemap.create", "valuemapids", map[string]any{"hostid": id, "name": "vm",
 		"mappings": []any{map[string]any{"value": "1", "newvalue": "up"}}})
 
-	templates, err := client.TemplateGet(t.Context(), zabbix.TemplateGetParameters{
+	templates, err := client.TemplateGet(t.Context(), zabbix.TemplateGetParams{
 		TemplateIDs: []string{id}, GetParams: zabbix.GetParams{Output: []string{"templateid"}},
 		SelectTags: zabbix.SelectExtendedOutput, SelectMacros: zabbix.SelectExtendedOutput,
 		SelectTemplateGroups: zabbix.SelectExtendedOutput, SelectParentTemplates: zabbix.SelectExtendedOutput,
 		SelectTemplates: zabbix.SelectExtendedOutput, SelectHosts: zabbix.SelectExtendedOutput,
 		SelectItems: zabbix.SelectExtendedOutput, SelectTriggers: zabbix.SelectExtendedOutput,
-		SelectGraphs: zabbix.SelectExtendedOutput, SelectHttpTests: zabbix.SelectExtendedOutput,
+		SelectGraphs: zabbix.SelectExtendedOutput, SelectHTTPTests: zabbix.SelectExtendedOutput,
 		SelectDashboards: zabbix.SelectExtendedOutput, SelectValueMaps: zabbix.SelectExtendedOutput,
 	})
 	if err != nil || len(templates) != 1 {
@@ -126,7 +126,7 @@ func TestTemplateGetSelects(t *testing.T) {
 		{"SelectItems", ids(got.Items, "ItemID"), []string{itemID}},
 		{"SelectTriggers", ids(got.Triggers, "TriggerID"), []string{triggerID}},
 		{"SelectGraphs", got.Graphs, []zabbix.Graph{{GraphID: graphID, Name: "g"}}},
-		{"SelectHttpTests", got.HTTPTests, []zabbix.HTTPTest{{HTTPTestID: webID, HostID: id, Name: "w", Delay: "1m", Status: new(zabbix.HTTPTestStatusEnabled)}}},
+		{"SelectHTTPTests", got.HTTPTests, []zabbix.HTTPTest{{HTTPTestID: webID, HostID: id, Name: "w", Delay: "1m", Status: new(zabbix.HTTPTestStatusEnabled)}}},
 		{"SelectDashboards", got.Dashboards, []zabbix.Dashboard{{DashboardID: dashboardID, TemplateID: id, Name: "d", DisplayPeriod: 60, AutoStart: true}}},
 		{"SelectValueMaps", got.ValueMaps, []zabbix.ItemValueMap{{ValueMapID: valueMapID, Name: "vm", Mappings: []zabbix.ItemValueMapMapping{{Value: "1", NewValue: "up"}}}}},
 	} {

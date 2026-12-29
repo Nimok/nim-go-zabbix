@@ -286,7 +286,7 @@ func TestDiscoverySelects(t *testing.T) {
 	})
 
 	t.Run("template LLD rules", func(t *testing.T) {
-		params := zabbix.TemplateGetParameters{
+		params := zabbix.TemplateGetParams{
 			GetParams:         zabbix.GetParams{Output: []string{"templateid"}, Filter: map[string]any{"host": "Linux by Zabbix agent"}},
 			SelectDiscoveries: []string{"itemid", "name"},
 		}

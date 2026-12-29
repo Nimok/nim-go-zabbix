@@ -14,8 +14,8 @@ import (
 // receives its result.
 func TestTemplateAndProxySelectsHaveResultFields(t *testing.T) {
 	for _, tt := range []struct{ params, result any }{
-		{TemplateGetParameters{}, Template{}},
-		{ProxyGetParameters{}, Proxy{}},
+		{TemplateGetParams{}, Template{}},
+		{ProxyGetParams{}, Proxy{}},
 	} {
 		params := reflect.TypeOf(tt.params)
 		fields := jsonNames(reflect.TypeOf(tt.result))
@@ -54,7 +54,7 @@ func TestTemplateAndProxyGetDecodeSelects(t *testing.T) {
 	}
 	client := cannedClient(t, responses)
 
-	templates, err := client.TemplateGet(t.Context(), TemplateGetParameters{})
+	templates, err := client.TemplateGet(t.Context(), TemplateGetParams{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,12 +80,12 @@ func TestTemplateAndProxyGetDecodeSelects(t *testing.T) {
 		t.Errorf("Hosts = %+v, Items = %+v; want host h and item k", got.Hosts, got.Items)
 	}
 	want = Template{TemplateID: "2", HostsCount: 3, ItemsCount: 2, TemplatesCount: 1, ParentTemplatesCount: 4,
-		TriggersCount: 5, GraphsCount: 6, HttpTestsCount: 7, DashboardsCount: 8}
+		TriggersCount: 5, GraphsCount: 6, HTTPTestsCount: 7, DashboardsCount: 8}
 	if !reflect.DeepEqual(templates[1], want) {
 		t.Errorf("template with counts = %+v\nwant %+v", templates[1], want)
 	}
 
-	proxies, err := client.ProxyGet(t.Context(), ProxyGetParameters{})
+	proxies, err := client.ProxyGet(t.Context(), ProxyGetParams{})
 	if err != nil {
 		t.Fatal(err)
 	}

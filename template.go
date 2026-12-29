@@ -25,7 +25,7 @@ type Template struct {
 	Items           []Item              `json:"items,omitempty"`           // SelectItems
 	Triggers        []Trigger           `json:"triggers,omitempty"`        // SelectTriggers
 	Graphs          []Graph             `json:"graphs,omitempty"`          // SelectGraphs
-	HTTPTests       []HTTPTest          `json:"httpTests,omitempty"`       // SelectHttpTests: web scenarios
+	HTTPTests       []HTTPTest          `json:"httpTests,omitempty"`       // SelectHTTPTests: web scenarios
 	Dashboards      []Dashboard         `json:"dashboards,omitempty"`      // SelectDashboards
 	ValueMaps       []ItemValueMap      `json:"valuemaps,omitempty"`       // SelectValueMaps
 	DiscoveryRules  []ItemDiscoveryRule `json:"discoveryRules,omitempty"`  // SelectDiscoveryRules (Zabbix 7.4+): the template's LLD rules
@@ -38,7 +38,7 @@ type Template struct {
 	DiscoveryRulesCount  int `json:"-" count:"discoveryRules"`  // SelectDiscoveryRules
 	GraphsCount          int `json:"-" count:"graphs"`          // SelectGraphs
 	HostsCount           int `json:"-" count:"hosts"`           // SelectHosts
-	HttpTestsCount       int `json:"-" count:"httpTests"`       // SelectHttpTests
+	HTTPTestsCount       int `json:"-" count:"httpTests"`       // SelectHTTPTests
 	ItemsCount           int `json:"-" count:"items"`           // SelectItems
 	ParentTemplatesCount int `json:"-" count:"parentTemplates"` // SelectParentTemplates
 	TemplatesCount       int `json:"-" count:"templates"`       // SelectTemplates
@@ -62,7 +62,7 @@ type Dashboard struct {
 	UUID          string `json:"uuid,omitempty"`
 }
 
-type TemplateGetParameters struct {
+type TemplateGetParams struct {
 	GetParams
 
 	TemplateIDs           []string     `json:"templateids,omitempty"`
@@ -83,7 +83,7 @@ type TemplateGetParameters struct {
 	SelectTemplateGroups  any          `json:"selectTemplateGroups,omitempty"`
 	SelectTemplates       any          `json:"selectTemplates,omitempty"`
 	SelectParentTemplates any          `json:"selectParentTemplates,omitempty"`
-	SelectHttpTests       any          `json:"selectHttpTests,omitempty"`
+	SelectHTTPTests       any          `json:"selectHttpTests,omitempty"`
 	SelectItems           any          `json:"selectItems,omitempty"`
 	SelectDiscoveryRules  any          `json:"selectDiscoveryRules,omitempty"` // Zabbix 7.4+; result goes to Template.DiscoveryRules. 7.0 ignores it.
 	SelectTriggers        any          `json:"selectTriggers,omitempty"`
@@ -101,7 +101,7 @@ type TemplateGetParameters struct {
 	SelectDiscoveries any `json:"selectDiscoveries,omitempty"`
 }
 
-func (z *zabbixClient) TemplateGet(ctx context.Context, params TemplateGetParameters) ([]Template, error) {
+func (z *zabbixClient) TemplateGet(ctx context.Context, params TemplateGetParams) ([]Template, error) {
 
 	var result []Template
 
@@ -115,6 +115,6 @@ func (z *zabbixClient) TemplateGet(ctx context.Context, params TemplateGetParame
 
 // TemplateCount returns the number of templates TemplateGet would return for params
 // (template.get with countOutput).
-func (z *zabbixClient) TemplateCount(ctx context.Context, params TemplateGetParameters) (int, error) {
+func (z *zabbixClient) TemplateCount(ctx context.Context, params TemplateGetParams) (int, error) {
 	return z.count(ctx, "template.get", params)
 }
