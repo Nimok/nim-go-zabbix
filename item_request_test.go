@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -77,6 +78,21 @@ func TestItemWritesLeaveOutReadOnlyFields(t *testing.T) {
 				t.Error("the caller's items were changed")
 			}
 		})
+	}
+}
+
+// TestItemSelectsHaveResultFields checks that Item has a field for the result of every select parameter
+// of ItemGet: the decoder drops results without one, silently.
+func TestItemSelectsHaveResultFields(t *testing.T) {
+	results := jsonNames(reflect.TypeFor[Item]())
+	for _, name := range jsonNames(reflect.TypeFor[ItemGetParams]()) {
+		key, ok := strings.CutPrefix(name, "select")
+		if !ok {
+			continue
+		}
+		if !slices.ContainsFunc(results, func(r string) bool { return strings.EqualFold(r, key) }) {
+			t.Errorf("Item has no field for the result of %s", name)
+		}
 	}
 }
 

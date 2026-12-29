@@ -22,7 +22,7 @@ func TestUpdateFieldsCanBeCleared(t *testing.T) {
 		"Host.DiscoveryRules": readOnly, "Host.Discoveries": readOnly,
 		"Host.IPMIPrivilege": noZero, "Host.TlsConnect": noZero, "Host.TlsAccept": noZero,
 		"Item.Flags": readOnly, "Item.State": readOnly, "Item.LastClock": readOnly, "Item.LastNs": readOnly,
-		"Item.Interfaces": readOnly, "Item.InheritedTags": readOnly,
+		"Item.Interfaces": readOnly, "Item.InheritedTags": readOnly, "Item.Hosts": readOnly, "Item.Triggers": readOnly,
 		"Maintenance.ActiveSince": "0 is valid, but means a start in 1970", "Maintenance.ActiveTill": noZero,
 		"Maintenance.ReturnedHostGroups": readOnly,
 

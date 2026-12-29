@@ -96,6 +96,8 @@ type Item struct {
 	PrevValue  string `json:"prevvalue,omitempty"`
 
 	// Returned by item.get when the matching Select* parameter is set
+	Hosts         []Host             `json:"hosts,omitempty"`         // SelectHosts: the host the item is on, or the template
+	Triggers      []Trigger          `json:"triggers,omitempty"`      // SelectTriggers
 	Interfaces    []HostInterface    `json:"interfaces,omitempty"`    // SelectInterfaces
 	ValueMap      *ItemValueMap      `json:"valuemap,omitempty"`      // SelectValueMap; nil if the item has no value map
 	DiscoveryRule *ItemDiscoveryRule `json:"discoveryRule,omitempty"` // SelectDiscoveryRule; nil if the item was not discovered
@@ -238,7 +240,7 @@ func (z *zabbixClient) ItemCount(ctx context.Context, params ItemGetParams) (int
 func (i Item) withoutReadOnly() Item {
 	i.Flags, i.State, i.Error, i.TemplateID = 0, 0, "", ""
 	i.LastClock, i.LastNs, i.LastValue, i.PrevValue = 0, 0, "", ""
-	i.Interfaces, i.ValueMap, i.InheritedTags = nil, nil, nil
+	i.Hosts, i.Triggers, i.Interfaces, i.ValueMap, i.InheritedTags = nil, nil, nil, nil, nil
 	i.DiscoveryRule, i.ItemDiscovery, i.DiscoveryData = nil, nil, nil
 	return i
 }
