@@ -3,6 +3,7 @@ package zabbix_test
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"testing"
 	"time"
@@ -70,13 +71,21 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 	for _, i := range getHost(t, cloneHostID).Interfaces {
 		cloneInterfaceIDs[i.Type] = i.InterfaceID
 	}
-	items := []struct {
+	type itemCase struct {
 		name   string
 		key    string
 		params map[string]any
-	}{
+	}
+	items := []itemCase{
 		{"agent", "agent.ping", map[string]any{"type": 0, "value_type": 3, "delay": "1h", "interfaceid": interfaceIDs[1]}},
-		{"trapper", "round.trapper", map[string]any{"type": 2, "value_type": 4}},
+		{"trapper", "round.trapper", map[string]any{"type": 2, "value_type": 4, "preprocessing": []any{
+			map[string]any{"type": 12, "params": "$.a", "error_handler": 2, "error_handler_params": ""}, // on error, set the value to empty
+			map[string]any{"type": 5, "params": "(.*)\n\\1", "error_handler": 3, "error_handler_params": "no match"},
+			map[string]any{"type": 20, "params": "10"}, // takes no error handler
+		}}},
+		{"Prometheus to JSON", "round.prometheus", map[string]any{"type": 2, "value_type": 4, "preprocessing": []any{
+			map[string]any{"type": 23, "params": "", "error_handler": 0}, // no pattern: all metrics
+		}}},
 		{"simple check", "net.tcp.service[ssh]", map[string]any{"type": 3, "value_type": 3, "delay": "1h", "interfaceid": interfaceIDs[1]}},
 		{"calculated", "round.calculated", map[string]any{"type": 15, "value_type": 0, "delay": "1h", "params": "1+1"}},
 		{"HTTP agent", "round.http", map[string]any{"type": 19, "value_type": 4, "delay": "1h", "url": "http://127.0.0.1"}},
@@ -85,6 +94,22 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 		{"JMX", `jmx["java.lang:type=Memory","x"]`, map[string]any{"type": 16, "value_type": 0, "delay": "1h", "interfaceid": interfaceIDs[4]}},
 		{"SSH", "ssh.run[x]", map[string]any{"type": 13, "value_type": 4, "delay": "1h", "username": "u", "params": "ls", "interfaceid": interfaceIDs[1]}},
 		{"script", "round.script", map[string]any{"type": 21, "value_type": 4, "delay": "1h", "params": "return 1"}},
+	}
+	if client.ServerVersion().AtLeast(8, 0) {
+		empty := map[string]any{"column": "MetricName", "operator": 0, "value": ""}
+		exists := map[string]any{"column": "Attributes", "attribute_key": "route", "operator": 12}
+		emptyA, existsB := maps.Clone(empty), maps.Clone(exists)
+		emptyA["formulaid"], existsB["formulaid"] = "A", "B"
+		for name, filter := range map[string]map[string]any{
+			"telemetry":                {"evaltype": 0, "conditions": []any{empty, exists}},
+			"telemetry custom formula": {"evaltype": 3, "formula": "A or B", "conditions": []any{emptyA, existsB}},
+		} {
+			items = append(items, itemCase{name, fmt.Sprintf("round.telemetry[%s]", name), map[string]any{
+				"type": 24, "value_type": 4, "delay": "1m", "time_shift": "0", "lookback_limit": "1h", "granularity": "1m",
+				"query": map[string]any{"signal_type": 1, "metric_point_type": 1, "columns": []any{}, "filter": filter,
+					"aggregated_columns": []any{map[string]any{"function": 4, "alias": "n"}}},
+			}})
+		}
 	}
 	for _, tt := range items {
 		t.Run("Item/"+tt.name, func(t *testing.T) {
@@ -117,6 +142,16 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 		})
 	}
 
+	monthly := map[string]any{"timeperiod_type": 4, "period": 3600, "start_time": 3600, "month": 3}
+	monthlyOnDay, monthlyOnWeekday := maps.Clone(monthly), maps.Clone(monthly)
+	monthlyOnDay["day"] = 5
+	monthlyOnWeekday["every"], monthlyOnWeekday["dayofweek"] = 5, 5
+	periods := []any{
+		map[string]any{"period": 3600}, // one-time, the default type
+		map[string]any{"timeperiod_type": 2, "period": 3600, "start_time": 3600, "every": 2},
+		map[string]any{"timeperiod_type": 3, "period": 3600, "start_time": 3600, "every": 2, "dayofweek": 5},
+		monthlyOnDay, monthlyOnWeekday,
+	}
 	for typ, name := range []string{"with data", "no data"} {
 		t.Run("Maintenance/"+name, func(t *testing.T) {
 			now := time.Now().Unix()
@@ -124,7 +159,7 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 			api.call(t, "maintenance.create", map[string]any{
 				"name": fmt.Sprintf("test-round-trip-%d-%s", typ, suffix), "maintenance_type": typ,
 				"active_since": now, "active_till": now + 3600, "hosts": []any{map[string]any{"hostid": hostID}},
-				"timeperiods": []any{map[string]any{"period": 3600}},
+				"timeperiods": periods,
 			}, &m)
 			t.Cleanup(func() { api.call(t, "maintenance.delete", m.MaintenanceIDs, nil) })
 			get := func() zabbix.Maintenance {
@@ -141,8 +176,10 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 				return (*got)[0]
 			}
 			before := get()
+			if len(before.TimePeriods) != len(periods) {
+				t.Fatalf("MaintenanceGet() returned %d time periods, want %d", len(before.TimePeriods), len(periods))
+			}
 			update := before
-			update.TimePeriods = nil // returned with fields the period's type doesn't accept
 			if _, err := client.MaintenanceUpdate(ctx, zabbix.MaintenanceUpdateParams{Maintenance: update}); err != nil {
 				t.Fatalf("MaintenanceUpdate() with the maintenance from MaintenanceGet: %v", err)
 			}
@@ -150,7 +187,6 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 
 			clone := update
 			clone.MaintenanceID, clone.Name = "", before.Name+" copy"
-			clone.TimePeriods = []zabbix.MaintenanceTimePeriod{{Period: zabbix.MaintenanceDefaultPeriodSeconds}}
 			created, err := client.MaintenanceCreate(ctx, zabbix.MaintenanceCreateParams{clone})
 			if err != nil {
 				t.Fatalf("MaintenanceCreate() with the maintenance from MaintenanceGet: %v", err)
@@ -160,12 +196,21 @@ func TestGetThenUpdateRoundTrip(t *testing.T) {
 	}
 }
 
-// checkUnchanged compares two library objects and reports them as JSON when they differ.
+// checkUnchanged compares two library structs and reports the fields that differ, as JSON, or in Go
+// syntax if the JSON is the same because a MarshalJSON method leaves the difference out.
 func checkUnchanged(t *testing.T, before, after any) {
 	t.Helper()
-	if !reflect.DeepEqual(before, after) {
-		b, _ := json.Marshal(before)
-		a, _ := json.Marshal(after)
-		t.Errorf("object changed\nbefore: %s\nafter:  %s", b, a)
+	b, a := reflect.ValueOf(before), reflect.ValueOf(after)
+	for i := range b.NumField() {
+		if reflect.DeepEqual(b.Field(i).Interface(), a.Field(i).Interface()) {
+			continue
+		}
+		bText, _ := json.Marshal(b.Field(i).Interface())
+		aText, _ := json.Marshal(a.Field(i).Interface())
+		if string(bText) == string(aText) {
+			bText = fmt.Appendf(nil, "%+v", reflect.Indirect(b.Field(i)))
+			aText = fmt.Appendf(nil, "%+v", reflect.Indirect(a.Field(i)))
+		}
+		t.Errorf("%s changed\nbefore: %s\nafter:  %s", b.Type().Field(i).Name, bText, aText)
 	}
 }

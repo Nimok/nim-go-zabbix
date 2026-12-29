@@ -2,6 +2,7 @@ package zabbix
 
 import (
 	"context"
+	"slices"
 )
 
 // Maintenance represents a Zabbix maintenance period.
@@ -13,7 +14,8 @@ import (
 // MaintenanceGet returns empty lists as non-nil. The server rejects Tags, Triggers and EventNames for
 // MaintenanceTypeNoData, even when empty. Create and update leave the empty ones out when
 // MaintenanceType is set; if you didn't fetch it, set those lists to nil before passing the
-// maintenance back.
+// maintenance back. TimePeriods can be passed back if you fetched them with SelectExtendedOutput; with
+// fewer fields, a period can lose its type and be taken for a one-time one.
 type Maintenance struct {
 	MaintenanceID string `json:"maintenanceid,omitempty"` // read-only; required for update
 	Name          string `json:"name,omitempty"`          // required for create
@@ -53,7 +55,7 @@ type MaintenanceTimePeriod struct {
 	StartDate      int64 `json:"start_date,omitempty"`      // only for one time only; unix ts
 	StartTime      int   `json:"start_time,omitempty"`      // seconds since 00:00; daily/weekly/monthly
 
-	Every     int `json:"every,omitempty"`     // monthly week selector (MaintenanceWeekFirst..MaintenanceWeekLast) or interval
+	Every     int `json:"every,omitempty"`     // monthly week selector (MaintenanceWeekFirst..MaintenanceWeekLast) or interval; not for one time only
 	DayOfWeek int `json:"dayofweek,omitempty"` // day bitmask (MaintenanceDayMonday..MaintenanceDaySunday)
 	Day       int `json:"day,omitempty"`       // day of month; required for monthly if dayofweek not set
 	Month     int `json:"month,omitempty"`     // month bitmask (MaintenanceMonthJanuary..MaintenanceMonthDecember)
@@ -164,9 +166,22 @@ func (m Maintenance) withoutUnusedFilters() Maintenance {
 	return m
 }
 
+// withoutUnusedEvery leaves Every out of the one-time periods MaintenanceGet returns: it is 1 there, but
+// the server rejects every for that type. Those periods always have a StartDate. Without one, the type
+// may have been forgotten, e.g. for "every day", so Every is still sent and the server reports it.
+func (m Maintenance) withoutUnusedEvery() Maintenance {
+	m.TimePeriods = slices.Clone(m.TimePeriods) // the caller's periods stay as they are
+	for i := range m.TimePeriods {
+		if p := &m.TimePeriods[i]; p.TimePeriodType == MaintenanceTimePeriodOneTime && p.StartDate != 0 && p.Every == 1 {
+			p.Every = 0
+		}
+	}
+	return m
+}
+
 func (z *zabbixClient) MaintenanceCreate(ctx context.Context, params MaintenanceCreateParams) (*MaintenanceCreateResponse, error) {
 
-	params.Maintenance = params.withoutUnusedFilters()
+	params.Maintenance = params.withoutUnusedFilters().withoutUnusedEvery()
 	var result MaintenanceCreateResponse
 
 	err := z.makeRequest(ctx, "maintenance.create", params, &result)
@@ -179,7 +194,7 @@ func (z *zabbixClient) MaintenanceCreate(ctx context.Context, params Maintenance
 
 func (z *zabbixClient) MaintenanceUpdate(ctx context.Context, params MaintenanceUpdateParams) (*MaintenanceUpdateResponse, error) {
 
-	params.Maintenance = params.withoutUnusedFilters()
+	params.Maintenance = params.withoutUnusedFilters().withoutUnusedEvery()
 	var result MaintenanceUpdateResponse
 
 	err := z.makeRequest(ctx, "maintenance.update", params, &result)
