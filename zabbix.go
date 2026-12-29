@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"reflect"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -43,20 +44,38 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("API error: %d - %s %s", e.Code, e.Message, e.Data)
 }
 
+// ErrSessionTerminated matches, with errors.Is, the APIError the server returns when the client's
+// session has ended, e.g. because it timed out or was logged out. Call Authenticate to log in again;
+// the client doesn't do that by itself, unless the token refresher is running.
+//
+// The server also returns it for an API token of the wrong length, which Authenticate rejects.
+var ErrSessionTerminated = errors.New("session terminated")
+
+// Is makes errors.Is recognise ErrSessionTerminated. The server uses the same code for other errors,
+// so the text has to match too; it is the same in every supported version and never translated.
+func (e *APIError) Is(target error) bool {
+	return target == ErrSessionTerminated &&
+		e.Code == -32602 && e.Data == "Session terminated, re-login, please."
+}
+
 type Client interface {
 	// Authenticate detects the Zabbix server version (see ServerVersion) and then logs in,
-	// or with an API token, starts using that token. A failed version detection fails the
+	// or with an API token, checks that token. A failed version detection fails the
 	// call. The token refresher calls it again, which also picks up a server upgrade.
+	//
+	// With an API token, it returns the server's error if the token doesn't exist, is disabled
+	// or has expired. The client keeps using the token, so calls work again once the token does.
 	//
 	// With a username and password, a client that still has a live session keeps it (and
 	// extends it) instead of logging in again, so repeated calls don't leave sessions open
-	// on the server. It logs in again only when there's no session or it has ended; if it
+	// on the server; concurrent calls run one at a time. It logs in again only when there's no session or it has ended; if it
 	// can't check the session, e.g. because of a timeout, it returns an error and keeps it.
 	// Cancelling ctx during a login can leave the new session open on the server.
 	Authenticate(ctx context.Context) error
 
 	// StartTokenRefresher calls Authenticate every refreshInterval in the background, until
-	// StopTokenRefresher is called. Errors go to the callback set with WithErrorCallback.
+	// StopTokenRefresher is called. Errors, e.g. that an API token has stopped working, go to the
+	// callback set with WithErrorCallback.
 	//
 	// It returns an error if refreshInterval isn't positive, and ErrTokenRefresherRunning if the
 	// refresher is already running; to change the interval, stop it first.
@@ -122,7 +141,13 @@ type Client interface {
 	TrendGet(ctx context.Context, params TrendGetParams) ([]Trend, error)
 	TrendCount(ctx context.Context, params TrendGetParams) (int, error)
 
-	Logout(ctx context.Context) (LogoutSuccess, error)
+	// Logout ends the client's session on the server. A running token refresher logs in again at
+	// its next tick, so stop it first. With an API token there is no session to end: Logout
+	// returns nil without calling the server, and the client can still be used.
+	//
+	// It returns an error that matches ErrSessionTerminated if the session has already ended. If the
+	// user's role doesn't allow user.logout, it returns an error and the session stays open.
+	Logout(ctx context.Context) error
 }
 
 var _ Client = (*zabbixClient)(nil)
@@ -135,6 +160,8 @@ type zabbixClient struct {
 
 	bearerToken     string
 	bearerTokenLock sync.RWMutex
+
+	authenticating chan struct{} // holds a value while Authenticate runs
 
 	version     Version
 	versionLock sync.RWMutex
@@ -155,9 +182,11 @@ func WithUserPass(username, password string) ClientOption {
 	}
 }
 
+// WithAPIToken makes the client use an API token. Whitespace around it is ignored, e.g. the newline
+// at the end of a file it was read from.
 func WithAPIToken(apiToken string) ClientOption {
 	return func(c *zabbixClient) {
-		c.apiToken = apiToken
+		c.apiToken = strings.TrimSpace(apiToken)
 	}
 }
 
@@ -180,9 +209,10 @@ func WithHTTPClient(httpClient *http.Client) ClientOption {
 
 func NewClient(url string, opts ...ClientOption) (Client, error) {
 	client := &zabbixClient{
-		url:           url,
-		httpClient:    &http.Client{Timeout: DefaultTimeout},
-		errorCallback: func(err error) {},
+		url:            url,
+		authenticating: make(chan struct{}, 1),
+		httpClient:     &http.Client{Timeout: DefaultTimeout},
+		errorCallback:  func(err error) {},
 	}
 	for _, opt := range opts {
 		opt(client)

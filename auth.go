@@ -11,12 +11,28 @@ import (
 var ErrTokenRefresherRunning = errors.New("token refresher is already running")
 
 func (client *zabbixClient) Authenticate(ctx context.Context) error {
+	// One at a time: callers that find the session ended at the same time would each log in, and all
+	// but one of the new sessions would stay open on the server.
+	select {
+	case client.authenticating <- struct{}{}:
+		defer func() { <-client.authenticating }()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+
+	if client.apiToken != "" {
+		// Set before any request, so one that only timed out doesn't leave the client without its token.
+		client.setBearerToken(client.apiToken)
+	}
+
 	if err := client.detectVersion(ctx); err != nil {
 		return err
 	}
 
 	if client.apiToken != "" {
-		client.setBearerToken(client.apiToken)
+		if err := client.checkAuthentication(ctx, "token", client.apiToken); err != nil {
+			return fmt.Errorf("check api token: %w", err)
+		}
 		return nil
 	}
 
@@ -54,15 +70,19 @@ func (client *zabbixClient) setBearerToken(token string) {
 // Only an answer from the API counts as not active. After any other error, such as a timeout, the
 // session may still be live, and logging in again would leave it open on the server.
 func (client *zabbixClient) sessionActive(ctx context.Context, sessionID string) (bool, error) {
-	var user map[string]any
-	// user.checkAuthentication must be called without an Authorization header.
-	err := client.doRequest(ctx, "user.checkAuthentication",
-		map[string]string{"sessionid": sessionID}, &user, "")
+	err := client.checkAuthentication(ctx, "sessionid", sessionID)
 	var apiErr *APIError
 	if errors.As(err, &apiErr) {
 		return false, nil
 	}
 	return err == nil, err
+}
+
+// checkAuthentication asks the server whether a credential is valid; param is "sessionid" or "token".
+func (client *zabbixClient) checkAuthentication(ctx context.Context, param, credential string) error {
+	var user map[string]any
+	// user.checkAuthentication must be called without an Authorization header.
+	return client.doRequest(ctx, "user.checkAuthentication", map[string]string{param: credential}, &user, "")
 }
 
 func (c *zabbixClient) StartTokenRefresher(refreshInterval time.Duration) error {

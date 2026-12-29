@@ -58,8 +58,8 @@ func main() {
 		log.Println(host.HostID)
 	}
 
-	// End the session (not for a client with an API token)
-	_, err = client.Logout(ctx)
+	// End the session
+	err = client.Logout(ctx)
 	if err != nil {
 		log.Println(err)
 	}
@@ -89,12 +89,11 @@ if err != nil {
 }
 ```
 
-Call `Authenticate` with either method before other calls. With an API token it doesn't check the token, so a wrong
-token fails at the first call after it. Don't call `Logout` with an API token: there is no session to end, and the
-server returns an error ([#96](https://github.com/Nimok/nim-go-zabbix/issues/96)).
+Call `Authenticate` with either method before other calls. With an API token it returns an error if the token doesn't
+exist, is disabled or has expired. `Logout` does nothing with an API token, since there is no session to end.
 
 Keeps a login session alive in a long-running application by refreshing it at an interval. The refresher logs in
-again if the session has ended.
+again if the session has ended. With an API token it checks the token instead.
 
 ```go
 client, err := zabbix.NewClient("http://<your-zabbix-server>/api_jsonrpc.php",
@@ -146,6 +145,19 @@ _, err := client.HostUpdate(ctx, zabbix.Host{HostID: "10084", Name: "New name"})
 var apiErr *zabbix.APIError
 if errors.As(err, &apiErr) {
     log.Println(apiErr.Code, apiErr.Data)
+}
+```
+
+When a login session has ended on the server, calls fail with an error that matches `zabbix.ErrSessionTerminated`. The
+client doesn't log in again by itself, unless the token refresher is running; call `Authenticate` to do so:
+
+```go
+hosts, err := client.HostGet(ctx, params)
+if errors.Is(err, zabbix.ErrSessionTerminated) {
+    if err := client.Authenticate(ctx); err != nil {
+        return err
+    }
+    hosts, err = client.HostGet(ctx, params)
 }
 ```
 
