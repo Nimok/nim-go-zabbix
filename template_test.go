@@ -4,6 +4,7 @@ package zabbix_test
 
 import (
 	"context"
+	"encoding/json"
 	"reflect"
 	"testing"
 	"time"
@@ -137,4 +138,23 @@ func TestTemplateGetSelects(t *testing.T) {
 	if name := got.ParentTemplates[0].Host; name != "test-selects-parent-"+suffix {
 		t.Errorf("name of the parent template = %q", name)
 	}
+}
+
+// TestTemplateUpdateClearsFields checks that template.update takes the empty values of a Template.
+func TestTemplateUpdateClearsFields(t *testing.T) {
+	api := newRawAPI(t)
+	id := api.createTemplate(t, map[string]any{"host": "test-clear-" + time.Now().Format("20060102150405.000000"),
+		"groups": []any{map[string]any{"groupid": "1"}}, "description": "keep me?", "vendor_name": "v", "vendor_version": "1",
+		"tags": []any{map[string]any{"tag": "a"}}, "macros": []any{map[string]any{"macro": "{$A}", "value": "1"}}})
+	runClearTests(t, []clearTest[zabbix.Template]{
+		{"description", zabbix.Template{Description: new("")}, `""`},
+		{"vendor_name", zabbix.Template{VendorName: new(""), VendorVersion: new("")}, `""`}, // only both or neither
+		{"tags", zabbix.Template{Tags: []zabbix.Tag{}}, `[]`},
+		{"macros", zabbix.Template{Macros: []zabbix.Macro{}}, `[]`},
+	}, func(t *testing.T) map[string]json.RawMessage {
+		t.Helper()
+		var got []map[string]json.RawMessage
+		api.call(t, "template.get", map[string]any{"templateids": id, "selectTags": "extend", "selectMacros": "extend"}, &got)
+		return got[0]
+	}, updateRaw(api, "template.update", func(template *zabbix.Template) { template.TemplateID = id }))
 }

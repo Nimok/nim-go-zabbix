@@ -12,7 +12,7 @@ func TestProxyCreateRequest(t *testing.T) {
 	fake, url := newFakeZabbix(t, "8.0.0", "")
 	client := authenticatedClient(t, url)
 	fromGet := func() Proxy {
-		return Proxy{Name: "a", LastAccess: 1, Version: 80000, Compatibility: 1, State: 2, HostsCount: 1,
+		return Proxy{Name: "a", OperatingMode: new(ProxyOperatingModeActive), LastAccess: 1, Version: 80000, Compatibility: 1, State: 2, HostsCount: 1,
 			Hosts: []Host{{HostID: "1", Host: "h", Name: "h", Tags: []Tag{}}}, AssignedHosts: []Host{{HostID: "2"}}}
 	}
 	params := []Proxy{fromGet(), fromGet()}

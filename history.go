@@ -19,12 +19,28 @@ type History struct {
 	Value  string `json:"value,omitempty"`
 
 	// Log history only
-	ID         string `json:"id,omitempty"`
-	Timestamp  string `json:"timestamp,omitempty"` // log entry time, unix ts
-	Source     string `json:"source,omitempty"`
-	Severity   string `json:"severity,omitempty"`
-	LogEventID string `json:"logeventid,omitempty"`
+	ID         string      `json:"id,omitempty"`
+	Timestamp  string      `json:"timestamp,omitempty"` // log entry time, unix ts
+	Source     string      `json:"source,omitempty"`
+	Severity   LogSeverity `json:"severity,omitempty"` // e.g. LogSeverityError
+	LogEventID string      `json:"logeventid,omitempty"`
 }
+
+// LogSeverity is the severity of a log entry (`severity`), as the Windows event log has it. It is
+// LogSeverityDefault for an entry without one, and for history of other value types. It is not the
+// Severity of a trigger, and the values are not in order of severity.
+type LogSeverity int
+
+const (
+	LogSeverityDefault      LogSeverity = 0 // none given
+	LogSeverityInformation  LogSeverity = 1
+	LogSeverityWarning      LogSeverity = 2
+	LogSeverityError        LogSeverity = 4
+	LogSeverityFailureAudit LogSeverity = 7
+	LogSeveritySuccessAudit LogSeverity = 8
+	LogSeverityCritical     LogSeverity = 9
+	LogSeverityVerbose      LogSeverity = 10
+)
 
 type HistoryGetParams struct {
 	GetParams

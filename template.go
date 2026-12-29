@@ -2,15 +2,15 @@ package zabbix
 
 import "context"
 
-// Template represents a template to be linked to a host in Zabbix.
+// Template is a Zabbix template. To link one to a host, add it to Host.Templates.
 type Template struct {
-	TemplateID    string `json:"templateid,omitempty"`     // ID of the template; read-only, required for update operations
-	Host          string `json:"host,omitempty"`           // Technical name of the template; required for create operations
-	Name          string `json:"name,omitempty"`           // Visible name of the template; defaults to 'host' if not set
-	Description   string `json:"description,omitempty"`    // Description of the template
-	UUID          string `json:"uuid,omitempty"`           // Universal unique identifier; auto-generated if not provided
-	VendorName    string `json:"vendor_name,omitempty"`    // Template vendor name; both vendor_name and vendor_version should be set or left empty for create operations
-	VendorVersion string `json:"vendor_version,omitempty"` // Template vendor version; both vendor_name and vendor_version should be set or left empty for create operations
+	TemplateID    string  `json:"templateid,omitempty"`     // ID of the template; read-only, required for update operations
+	Host          string  `json:"host,omitempty"`           // Technical name of the template; required for create operations
+	Name          string  `json:"name,omitempty"`           // Visible name of the template; defaults to 'host' if not set
+	Description   *string `json:"description,omitempty"`    // Description of the template
+	UUID          string  `json:"uuid,omitempty"`           // Universal unique identifier; auto-generated if not provided
+	VendorName    *string `json:"vendor_name,omitempty"`    // Template vendor name; both vendor_name and vendor_version should be set or left empty for create operations
+	VendorVersion *string `json:"vendor_version,omitempty"` // Template vendor version; both vendor_name and vendor_version should be set or left empty for create operations
 
 	// Returned by template.get when the matching Select* parameter is set
 	Tags   []Tag   `json:"tags,omitzero"`   // SelectTags: the template's own tags

@@ -35,7 +35,7 @@ func TestTemplateAndProxySelectsHaveResultFields(t *testing.T) {
 // shortened ones of Zabbix 8.0.
 func TestTemplateAndProxyGetDecodeSelects(t *testing.T) {
 	responses := map[string]string{
-		"template.get": `[{"templateid":"1","description":"",
+		"template.get": `[{"templateid":"1",
 			"tags":[{"tag":"a","value":"b"}],
 			"macros":[{"hostmacroid":"5","macro":"{$S}","type":"1","description":"","config":{"type":"0","options":[]}}],
 			"templategroups":[{"groupid":"1","name":"Templates","uuid":"7d"}],
@@ -74,7 +74,9 @@ func TestTemplateAndProxyGetDecodeSelects(t *testing.T) {
 		ValueMaps:       []ItemValueMap{{ValueMapID: "11", Name: "vm", Mappings: []ItemValueMapMapping{{Type: 5, NewValue: "x"}}}},
 	}
 	if got := templates[0]; !reflect.DeepEqual(got, want) {
-		t.Errorf("template = %+v\nwant %+v", got, want)
+		gotJSON, _ := json.Marshal(got)
+		wantJSON, _ := json.Marshal(want)
+		t.Errorf("template = %s\nwant %s", gotJSON, wantJSON)
 	}
 	if got := templates[0]; len(got.Hosts) != 1 || got.Hosts[0].Host != "h" || len(got.Items) != 1 || got.Items[0].Key != "k" {
 		t.Errorf("Hosts = %+v, Items = %+v; want host h and item k", got.Hosts, got.Items)

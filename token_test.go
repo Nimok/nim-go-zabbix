@@ -4,6 +4,7 @@ package zabbix_test
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -74,4 +75,26 @@ func TestTokenCreateSeveral(t *testing.T) {
 	if len(tokens) != 0 {
 		t.Errorf("TokenCreate() that failed left %d tokens, want none", len(tokens))
 	}
+}
+
+// TestTokenUpdateClearsFields checks that token.update takes the 0 values of a Token: a disabled token
+// is enabled again and its expiry removed.
+func TestTokenUpdateClearsFields(t *testing.T) {
+	client := newAuthenticatedClient(t)
+	api := newRawAPI(t)
+	created, err := client.TokenCreate(t.Context(), []zabbix.Token{{Name: "test-clear-" + time.Now().Format("20060102150405.000000"),
+		Status: new(zabbix.TokenStatusDisabled), ExpiresAt: new(time.Now().Add(time.Hour).Unix())}})
+	if err != nil {
+		t.Fatalf("TokenCreate() error: %v", err)
+	}
+	t.Cleanup(func() { api.call(t, "token.delete", created.TokenIDs, nil) })
+	runClearTests(t, []clearTest[zabbix.Token]{
+		{"status", zabbix.Token{Status: new(zabbix.TokenStatusEnabled)}, `"0"`},
+		{"expires_at", zabbix.Token{ExpiresAt: new(int64(0))}, `"0"`},
+	}, func(t *testing.T) map[string]json.RawMessage {
+		t.Helper()
+		var got []map[string]json.RawMessage
+		api.call(t, "token.get", map[string]any{"tokenids": created.TokenIDs}, &got)
+		return got[0]
+	}, updateRaw(api, "token.update", func(token *zabbix.Token) { token.TokenID = created.TokenIDs[0] }))
 }

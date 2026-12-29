@@ -31,7 +31,7 @@ func TestSelectCount(t *testing.T) {
 	// A proxy monitoring one host gives the proxy counts something to count.
 	const serverHost = "10084"
 	suffix := time.Now().Format("20060102150405.000000")
-	proxyResp, err := client.ProxyCreate(ctx, []zabbix.Proxy{{Name: "test-select-count-" + suffix}})
+	proxyResp, err := client.ProxyCreate(ctx, []zabbix.Proxy{{Name: "test-select-count-" + suffix, OperatingMode: new(zabbix.ProxyOperatingModeActive)}})
 	if err != nil {
 		t.Fatalf("ProxyCreate() error: %v", err)
 	}
